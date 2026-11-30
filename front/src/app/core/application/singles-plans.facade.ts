@@ -11,6 +11,7 @@ import type {
   EventMeetingPoint,
   EventTimeOfDay,
 } from '../../features/events/models/event.model';
+import { suggestEvents } from '../../features/events/utils/suggest-events';
 import type {
   CreateGroupInput,
   GroupItem,
@@ -19,7 +20,7 @@ import type {
 } from '../../features/groups/models/group.model';
 
 export type AuthStep = 'login' | 'register-choice' | 'register-form' | 'forgot-password';
-export type EventListView = 'groups' | 'published' | 'pending' | 'joined';
+export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined';
 
 interface LoginFormState {
   email: string;
@@ -77,6 +78,17 @@ export class SinglesPlansFacade {
       joinedGroupIds.has(event.group?._id ?? event.groupId ?? ''),
     );
   });
+  readonly suggestedEvents = computed(() => {
+    const matched = suggestEvents(this.events(), this.user());
+    const joinedGroupIds = new Set(this.interestGroups().map((item) => item._id));
+    const alwaysIncluded = this.events().filter(
+      (event) =>
+        event.featured === true || joinedGroupIds.has(event.group?._id ?? event.groupId ?? ''),
+    );
+    const unique = new Map<string, EventItem>();
+    for (const event of [...matched, ...alwaysIncluded]) unique.set(event._id, event);
+    return [...unique.values()];
+  });
   readonly myPublishedEvents = computed(() =>
     this.myEvents().filter((event) => ['published', 'cancelled'].includes(event.status)),
   );
@@ -89,6 +101,8 @@ export class SinglesPlansFacade {
       return this.events();
     }
     switch (this.eventListView()) {
+      case 'suggested':
+        return this.suggestedEvents();
       case 'published':
         return this.myPublishedEvents();
       case 'pending':
@@ -597,13 +611,23 @@ export class SinglesPlansFacade {
   private normalizeEventListView(): void {
     const view = this.eventListView();
     if (view === 'groups') return;
-    const hasItems =
-      view === 'published'
-        ? this.myPublishedEvents().length > 0
-        : view === 'pending'
-          ? this.myPendingEvents().length > 0
-          : this.myEnrolledEvents().length > 0;
+    const hasItems = this.hasEventListViewItems(view);
     if (!hasItems) this.eventListView.set('groups');
+  }
+
+  private hasEventListViewItems(view: EventListView): boolean {
+    switch (view) {
+      case 'groups':
+        return true;
+      case 'suggested':
+        return this.suggestedEvents().length > 0;
+      case 'published':
+        return this.myPublishedEvents().length > 0;
+      case 'pending':
+        return this.myPendingEvents().length > 0;
+      case 'joined':
+        return this.myEnrolledEvents().length > 0;
+    }
   }
 
   async enroll(event: EventItem, joinGroup = false): Promise<boolean> {

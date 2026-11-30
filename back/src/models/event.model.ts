@@ -38,6 +38,7 @@ const eventSchema = new Schema(
     capacity: { type: Number, min: 1, required: true },
     enrolledCount: { type: Number, min: 0, default: 0 },
     imageUrl: { type: String, trim: true, default: '' },
+    featured: { type: Boolean, default: false },
     group: { type: Schema.Types.ObjectId, ref: 'Group', required: true },
     status: {
       type: String,

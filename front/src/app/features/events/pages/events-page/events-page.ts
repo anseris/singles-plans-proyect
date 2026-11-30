@@ -32,6 +32,7 @@ export class EventsPage {
   readonly adminView = input.required<boolean>();
   readonly isSuperusuario = input(false);
   readonly myEvents = input<EventItem[]>([]);
+  readonly suggestedEventsCount = input(0);
   readonly joinedEventsCount = input(0);
   readonly myPublishedCount = input(0);
   readonly myPendingCount = input(0);
@@ -41,11 +42,24 @@ export class EventsPage {
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
   readonly showEventViewTabs = computed(
     () =>
+      this.authenticated() ||
       this.joinedEventsCount() > 0 ||
       this.myPublishedCount() > 0 ||
       this.myPendingCount() > 0 ||
       this.myJoinedEventsCount() > 0,
   );
+  readonly emptyTitle = computed(() => {
+    if (this.eventListView() === 'suggested') return 'No hay eventos sugeridos para tu perfil';
+    return this.activeSection() === 'events' ? 'No hay eventos en esta vista' : 'Estamos preparando nuevos viajes';
+  });
+  readonly emptyMessage = computed(() => {
+    if (this.eventListView() === 'suggested') {
+      return 'Actualiza tus intereses, tu ubicación o tu fecha de nacimiento para descubrir planes que encajen contigo.';
+    }
+    return this.activeSection() === 'events'
+      ? 'Únete a un grupo para descubrir sus eventos o consulta todos los eventos.'
+      : 'Vuelve pronto para descubrir los próximos viajes y excursiones.';
+  });
   readonly createGroupRequested = output<void>();
   readonly loginRequested = output<void>();
   readonly groupSelected = output<GroupItem>();

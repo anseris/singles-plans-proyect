@@ -9,6 +9,10 @@ API REST con Express, TypeScript y MongoDB/Mongoose.
 3. Para promover una cuenta existente, define `ADMIN_EMAIL` y ejecuta `npm run seed:admin`. Para crear una cuenta nueva de administración, define también `ADMIN_PASSWORD` (mínimo 12 caracteres); `ADMIN_NAME` es opcional.
 4. Ejecuta `npm run dev`. La API estará en `http://localhost:3000`.
 
+### Datos de prueba para los filtros de eventos
+
+`npm run seed:events` crea 50 eventos publicados (25 en `Grupo 1` de `super@prueba.com` y 25 en `Grupo 3` de `super1@prueba.com`) repartidos a lo largo del mes siguiente, con intereses, ciudades, puntos de encuentro, edades, precios y franjas horarias variados. Los títulos empiezan por `[Filtros] ` y se marcan como `featured` para que aparezcan siempre en la pestaña «Eventos sugeridos»; volver a ejecutar el script sustituye solo esos eventos, sin tocar los demás. Para elegir otro mes, define `SEED_MONTH=YYYY-MM` (por ejemplo, `$env:SEED_MONTH = "2026-12"` en PowerShell).
+
 ## Colecciones
 
 - `users`: perfil, email único, hash bcrypt de contraseña y rol (`user` o `admin`).

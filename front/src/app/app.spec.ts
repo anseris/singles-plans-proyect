@@ -458,6 +458,51 @@ describe('App', () => {
     expect(meetingLink.textContent).toContain('Café Central');
   });
 
+  it('muestra los eventos destacados y los de los grupos del usuario en la pestaña sugeridos', async () => {
+    const fixture = await renderApp();
+    const vm = fixture.componentInstance.vm;
+    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    const joinedGroup = { _id: 'group-1', name: 'Mi grupo', description: '', city: 'Madrid' };
+    const featured = {
+      ...eventDetailsResponse,
+      _id: 'event-featured',
+      title: 'Evento de prueba destacado',
+      group: { _id: 'group-2', name: 'Otro grupo', description: '', city: 'Madrid' },
+      featured: true,
+    };
+    const joined = {
+      ...eventDetailsResponse,
+      _id: 'event-joined',
+      title: 'Evento de mi grupo',
+      group: joinedGroup,
+    };
+    const other = {
+      ...eventDetailsResponse,
+      _id: 'event-other',
+      title: 'Evento ajeno',
+      group: { _id: 'group-3', name: 'Grupo ajeno', description: '', city: 'Madrid' },
+    };
+    vm.events.set([featured, joined, other]);
+    vm.interestGroups.set([joinedGroup]);
+    vm.loading.set(false);
+    fixture.detectChanges();
+
+    const tabs = Array.from(fixture.nativeElement.querySelectorAll('.event-view-tabs [role="tab"]')) as HTMLButtonElement[];
+    const suggestedTab = tabs.find((tab) => tab.textContent?.includes('Eventos sugeridos'));
+    expect(suggestedTab).toBeDefined();
+    expect(suggestedTab!.textContent).toContain('2');
+    suggestedTab!.click();
+    await settle(fixture);
+
+    expect(vm.eventListView()).toBe('suggested');
+    const titles = Array.from(
+      fixture.nativeElement.querySelectorAll('.event-card h3') as NodeListOf<HTMLElement>,
+    ).map((title) => title.textContent);
+    expect(titles).toContain('Evento de prueba destacado');
+    expect(titles).toContain('Evento de mi grupo');
+    expect(titles).not.toContain('Evento ajeno');
+  });
+
   it('opens the group detail view from a compact group card', async () => {
     const fixture = await renderApp();
     const app = fixture.componentInstance.vm;

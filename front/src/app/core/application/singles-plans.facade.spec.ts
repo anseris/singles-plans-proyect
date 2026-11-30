@@ -116,6 +116,50 @@ describe('SinglesPlansFacade event views', () => {
     expect(facade.visibleEvents().map((item) => item._id)).toEqual(['own-1']);
   });
 
+  it('sugiere eventos de todos los grupos según el perfil del usuario', () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    user.set({
+      id: 'user-1',
+      name: 'Ana',
+      email: 'ana@example.com',
+      role: 'user',
+      birthDate: '1990-06-15',
+      location: 'Madrid',
+      interests: ['Senderismo'],
+    });
+    const suggested = {
+      ...event('suggested', 'published', 'group-2'),
+      interests: ['senderismo'],
+      ageRange: { min: 25, max: 45 },
+    };
+    const notSuggested = {
+      ...event('otro-grupo', 'published', 'group-3'),
+      interests: ['Cine'],
+      ageRange: { min: 18, max: 25 },
+    };
+    facade.events.set([suggested, notSuggested]);
+    facade.interestGroups.set([]);
+
+    facade.setEventListView('suggested');
+
+    expect(facade.eventListView()).toBe('suggested');
+    expect(facade.suggestedEvents().map((item) => item._id)).toEqual(['suggested']);
+    expect(facade.visibleEvents().map((item) => item._id)).toEqual(['suggested']);
+  });
+
+  it('incluye siempre los eventos destacados y los de los grupos del usuario', () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    user.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    const joinedGroup: GroupItem = { _id: 'group-3', name: 'Mis rutas', description: '', city: '' };
+    const featured = { ...event('featured', 'published', 'group-2'), featured: true };
+    const joined = event('joined', 'published', 'group-3');
+    const other = event('other', 'published', 'group-4');
+    facade.events.set([featured, joined, other]);
+    facade.interestGroups.set([joinedGroup]);
+
+    expect(facade.suggestedEvents().map((item) => item._id)).toEqual(['featured', 'joined']);
+  });
+
   it('mantiene visibles los eventos cancelados propios y de los grupos', () => {
     const facade = TestBed.inject(SinglesPlansFacade);
     facade.events.set([event('joined-cancelled', 'cancelled')]);

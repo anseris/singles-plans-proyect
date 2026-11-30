@@ -27,6 +27,7 @@ export interface EventItem {
   price: number;
   capacity: number;
   imageUrl: string;
+  featured?: boolean;
   groupId?: string;
   group?: GroupItem | null;
   status: EventStatus;

@@ -67,6 +67,17 @@
           >
             Mis grupos <span>{{ joinedEventsCount() }}</span>
           </button>
+          @if (authenticated()) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="eventListView() === 'suggested'"
+              [class.active]="eventListView() === 'suggested'"
+              (click)="eventListViewSelected.emit('suggested')"
+            >
+              Eventos sugeridos <span>{{ suggestedEventsCount() }}</span>
+            </button>
+          }
           @if (isSuperusuario() && myPublishedCount() > 0) {
             <button
               type="button"
@@ -107,8 +118,11 @@
       </a>
     </div>
   }
+  @if (activeSection() === 'events' && !adminView() && eventListView() === 'suggested') {
+    <div class="alert info"><i class="pi pi-sparkles"></i>Planes según tu perfil, los eventos de prueba destacados y los de tus grupos, incluso de grupos a los que no perteneces.</div>
+  }
   <div class="discovery-toolbar">
-    <span class="result-context">{{ filteredEvents().length }} {{ activeSection() === 'events' ? 'eventos en esta vista' : 'viajes disponibles' }}</span>
+    <span class="result-context">{{ filteredEvents().length }} {{ eventListView() === 'suggested' ? 'sugerencias para ti' : activeSection() === 'events' ? 'eventos en esta vista' : 'viajes disponibles' }}</span>
     <label class="search-box"><i class="pi pi-search"></i><input type="search" [placeholder]="activeSection() === 'events' ? 'Buscar eventos o lugares' : 'Buscar viajes o destinos'" [value]="searchTerm()" (input)="searchChanged.emit($event)" /></label>
   </div>
   @if (error()) { <div class="alert error"><i class="pi pi-exclamation-circle"></i>{{ error() }}</div> }
@@ -116,7 +130,7 @@
   @if (loading()) {
     <div class="plan-grid"><div class="empty-state"><i class="pi pi-spin pi-spinner"></i><p>{{ activeSection() === 'events' ? 'Buscando eventos...' : 'Buscando viajes...' }}</p></div></div>
   } @else if (events().length === 0) {
-    <div class="plan-grid"><div class="empty-state"><i class="pi" [class.pi-calendar]="activeSection() === 'events'" [class.pi-send]="activeSection() === 'trips'"></i><h3>{{ activeSection() === 'events' ? 'No hay eventos en esta vista' : 'Estamos preparando nuevos viajes' }}</h3><p>{{ activeSection() === 'events' ? 'Únete a un grupo para descubrir sus eventos o consulta todos los eventos.' : 'Vuelve pronto para descubrir los próximos viajes y excursiones.' }}</p></div></div>
+    <div class="plan-grid"><div class="empty-state"><i class="pi" [class.pi-calendar]="activeSection() === 'events'" [class.pi-send]="activeSection() === 'trips'" [class.pi-sparkles]="eventListView() === 'suggested'"></i><h3>{{ emptyTitle() }}</h3><p>{{ emptyMessage() }}</p></div></div>
   } @else if (filteredEvents().length === 0) {
     <div class="plan-grid"><div class="empty-state"><i class="pi pi-search"></i><h3>No encontramos experiencias con esos filtros</h3><p>Prueba con otro destino o selecciona otra categoría.</p><button class="outline-button" type="button" (click)="searchCleared.emit()">Limpiar filtros</button></div></div>
   } @else if (activeSection() === 'events' && !adminView()) {
