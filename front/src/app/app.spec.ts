@@ -8,7 +8,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { AuthService, type AppUser } from './core/auth/auth.service';
 import { EventsService } from './features/events/data-access/events.service';
-import type { EventDetails } from './features/events/models/event.model';
+import type { EventDetails, EventItem } from './features/events/models/event.model';
 import { GroupsService } from './features/groups/data-access/groups.service';
 import type { GroupDetails } from './features/groups/models/group.model';
 
@@ -47,6 +47,7 @@ describe('App', () => {
     rememberMe: boolean;
   } | null;
   let eventDetailsResponse: EventDetails;
+  let publicEventsResponse: EventItem[];
   let groupDetailsResponse: GroupDetails;
 
   beforeEach(async () => {
@@ -57,6 +58,7 @@ describe('App', () => {
     resetRequest = null;
     resetResponse = { message: 'Si existe una cuenta con ese email, recibirás instrucciones.' };
     loginRequest = null;
+    publicEventsResponse = [];
     eventDetailsResponse = {
       _id: 'event-1',
       title: 'Encuentro en Madrid',
@@ -107,7 +109,7 @@ describe('App', () => {
     const events = {
       publicEvents: (section: 'events' | 'trips') => {
         requestedSection = section;
-        return of([]);
+        return of(publicEventsResponse);
       },
       adminEvents: () => of([]),
       myEvents: () => of({ created: [], enrolled: [] }),
@@ -503,6 +505,106 @@ describe('App', () => {
     expect(titles).not.toContain('Evento ajeno');
   });
 
+  it('busca en cualquier campo y muestra resultados en vivo desde el drawer', async () => {
+    const madrid = {
+      ...eventDetailsResponse,
+      _id: 'event-madrid',
+      title: 'Plan en Madrid',
+      location: 'Madrid',
+    };
+    const mostoles = {
+      ...eventDetailsResponse,
+      _id: 'event-mostoles',
+      title: 'Plan en Móstoles',
+      location: 'Móstoles',
+    };
+    publicEventsResponse = [madrid, mostoles];
+    const fixture = await renderApp('/eventos/todos');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.event-card').length).toBe(2);
+
+    const search = fixture.nativeElement.querySelector('.all-events-search input') as HTMLInputElement;
+    search.value = 'mostoles';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.event-card').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.all-events-live-count')).toBeNull();
+
+    (fixture.nativeElement.querySelector('.all-events-search-clear') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.event-card').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.all-events-live-count')).toBeNull();
+
+    const filterButton = fixture.nativeElement.querySelector('.all-events-filter-button') as HTMLButtonElement;
+    expect(filterButton.textContent?.trim()).toBe('');
+    expect(filterButton.querySelector('.pi-filter')).not.toBeNull();
+    filterButton.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.all-events-filter-dialog')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.all-events-filter-drawer')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.all-events-filter-drawer input[pInputText]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.all-events-range input[type="range"]').length).toBe(4);
+
+    const location = fixture.nativeElement.querySelector('.all-events-filter-drawer select') as HTMLSelectElement;
+    location.value = 'Móstoles';
+    location.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .all-events-live-count')?.textContent,
+    ).toContain('1 resultado');
+    expect(fixture.nativeElement.querySelectorAll('.event-card').length).toBe(2);
+
+    (fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .sp-button') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(fixture.nativeElement.querySelectorAll('.event-card').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.event-card h3')?.textContent).toContain('Plan en Móstoles');
+  });
+
+  it('ajusta los sliders de edad y precio del drawer', async () => {
+    const joven = {
+      ...eventDetailsResponse,
+      _id: 'event-joven',
+      title: 'Plan joven',
+      ageRange: { min: 25, max: 35 },
+      price: 10,
+    };
+    const adulto = {
+      ...eventDetailsResponse,
+      _id: 'event-adulto',
+      title: 'Plan adulto',
+      ageRange: { min: 50, max: 60 },
+      price: 40,
+    };
+    publicEventsResponse = [joven, adulto];
+    const fixture = await renderApp('/eventos/todos');
+    fixture.detectChanges();
+    const titles = () =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.event-card h3') as NodeListOf<HTMLElement>,
+      ).map((title) => title.textContent);
+
+    (fixture.nativeElement.querySelector('.all-events-filter-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const ageMin = fixture.nativeElement.querySelector('input[aria-label="Edad mínima"]') as HTMLInputElement;
+    ageMin.value = '45';
+    ageMin.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .sp-button') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(titles()).toEqual(['Plan adulto']);
+
+    (fixture.nativeElement.querySelector('.all-events-filter-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const priceMax = fixture.nativeElement.querySelector('input[aria-label="Precio máximo"]') as HTMLInputElement;
+    priceMax.value = '20';
+    priceMax.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .sp-button') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(titles()).toEqual([]);
+  });
+
   it('opens the group detail view from a compact group card', async () => {
     const fixture = await renderApp();
     const app = fixture.componentInstance.vm;
@@ -620,6 +722,89 @@ describe('App', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.vm.dialogOpen()).toBe(true);
     expect(fixture.componentInstance.vm.authMode()).toBe('login');
+  });
+
+  it('busca y filtra grupos con contador en vivo en el drawer del catálogo', async () => {
+    const madrid = {
+      _id: 'group-madrid',
+      name: 'Rutas por Madrid',
+      description: 'Senderismo cerca de la ciudad.',
+      city: 'Madrid',
+      interests: ['Senderismo'],
+      plan: 'standard' as const,
+      status: 'active' as const,
+      ageRange: { min: 25, max: 45 },
+    };
+    const valencia = {
+      _id: 'group-valencia',
+      name: 'Grupo de Valencia',
+      description: 'Caminatas por la costa.',
+      city: 'Valencia',
+      interests: ['Conciertos'],
+      plan: 'pro' as const,
+      status: 'active' as const,
+      ageRange: { min: 30, max: 50 },
+    };
+    const fixture = await renderApp('/grupos/todos');
+    fixture.componentInstance.vm.allGroups.set([madrid, valencia]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(2);
+
+    const search = fixture.nativeElement.querySelector('.all-events-search input') as HTMLInputElement;
+    search.value = 'valencia';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.community-group-card h3')?.textContent).toContain(
+      'Grupo de Valencia',
+    );
+    expect(fixture.nativeElement.querySelector('.all-events-live-count')).toBeNull();
+
+    (fixture.nativeElement.querySelector('.all-events-search-clear') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(2);
+
+    const filterButton = fixture.nativeElement.querySelector('.all-events-filter-button') as HTMLButtonElement;
+    expect(filterButton.textContent?.trim()).toBe('');
+    expect(filterButton.querySelector('.pi-filter')).not.toBeNull();
+    filterButton.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.all-events-filter-dialog')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.all-events-filter-drawer')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.all-events-range input[type="range"]').length).toBe(2);
+
+    const city = fixture.nativeElement.querySelector('.all-events-filter-drawer select') as HTMLSelectElement;
+    city.value = 'Valencia';
+    city.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .all-events-live-count')?.textContent,
+    ).toContain('1 resultado');
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(2);
+
+    (fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .sp-button') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.community-group-card h3')?.textContent).toContain(
+      'Grupo de Valencia',
+    );
+    expect(filterButton.textContent?.trim()).toBe('1');
+
+    filterButton.click();
+    fixture.detectChanges();
+    const interest = (
+      Array.from(fixture.nativeElement.querySelectorAll('.all-events-filter-chips button')) as HTMLButtonElement[]
+    ).find((button) => button.textContent?.trim() === 'Senderismo');
+    interest?.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .all-events-live-count')?.textContent,
+    ).toContain('0 resultados');
+    (fixture.nativeElement.querySelector('.all-events-filter-drawer-actions .outline-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.all-events-filter-drawer')).not.toBeNull();
   });
 
   it('uses the uppercase first letter as a group card image fallback', async () => {

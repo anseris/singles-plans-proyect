@@ -1,13 +1,29 @@
-import { Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  HostListener,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiButton } from '../../../../shared/design-system';
 import type { GroupItem } from '../../models/group.model';
+import {
+  countActiveGroupFilters,
+  emptyGroupFilters,
+  filterGroups,
+  type GroupFilters,
+} from '../../utils/filter-groups';
 
 @Component({
   selector: 'app-group-collection',
-  imports: [UiButton, RouterLink],
+  imports: [FormsModule, UiButton, RouterLink],
   templateUrl: './group-collection.html',
-  styleUrl: './group-collection.scss'
+  styleUrl: './group-collection.scss',
 })
 export class GroupCollection {
   readonly myGroups = input.required<GroupItem[]>();
@@ -18,20 +34,53 @@ export class GroupCollection {
   readonly error = input('');
   readonly joinNotice = input('');
   readonly displayMode = input<'carousel' | 'all'>('carousel');
+  readonly interestGroups = input<GroupItem[]>([]);
   readonly activeTab = signal<'mine' | 'managed'>('managed');
   readonly selectedTab = computed<'mine' | 'managed'>(() =>
-    this.myGroups().length > 0 ? this.activeTab() : 'mine'
+    this.myGroups().length > 0 ? this.activeTab() : 'mine',
   );
   readonly showManagedTab = computed(() => this.myGroups().length > 0);
-  readonly visibleGroups = computed(() => {
+
+  readonly filtersOpen = signal(false);
+  readonly filters = signal<GroupFilters>(emptyGroupFilters());
+  readonly draftFilters = signal<GroupFilters>(emptyGroupFilters());
+  readonly activeFilterCount = computed(() => countActiveGroupFilters(this.filters()));
+  readonly draftActiveFilterCount = computed(() => countActiveGroupFilters(this.draftFilters()));
+
+  readonly ageMinBound = 18;
+  readonly ageMaxBound = 100;
+  readonly ageMinValue = computed(() => this.draftFilters().minAge ?? this.ageMinBound);
+  readonly ageMaxValue = computed(() => this.draftFilters().maxAge ?? this.ageMaxBound);
+  readonly ageStartPercent = computed(() =>
+    this.rangePercent(this.ageMinValue(), this.ageMinBound, this.ageMaxBound),
+  );
+  readonly ageEndPercent = computed(() =>
+    this.rangePercent(this.ageMaxValue(), this.ageMinBound, this.ageMaxBound),
+  );
+
+  private readonly sourceGroups = computed(() => {
     if (this.displayMode() === 'all') return this.allGroups();
     if (!this.authenticated()) return [];
     return this.selectedTab() === 'managed' ? this.myGroups() : this.interestGroups();
   });
-  readonly showCarouselControls = computed(
-    () => this.displayMode() === 'carousel' && this.visibleGroups().length > 2
+  readonly visibleGroups = computed(() =>
+    this.displayMode() === 'all'
+      ? filterGroups(this.sourceGroups(), this.filters())
+      : this.sourceGroups(),
   );
-  readonly interestGroups = input<GroupItem[]>([]);
+  readonly draftResultCount = computed(
+    () => filterGroups(this.sourceGroups(), this.draftFilters()).length,
+  );
+  readonly availableCities = computed(() =>
+    this.uniqueValues(this.allGroups().map((group) => group.city)),
+  );
+  readonly availableInterests = computed(() =>
+    this.uniqueValues(this.allGroups().flatMap((group) => group.interests ?? [])),
+  );
+
+  readonly showCarouselControls = computed(
+    () => this.displayMode() === 'carousel' && this.visibleGroups().length > 2,
+  );
   readonly carousel = viewChild<ElementRef<HTMLDivElement>>('groupCarousel');
   readonly createRequested = output<void>();
   readonly loginRequested = output<void>();
@@ -39,8 +88,69 @@ export class GroupCollection {
   readonly eventRequested = output<GroupItem>();
   readonly joinRequested = output<GroupItem>();
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.filtersOpen()) this.closeFilters();
+  }
+
+  openFilters(): void {
+    this.draftFilters.set({ ...this.filters(), interests: [...this.filters().interests] });
+    this.filtersOpen.set(true);
+  }
+
+  closeFilters(): void {
+    this.draftFilters.set({ ...this.filters(), interests: [...this.filters().interests] });
+    this.filtersOpen.set(false);
+  }
+
+  setSearch(value: string): void {
+    this.filters.update((filters) => ({ ...filters, search: value }));
+    this.draftFilters.update((filters) => ({ ...filters, search: value }));
+  }
+
+  setDraft<K extends keyof GroupFilters>(key: K, value: GroupFilters[K]): void {
+    this.draftFilters.update((filters) => ({ ...filters, [key]: value }));
+  }
+
+  toggleInterest(interest: string): void {
+    this.draftFilters.update((filters) => ({
+      ...filters,
+      interests: filters.interests.includes(interest)
+        ? filters.interests.filter((item) => item !== interest)
+        : [...filters.interests, interest],
+    }));
+  }
+
+  setAgeBound(bound: 'min' | 'max', rawValue: number): void {
+    const value = Number(rawValue);
+    this.draftFilters.update((filters) => {
+      const currentMin = filters.minAge ?? this.ageMinBound;
+      const currentMax = filters.maxAge ?? this.ageMaxBound;
+      const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
+      const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
+      return {
+        ...filters,
+        minAge: nextMin === this.ageMinBound ? null : nextMin,
+        maxAge: nextMax === this.ageMaxBound ? null : nextMax,
+      };
+    });
+  }
+
+  applyFilters(): void {
+    this.filters.set({ ...this.draftFilters(), interests: [...this.draftFilters().interests] });
+    this.filtersOpen.set(false);
+  }
+
+  clearFilters(): void {
+    const empty = emptyGroupFilters();
+    this.filters.set(empty);
+    this.draftFilters.set(empty);
+  }
+
   isOwnGroup(group: GroupItem): boolean {
-    return this.canCreateAnyEvent() || this.myGroups().some((ownGroup) => ownGroup._id === group._id);
+    return (
+      this.canCreateAnyEvent() || this.myGroups().some((ownGroup) => ownGroup._id === group._id)
+    );
   }
 
   isInterestGroup(group: GroupItem): boolean {
@@ -60,5 +170,16 @@ export class GroupCollection {
 
   groupInitial(name: string): string {
     return name.trim().charAt(0).toLocaleUpperCase('es-ES') || '?';
+  }
+
+  private uniqueValues(values: Array<string | undefined | null>): string[] {
+    return [...new Set(values.filter((value): value is string => !!value?.trim()))].sort(
+      (first, second) => first.localeCompare(second, 'es'),
+    );
+  }
+
+  private rangePercent(value: number, min: number, max: number): number {
+    if (max <= min) return 0;
+    return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
   }
 }

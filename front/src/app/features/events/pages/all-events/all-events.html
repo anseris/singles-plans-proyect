@@ -4,9 +4,43 @@
     Volver a eventos
   </a>
   <header class="all-events-heading">
-    <p class="eyebrow">EVENTOS DE LA COMUNIDAD</p>
-    <h1>Todos los eventos</h1>
-    <p>Explora los próximos eventos publicados, ordenados por fecha.</p>
+    <div>
+      <p class="eyebrow">EVENTOS DE LA COMUNIDAD</p>
+      <h1>Todos los eventos</h1>
+      <p>Explora los próximos eventos publicados, ordenados por fecha.</p>
+    </div>
+    <div class="all-events-heading-actions">
+      <div class="all-events-search" [class.has-value]="!!filters().search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          pInputText
+          type="search"
+          aria-label="Buscar en todos los campos"
+          placeholder="Buscar en todos los campos"
+          [ngModel]="filters().search"
+          (ngModelChange)="setSearch($event)"
+        />
+        @if (filters().search) {
+          <button type="button" class="all-events-search-clear" aria-label="Limpiar búsqueda" (click)="setSearch('')">
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="all-events-filter-button"
+        (click)="openFilters()"
+        aria-label="Abrir filtros de eventos"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="all-events-filters"
+        title="Filtrar eventos"
+      >
+        <i class="pi pi-filter" aria-hidden="true"></i>
+        @if (activeFilterCount() > 0) {
+          <span aria-hidden="true">{{ activeFilterCount() }}</span>
+        }
+      </button>
+    </div>
   </header>
 
   @if (actionError()) {
@@ -14,6 +48,12 @@
   }
   @if (actionNotice()) {
     <div class="alert success" role="status">{{ actionNotice() }}</div>
+  }
+  @if (activeFilterCount() > 0) {
+    <div class="all-events-active-filters">
+      <span>Filtros aplicados</span>
+      <button type="button" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
   }
   @if (loading()) {
     <div class="all-events-state">
@@ -43,8 +83,181 @@
     }
   } @else {
     <div class="all-events-state">
-      <i class="pi pi-calendar"></i>
-      <span>Todavía no hay eventos publicados.</span>
+      <i class="pi pi-search"></i>
+      <span>{{ activeFilterCount() > 0 ? 'No hay eventos que cumplan los filtros.' : 'Todavía no hay eventos publicados.' }}</span>
     </div>
   }
 </section>
+
+@if (filtersOpen()) {
+  <aside id="all-events-filters" class="all-events-filter-drawer" aria-label="Filtros de eventos">
+    <header class="all-events-filter-drawer-header">
+      <div>
+        <p class="eyebrow">PERSONALIZA LA BÚSQUEDA</p>
+        <h2>Filtros</h2>
+      </div>
+      <button type="button" class="all-events-filter-close" aria-label="Cerrar filtros" (click)="closeFilters()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="all-events-filter-drawer-body">
+      <div class="all-events-filter-grid">
+        <label class="all-events-filter-field">Zona o ciudad
+          <select [ngModel]="draftFilters().location" (ngModelChange)="setDraft('location', $event)">
+            <option value="">Todas</option>
+            @for (location of availableLocations(); track location) {
+              <option [value]="location">{{ location }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="all-events-filter-field">Punto de encuentro
+          <select [ngModel]="draftFilters().meetingPoint" (ngModelChange)="setDraft('meetingPoint', $event)">
+            <option value="">Cualquiera</option>
+            @for (meetingPoint of availableMeetingPoints(); track meetingPoint) {
+              <option [value]="meetingPoint">{{ meetingPoint }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="all-events-filter-field">Grupo
+          <select [ngModel]="draftFilters().group" (ngModelChange)="setDraft('group', $event)">
+            <option value="">Todos</option>
+            @for (group of availableGroups(); track group) {
+              <option [value]="group">{{ group }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="all-events-filter-field">Franja horaria
+          <select [ngModel]="draftFilters().timeOfDay" (ngModelChange)="setDraft('timeOfDay', $event)">
+            <option value="">Cualquiera</option>
+            <option value="afternoon">Tarde</option>
+            <option value="night">Noche</option>
+            <option value="all-day">Todo el día</option>
+          </select>
+        </label>
+
+        <fieldset class="all-events-filter-field wide">
+          <legend>Intereses</legend>
+          <div class="all-events-filter-chips">
+            @for (interest of availableInterests(); track interest) {
+              <button
+                type="button"
+                [class.selected]="draftFilters().interests.includes(interest)"
+                (click)="toggleInterest(interest)"
+              >
+                {{ interest }}
+              </button>
+            } @empty {
+              <span class="all-events-filter-hint">Todavía no hay intereses en los eventos.</span>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="all-events-filter-field wide">
+          <legend>Edad</legend>
+          <div class="all-events-range">
+            <div class="all-events-range-track" aria-hidden="true">
+              <span
+                class="all-events-range-progress"
+                [style.left]="ageStartPercent() + '%'"
+                [style.right]="(100 - ageEndPercent()) + '%'"
+              ></span>
+            </div>
+            <input
+              class="all-events-range-input range-min"
+              type="range"
+              min="18"
+              max="100"
+              step="1"
+              aria-label="Edad mínima"
+              [ngModel]="ageMinValue()"
+              (ngModelChange)="setAgeBound('min', $event)"
+            />
+            <input
+              class="all-events-range-input range-max"
+              type="range"
+              min="18"
+              max="100"
+              step="1"
+              aria-label="Edad máxima"
+              [ngModel]="ageMaxValue()"
+              (ngModelChange)="setAgeBound('max', $event)"
+            />
+            <div class="all-events-range-values" aria-hidden="true">
+              <span>{{ ageMinValue() }} años</span>
+              <span>{{ ageMaxValue() }} años</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="all-events-filter-field wide">
+          <legend>Precio</legend>
+          <div class="all-events-range">
+            <div class="all-events-range-track" aria-hidden="true">
+              <span
+                class="all-events-range-progress"
+                [style.left]="priceStartPercent() + '%'"
+                [style.right]="(100 - priceEndPercent()) + '%'"
+              ></span>
+            </div>
+            <input
+              class="all-events-range-input range-min"
+              type="range"
+              min="0"
+              [attr.max]="priceCeiling()"
+              step="1"
+              aria-label="Precio mínimo"
+              [ngModel]="priceMinValue()"
+              (ngModelChange)="setPriceBound('min', $event)"
+            />
+            <input
+              class="all-events-range-input range-max"
+              type="range"
+              min="0"
+              [attr.max]="priceCeiling()"
+              step="1"
+              aria-label="Precio máximo"
+              [ngModel]="priceMaxValue()"
+              (ngModelChange)="setPriceBound('max', $event)"
+            />
+            <div class="all-events-range-values" aria-hidden="true">
+              <span>{{ priceMinValue() }} €</span>
+              <span>{{ priceMaxValue() }} €</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <label class="all-events-filter-field">Desde
+          <input type="date" [ngModel]="draftFilters().fromDate" (ngModelChange)="setDraft('fromDate', $event)" />
+        </label>
+
+        <label class="all-events-filter-field">Hasta
+          <input type="date" [ngModel]="draftFilters().toDate" (ngModelChange)="setDraft('toDate', $event)" />
+        </label>
+
+        <label class="all-events-filter-check wide">
+          <input type="checkbox" [ngModel]="draftFilters().onlyAvailable" (ngModelChange)="setDraft('onlyAvailable', $event)" />
+          Solo con plazas libres
+        </label>
+      </div>
+    </div>
+
+    <footer class="all-events-filter-drawer-actions">
+      <button type="button" class="outline-button" (click)="clearFilters()">Limpiar</button>
+      @if (draftActiveFilterCount() > 0) {
+        <span
+          class="all-events-live-count"
+          [class.empty]="draftResultCount() === 0"
+          role="status"
+          aria-live="polite"
+        >
+          {{ draftResultCount() }} {{ draftResultCount() === 1 ? 'resultado' : 'resultados' }}
+        </span>
+      }
+      <p-button label="Aplicar filtros" icon="pi pi-check" (onClick)="applyFilters()" />
+    </footer>
+  </aside>
+}

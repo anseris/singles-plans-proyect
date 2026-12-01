@@ -68,6 +68,7 @@ $sp-icon-end: "%3C/svg%3E";
 .pi-euro { @include icon("%3Cpath d='M17 6.5A6 6 0 0 0 7 9m10 8.5A6 6 0 0 1 7 15m0-6h7M7 12h6'/%3E"); }
 .pi-ticket { @include icon("%3Cpath d='M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM9 6v12'/%3E"); }
 .pi-search { @include icon("%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E"); }
+.pi-filter { @include icon("%3Cpath d='M3 6h18M3 12h18M3 18h18'/%3E%3Ccircle cx='15' cy='6' r='2.5'/%3E%3Ccircle cx='9' cy='12' r='2.5'/%3E%3Ccircle cx='17' cy='18' r='2.5'/%3E"); }
 .pi-history { @include icon("%3Cpath d='M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v5h5m4-1v4l3 2'/%3E"); }
 .pi-trash { @include icon("%3Cpath d='M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3'/%3E"); }
 .pi-plus { @include icon("%3Cpath d='M12 5v14M5 12h14'/%3E"); }

@@ -8,8 +8,49 @@
       <h2>{{ displayMode() === 'all' ? 'Todos los grupos' : 'Grupos' }}</h2>
       <p>{{ displayMode() === 'all' ? 'Explora todas las comunidades y encuentra gente con quien compartir tus próximos planes.' : 'Descubre comunidades y encuentra gente con quien compartir tus próximos planes.' }}</p>
     </div>
-    <p-button label="Crear grupo" icon="pi pi-users" (onClick)="createRequested.emit()" />
+    <div class="section-heading-actions all-events-heading-actions">
+      @if (displayMode() === 'all') {
+        <div class="all-events-search" [class.has-value]="!!filters().search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            aria-label="Buscar en todos los campos"
+            placeholder="Buscar en todos los campos"
+            [ngModel]="filters().search"
+            (ngModelChange)="setSearch($event)"
+          />
+          @if (filters().search) {
+            <button type="button" class="all-events-search-clear" aria-label="Limpiar búsqueda" (click)="setSearch('')">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          class="all-events-filter-button"
+          (click)="openFilters()"
+          aria-label="Abrir filtros de grupos"
+          [attr.aria-expanded]="filtersOpen()"
+          aria-controls="all-groups-filters"
+          title="Filtrar grupos"
+        >
+          <i class="pi pi-filter" aria-hidden="true"></i>
+          @if (activeFilterCount() > 0) {
+            <span aria-hidden="true">{{ activeFilterCount() }}</span>
+          }
+        </button>
+      }
+      <p-button label="Crear grupo" icon="pi pi-users" (onClick)="createRequested.emit()" />
+    </div>
   </div>
+
+  @if (displayMode() === 'all' && activeFilterCount() > 0) {
+    <div class="groups-active-filters">
+      <span>Filtros aplicados</span>
+      <button type="button" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
+  }
 
   @if (displayMode() === 'carousel') {
     <div class="group-tabs" role="tablist" aria-label="Filtrar grupos">
@@ -136,7 +177,124 @@
       <i class="pi pi-users"></i><span>Aún no has creado grupos.</span>
       <button type="button" (click)="createRequested.emit()">Crea el primero.</button>
     </div>
+  } @else if (displayMode() === 'all' && activeFilterCount() > 0) {
+    <div class="community-group-empty">
+      <i class="pi pi-search"></i><span>No hay grupos que cumplan los filtros.</span>
+      <button type="button" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
   } @else {
     <div class="community-group-empty"><i class="pi pi-users"></i><span>Aún no hay grupos creados.</span></div>
+  }
+
+  @if (filtersOpen()) {
+    <aside id="all-groups-filters" class="all-events-filter-drawer" aria-label="Filtros de grupos">
+      <header class="all-events-filter-drawer-header">
+        <div>
+          <p class="eyebrow">PERSONALIZA LA BÚSQUEDA</p>
+          <h2>Filtros de grupos</h2>
+        </div>
+        <button type="button" class="all-events-filter-close" aria-label="Cerrar filtros" (click)="closeFilters()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="all-events-filter-drawer-body">
+        <div class="all-events-filter-grid">
+          <label class="all-events-filter-field">Zona o ciudad
+            <select [ngModel]="draftFilters().city" (ngModelChange)="setDraft('city', $event)">
+              <option value="">Todas</option>
+              @for (city of availableCities(); track city) {
+                <option [value]="city">{{ city }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="all-events-filter-field">Plan
+            <select [ngModel]="draftFilters().plan" (ngModelChange)="setDraft('plan', $event)">
+              <option value="">Cualquiera</option>
+              <option value="standard">Estándar</option>
+              <option value="pro">Pro</option>
+            </select>
+          </label>
+
+          <label class="all-events-filter-field">Estado
+            <select [ngModel]="draftFilters().status" (ngModelChange)="setDraft('status', $event)">
+              <option value="">Cualquiera</option>
+              <option value="active">Activo</option>
+              <option value="cancelled">Cancelado</option>
+            </select>
+          </label>
+
+          <fieldset class="all-events-filter-field wide">
+            <legend>Intereses</legend>
+            <div class="all-events-filter-chips">
+              @for (interest of availableInterests(); track interest) {
+                <button
+                  type="button"
+                  [class.selected]="draftFilters().interests.includes(interest)"
+                  (click)="toggleInterest(interest)"
+                >
+                  {{ interest }}
+                </button>
+              } @empty {
+                <span class="all-events-filter-hint">Todavía no hay intereses en los grupos.</span>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset class="all-events-filter-field wide">
+            <legend>Edad</legend>
+            <div class="all-events-range">
+              <div class="all-events-range-track" aria-hidden="true">
+                <span
+                  class="all-events-range-progress"
+                  [style.left]="ageStartPercent() + '%'"
+                  [style.right]="(100 - ageEndPercent()) + '%'"
+                ></span>
+              </div>
+              <input
+                class="all-events-range-input range-min"
+                type="range"
+                min="18"
+                max="100"
+                step="1"
+                aria-label="Edad mínima"
+                [ngModel]="ageMinValue()"
+                (ngModelChange)="setAgeBound('min', $event)"
+              />
+              <input
+                class="all-events-range-input range-max"
+                type="range"
+                min="18"
+                max="100"
+                step="1"
+                aria-label="Edad máxima"
+                [ngModel]="ageMaxValue()"
+                (ngModelChange)="setAgeBound('max', $event)"
+              />
+              <div class="all-events-range-values" aria-hidden="true">
+                <span>{{ ageMinValue() }} años</span>
+                <span>{{ ageMaxValue() }} años</span>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <footer class="all-events-filter-drawer-actions">
+        <button type="button" class="outline-button" (click)="clearFilters()">Limpiar</button>
+        @if (draftActiveFilterCount() > 0) {
+          <span
+            class="all-events-live-count"
+            [class.empty]="draftResultCount() === 0"
+            role="status"
+            aria-live="polite"
+          >
+            {{ draftResultCount() }} {{ draftResultCount() === 1 ? 'resultado' : 'resultados' }}
+          </span>
+        }
+        <p-button label="Aplicar filtros" icon="pi pi-check" (onClick)="applyFilters()" />
+      </footer>
+    </aside>
   }
 </section>
