@@ -67,6 +67,24 @@ describe('SettingsPage', () => {
     expect(fixture.componentInstance.roleLabel()).toBe('Miembro');
   });
 
+  it('incluye Nadie y usa Solo organizadores cuando falta una preferencia guardada', async () => {
+    user.set({ ...user()!, contactPermission: undefined });
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+
+    expect(page.contactPermission()).toBe('organizadores');
+    expect(page.contactOptions.map((option) => option.label)).toContain('Nadie');
+
+    page.selectTab('privacy');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('#settings-contact') as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.value)).toContain('nadie');
+    expect(select.value).toBe('organizadores');
+  });
+
   it('carga el catálogo de intereses desde la BBDD', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();

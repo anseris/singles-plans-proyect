@@ -1,9 +1,12 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, HostListener, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UiDialog } from '../../design-system';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SinglesPlansFacade } from '../../../core/application/singles-plans.facade';
 import { UsersService } from '../../../features/account/data-access/users.service';
+import { MessagesService } from '../../../features/messages/data-access/messages.service';
 import type { PublicUserProfile } from '../../../features/account/models/public-user.model';
 import { UserAvatar } from '../user-avatar/user-avatar';
 
@@ -15,7 +18,10 @@ import { UserAvatar } from '../user-avatar/user-avatar';
 })
 export class UserInfo {
   private readonly usersApi = inject(UsersService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
+  private readonly vm = inject(SinglesPlansFacade);
+  private readonly messagesApi = inject(MessagesService);
+  private readonly router = inject(Router);
   private requestId = 0;
 
   readonly userId = input('');
@@ -29,6 +35,8 @@ export class UserInfo {
   readonly profile = signal<PublicUserProfile | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly chatError = signal('');
+  readonly startingChat = signal(false);
   readonly expandedAvatarUrl = signal('');
   readonly memberSince = computed(() => {
     const value = this.profile()?.memberSince;
@@ -42,6 +50,7 @@ export class UserInfo {
   constructor() {
     effect(() => {
       const id = this.userId();
+      const viewer = this.auth.user();
       const currentRequest = ++this.requestId;
       if (!id) {
         this.profile.set(null);
@@ -57,7 +66,7 @@ export class UserInfo {
       void firstValueFrom(this.usersApi.userById(id))
         .then((profile) => {
           if (currentRequest !== this.requestId) return;
-          const user = this.isSelf() ? this.auth.user() : null;
+          const user = viewer?.id === id ? viewer : null;
           this.profile.set(
             user
               ? {
@@ -95,6 +104,29 @@ export class UserInfo {
 
   closeAvatar(): void {
     this.expandedAvatarUrl.set('');
+  }
+
+  openLogin(): void {
+    this.vm.openAuth('login');
+  }
+
+  async startChat(person: PublicUserProfile): Promise<void> {
+    if (!person.canContact || this.startingChat()) return;
+    this.startingChat.set(true);
+    this.chatError.set('');
+    try {
+      const { id } = await firstValueFrom(this.messagesApi.startConversation(person.id));
+      this.closed.emit();
+      await this.router.navigate(['/mensajes'], { queryParams: { conversacion: id } });
+    } catch (error) {
+      this.chatError.set(
+        error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo abrir la conversación. Vuelve a intentarlo.',
+      );
+    } finally {
+      this.startingChat.set(false);
+    }
   }
 
   @HostListener('document:keydown.escape')

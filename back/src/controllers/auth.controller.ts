@@ -5,7 +5,7 @@ import { basename, join, resolve } from 'node:path';
 import type { Request, Response, NextFunction } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { avatarFileName } from '../middleware/upload.middleware.js';
-import { User } from '../models/user.model.js';
+import { User, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
 import {
   isPasswordResetEmailConfigured,
@@ -45,11 +45,16 @@ const ALLOWED_OCCUPATIONS = new Set([
   'otro',
   'prefiero-no-decirlo',
 ]);
-const ALLOWED_CONTACT_PERMISSIONS = new Set([
+const ALLOWED_CONTACT_PERMISSIONS: ReadonlySet<string> = new Set([
   'organizadores',
   'miembros-grupos',
   'cualquiera',
+  'nadie',
 ]);
+
+function isContactPermission(value: string): value is ContactPermission {
+  return ALLOWED_CONTACT_PERMISSIONS.has(value);
+}
 const ALLOWED_INTERESTS = [
   'Viajes',
   'Cine',
@@ -172,7 +177,7 @@ function publicUser(user: PublicUserData) {
     interests: user.interests ?? [],
     maritalStatus: user.maritalStatus ?? '',
     occupation: user.occupation ?? '',
-    contactPermission: user.contactPermission ?? 'miembros-grupos',
+    contactPermission: user.contactPermission ?? 'organizadores',
     createdAt: user.createdAt ? new Date(user.createdAt).toISOString() : undefined
   };
 }
@@ -428,7 +433,7 @@ export async function updateProfile(
     }
 
     const contactPermission = readString(body, 'contactPermission');
-    if (contactPermission !== undefined && !ALLOWED_CONTACT_PERMISSIONS.has(contactPermission)) {
+    if (contactPermission !== undefined && !isContactPermission(contactPermission)) {
       res.status(400).json({ message: 'Revisa quién puede contactar contigo.' });
       return;
     }

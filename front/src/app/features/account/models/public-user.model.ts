@@ -16,6 +16,7 @@ export interface PublicUserProfile {
   aboutMe: string;
   interests: string[];
   memberSince: string;
+  canContact: boolean;
   maritalStatus?: string;
   groups: PublicUserGroup[];
 }

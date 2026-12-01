@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose';
 
 export type UserRole = 'user' | 'admin';
+export type ContactPermission = 'organizadores' | 'miembros-grupos' | 'cualquiera' | 'nadie';
 
 const userSchema = new Schema(
   {
@@ -17,7 +18,11 @@ const userSchema = new Schema(
     interests: { type: [String], default: [] },
     maritalStatus: { type: String, default: '' },
     occupation: { type: String, default: '' },
-    contactPermission: { type: String, default: 'miembros-grupos' },
+    contactPermission: {
+      type: String,
+      enum: ['organizadores', 'miembros-grupos', 'cualquiera', 'nadie'],
+      default: 'organizadores',
+    },
     adultConfirmed: { type: Boolean, default: false, required: true },
     role: { type: String, enum: ['user', 'admin'], default: 'user', required: true },
     superusuario: { type: Boolean, default: false, required: true },

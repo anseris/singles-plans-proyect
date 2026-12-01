@@ -1,0 +1,146 @@
+<section class="messages-page">
+  <header class="messages-heading">
+    <div>
+      <p class="eyebrow">CONECTA CON TU COMUNIDAD</p>
+      <h1>Mensajes</h1>
+      <p>Organiza tus planes y sigue la conversación.</p>
+    </div>
+    @if (unreadCount()) {
+      <span class="messages-total-unread">{{ unreadCount() }} sin leer</span>
+    }
+  </header>
+
+  @if (!currentUser()) {
+    <section class="messages-login-card">
+      <i class="pi pi-lock" aria-hidden="true"></i>
+      <h2>Tu bandeja te espera</h2>
+      <p>Inicia sesión para ver y enviar mensajes.</p>
+      <button type="button" class="messages-primary-button" (click)="openLogin()">Iniciar sesión</button>
+    </section>
+  } @else {
+    <div class="messages-layout">
+      <aside class="messages-sidebar" aria-label="Conversaciones">
+        <header class="messages-sidebar-heading">
+          <h2>Conversaciones</h2>
+          <span>{{ conversations().length }}</span>
+        </header>
+        @if (inboxError()) {
+          <p class="messages-error" role="alert">{{ inboxError() }}</p>
+        }
+        @if (inboxLoading()) {
+          <div class="messages-loading"><i class="pi pi-spin pi-spinner"></i> Cargando conversaciones…</div>
+        } @else if (conversations().length) {
+          <ul class="messages-conversation-list">
+            @for (conversation of conversations(); track conversation.id) {
+              <li>
+                <button
+                  type="button"
+                  class="messages-conversation"
+                  [class.is-active]="selectedId() === conversation.id"
+                  [attr.aria-current]="selectedId() === conversation.id ? 'true' : null"
+                  (click)="selectConversation(conversation.id)"
+                >
+                  <app-user-avatar
+                    [name]="conversation.otherUser.name"
+                    [avatarUrl]="conversation.otherUser.avatarUrl"
+                    size="medium"
+                  />
+                  <span class="messages-conversation-copy">
+                    <strong>{{ conversation.otherUser.name }}</strong>
+                    @if (conversation.lastMessage; as message) {
+                      <small>{{ message.senderId === currentUser()?.id ? 'Tú: ' : '' }}{{ message.content }}</small>
+                    } @else {
+                      <small>Conversación nueva</small>
+                    }
+                  </span>
+                  @if (conversation.unreadCount) {
+                    <span class="messages-unread-count">{{ conversation.unreadCount }}</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="messages-empty-list">
+            <i class="pi pi-comments" aria-hidden="true"></i>
+            <p>Aún no tienes conversaciones.</p>
+            <small>Cuando contactes con alguien, tus mensajes aparecerán aquí.</small>
+          </div>
+        }
+      </aside>
+
+      <main class="messages-thread">
+        @if (activeThread(); as thread) {
+          <header class="messages-thread-heading">
+            <app-user-avatar [name]="thread.otherUser.name" [avatarUrl]="thread.otherUser.avatarUrl" size="medium" />
+            <div>
+              <h2>{{ thread.otherUser.name }}</h2>
+              <small>Conversación privada</small>
+            </div>
+          </header>
+          @if (threadError()) {
+            <p class="messages-error thread-error" role="alert">{{ threadError() }}</p>
+          }
+          <div class="messages-thread-body" aria-live="polite">
+            @if (thread.messages.length) {
+              @for (message of thread.messages; track message.id) {
+                <article class="message-bubble" [class.is-own]="isOwnMessage(message)">
+                  <p>{{ message.content }}</p>
+                  <time [attr.datetime]="message.createdAt">{{ message.createdAt | date: 'shortTime' }}</time>
+                </article>
+              }
+            } @else if (threadLoading()) {
+              <div class="messages-loading"><i class="pi pi-spin pi-spinner"></i> Abriendo conversación…</div>
+            } @else {
+              <div class="messages-first-note">
+                <i class="pi pi-sparkles" aria-hidden="true"></i>
+                <p>Este es el comienzo de vuestra conversación.</p>
+              </div>
+            }
+          </div>
+          @if (!thread.canSend) {
+            <p class="messages-blocked" role="status">{{ thread.blockedReason }}</p>
+          } @else {
+            <form class="messages-composer" (ngSubmit)="sendMessage()">
+              <label class="sr-only" for="message-draft">Escribe un mensaje</label>
+              <textarea
+                id="message-draft"
+                name="message"
+                rows="2"
+                maxlength="2000"
+                placeholder="Escribe un mensaje…"
+                [ngModel]="draft()"
+                (ngModelChange)="draft.set($event)"
+                [disabled]="sending()"
+              ></textarea>
+              <button
+                class="messages-send-button"
+                type="submit"
+                [disabled]="sending() || !draft().trim()"
+                aria-label="Enviar mensaje"
+              >
+                <i class="pi" [class.pi-send]="!sending()" [class.pi-spin]="sending()" [class.pi-spinner]="sending()"></i>
+              </button>
+            </form>
+          }
+        } @else if (threadLoading()) {
+          <div class="messages-thread-empty">
+            <div class="messages-loading"><i class="pi pi-spin pi-spinner"></i> Cargando conversación…</div>
+          </div>
+        } @else {
+          <div class="messages-thread-empty">
+            @if (threadError()) {
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <p class="messages-error" role="alert">{{ threadError() }}</p>
+            } @else {
+              <i class="pi pi-comments" aria-hidden="true"></i>
+              <h2>Elige una conversación</h2>
+              <p>Selecciona un chat para seguir hablando o empieza uno desde el perfil de una persona.</p>
+              <a routerLink="/eventos">Explorar eventos</a>
+            }
+          </div>
+        }
+      </main>
+    </div>
+  }
+</section>

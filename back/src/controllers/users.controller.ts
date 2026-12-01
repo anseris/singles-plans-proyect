@@ -1,7 +1,9 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { User } from '../models/user.model.js';
+import { getContactDecision } from '../services/contact-permission.js';
 
 interface PublicGroup {
   id: string;
@@ -19,11 +21,12 @@ interface PublicUser {
   aboutMe: string;
   interests: string[];
   memberSince: string;
+  canContact: boolean;
   maritalStatus?: string;
   groups: PublicGroup[];
 }
 
-export async function getPublicUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getPublicUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];
     if (!id || !mongoose.isValidObjectId(id)) {
@@ -32,7 +35,7 @@ export async function getPublicUser(req: Request, res: Response, next: NextFunct
     }
 
     const user = await User.findById(id)
-      .select('name avatarUrl location aboutMe interests showGroups showMaritalStatus maritalStatus createdAt')
+      .select('name avatarUrl location aboutMe interests showGroups showMaritalStatus maritalStatus createdAt contactPermission')
       .lean();
     if (!user) {
       res.status(404).json({ message: 'Usuario no encontrado.' });
@@ -47,8 +50,14 @@ export async function getPublicUser(req: Request, res: Response, next: NextFunct
       aboutMe: user.aboutMe ?? '',
       interests: user.interests ?? [],
       memberSince: user.createdAt ? new Date(user.createdAt).toISOString() : '',
+      canContact: false,
       groups: [],
     };
+
+    if (req.auth && req.auth.userId !== String(user._id)) {
+      const decision = await getContactDecision(req.auth.userId, user);
+      result.canContact = decision.allowed;
+    }
 
     if (user.showMaritalStatus && user.maritalStatus && user.maritalStatus !== 'prefiero-no-decirlo') {
       result.maritalStatus = user.maritalStatus;

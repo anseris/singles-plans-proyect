@@ -2,6 +2,12 @@
 .user-info-header { display: flex; align-items: center; gap: 16px; }
 .user-info-header h2 { margin: 0 0 4px; color: var(--ink); font: 800 22px Fraunces, sans-serif; }
 .user-info-header small { color: var(--muted); font-size: 11px; }
+.user-info-chat { display: grid; gap: 7px; }
+.user-info-chat-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--sea); color: #fff; font-size: 13px; font-weight: 750; transition: background .18s, transform .18s; }
+.user-info-chat-button:hover:not(:disabled) { background: #315f65; transform: translateY(-1px); }
+.user-info-chat-button:disabled { cursor: wait; opacity: .7; }
+.user-info-chat-blocked, .user-info-chat-error { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.user-info-chat-error { color: #9c3e3e; }
 .user-info-state { display: flex; align-items: center; gap: 10px; padding: 20px 0; color: var(--muted); font-size: 12px; }
 .user-info-data { display: grid; gap: 14px; margin: 0; }
 .user-info-data > div { display: grid; gap: 5px; }

@@ -1,6 +1,10 @@
-import { Component, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { catchError, of, switchMap, timer } from 'rxjs';
 import { UiButton } from '../../shared/design-system';
+import { AuthService } from '../../core/auth/auth.service';
+import { MessagesService } from '../../features/messages/data-access/messages.service';
+import type { ChatConversationSummary } from '../../features/messages/models/message.model';
 import type { AppUser } from '../../core/auth/auth.service';
 import { UserAvatar } from '../../shared/components/user-avatar/user-avatar';
 
@@ -12,6 +16,8 @@ import { UserAvatar } from '../../shared/components/user-avatar/user-avatar';
 })
 export class SiteHeader {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly auth = inject(AuthService);
+  private readonly messagesApi = inject(MessagesService);
 
   readonly user = input.required<AppUser | null>();
   readonly activeSection = input.required<'events' | 'trips'>();
@@ -23,6 +29,40 @@ export class SiteHeader {
   readonly logoutRequested = output<void>();
 
   readonly menuOpen = signal(false);
+  readonly messagesOpen = signal(false);
+  readonly inbox = signal<ChatConversationSummary[]>([]);
+  readonly inboxError = signal('');
+  readonly unreadCount = computed(() => this.inbox().reduce((total, item) => total + item.unreadCount, 0));
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.auth.user()) {
+        this.inbox.set([]);
+        this.inboxError.set('');
+        this.messagesOpen.set(false);
+        return;
+      }
+
+      const subscription = timer(0, 15_000)
+        .pipe(
+          switchMap(() =>
+            this.messagesApi.inbox().pipe(
+              catchError(() => {
+                this.inboxError.set('No se pudieron cargar los mensajes.');
+                return of(null);
+              }),
+            ),
+          ),
+        )
+        .subscribe((conversations) => {
+          if (conversations) {
+            this.inbox.set(conversations);
+            this.inboxError.set('');
+          }
+        });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
 
   get isAdmin(): boolean {
     return this.user()?.role === 'admin';
@@ -30,21 +70,33 @@ export class SiteHeader {
 
   toggleMenu(): void {
     this.menuOpen.update((open) => !open);
+    this.closeMessages();
   }
 
   closeMenu(): void {
     this.menuOpen.set(false);
   }
 
+  toggleMessages(): void {
+    this.messagesOpen.update((open) => !open);
+    this.closeMenu();
+  }
+
+  closeMessages(): void {
+    this.messagesOpen.set(false);
+  }
+
   @HostListener('document:click', ['$event.target'])
   onDocumentClick(target: EventTarget | null): void {
     if (target instanceof Node && !this.host.nativeElement.contains(target)) {
       this.closeMenu();
+      this.closeMessages();
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closeMenu();
+    this.closeMessages();
   }
 }

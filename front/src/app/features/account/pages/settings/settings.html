@@ -266,7 +266,7 @@
                     id="settings-contact"
                     name="contactPermission"
                     [ngModel]="contactPermission()"
-                    (ngModelChange)="contactPermission.set($event)"
+                    (ngModelChange)="setContactPermission($event)"
                   >
                     @for (option of contactOptions; track option.value) {
                       <option [value]="option.value">{{ option.label }}</option>

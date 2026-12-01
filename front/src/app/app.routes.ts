@@ -12,6 +12,7 @@ import { ResetPassword } from './features/account/pages/reset-password/reset-pas
 import { OAuthCallback } from './features/account/pages/oauth-callback/oauth-callback';
 import { ProfilePage } from './features/account/pages/profile/profile';
 import { SettingsPage } from './features/account/pages/settings/settings';
+import { MessagesPage } from './features/messages/pages/messages-page/messages-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'eventos' },
@@ -29,5 +30,6 @@ export const routes: Routes = [
   { path: 'cuenta/oauth/callback', component: OAuthCallback },
   { path: 'cuenta/perfil', component: ProfilePage },
   { path: 'cuenta/configuracion', component: SettingsPage },
+  { path: 'mensajes', component: MessagesPage },
   { path: '**', redirectTo: 'eventos' },
 ];

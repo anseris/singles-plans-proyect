@@ -28,6 +28,30 @@
         </div>
       </header>
 
+      @if (!isSelf()) {
+        <section class="user-info-chat">
+          @if (!auth.user()) {
+            <button type="button" class="user-info-chat-button" (click)="openLogin()">
+              <i class="pi pi-comments"></i>
+              Inicia sesión para enviar un mensaje
+            </button>
+          } @else if (person.canContact) {
+            <button
+              type="button"
+              class="user-info-chat-button"
+              [disabled]="startingChat()"
+              (click)="startChat(person)"
+            >
+              <i class="pi" [class.pi-comments]="!startingChat()" [class.pi-spin]="startingChat()" [class.pi-spinner]="startingChat()"></i>
+              {{ startingChat() ? 'Abriendo conversación…' : 'Enviar mensaje' }}
+            </button>
+          } @else {
+            <p class="user-info-chat-blocked">Esta persona no acepta mensajes según su configuración de privacidad.</p>
+          }
+          @if (chatError()) { <p class="user-info-chat-error" role="alert">{{ chatError() }}</p> }
+        </section>
+      }
+
       <dl class="user-info-data">
         <div>
           <dt><i class="pi pi-map-marker"></i> Ubicación</dt>

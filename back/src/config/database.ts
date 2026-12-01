@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { ChatConversation } from '../models/chat-conversation.model.js';
+import { ChatMessage } from '../models/chat-message.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { Group } from '../models/group.model.js';
@@ -21,7 +23,16 @@ export async function connectDatabase(): Promise<void> {
   const existingCollections = new Set(
     (await database.listCollections({}, { nameOnly: true }).toArray()).map((collection) => collection.name)
   );
-  for (const collectionName of ['users', 'groups', 'groupmemberships', 'groupinterests', 'events', 'enrollments']) {
+  for (const collectionName of [
+    'users',
+    'groups',
+    'groupmemberships',
+    'groupinterests',
+    'events',
+    'enrollments',
+    'chatconversations',
+    'chatmessages',
+  ]) {
     if (!existingCollections.has(collectionName)) {
       await database.createCollection(collectionName);
     }
@@ -33,7 +44,9 @@ export async function connectDatabase(): Promise<void> {
     GroupInterest.createIndexes(),
     GroupMembership.createIndexes(),
     Event.createIndexes(),
-    Enrollment.createIndexes()
+    Enrollment.createIndexes(),
+    ChatConversation.createIndexes(),
+    ChatMessage.createIndexes(),
   ]);
   // Las reservas y los grupos anteriores al estado de cancelación se consideran activos.
   await Promise.all([

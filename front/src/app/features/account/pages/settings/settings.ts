@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthService, type ContactPermission } from '../../../../core/auth/auth.service';
 import { GroupsService } from '../../../groups/data-access/groups.service';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 
@@ -47,11 +47,17 @@ const OCCUPATIONS = [
   { value: 'prefiero-no-decirlo', label: 'Prefiero no decirlo' },
 ];
 
-const CONTACT_OPTIONS = [
+const CONTACT_OPTIONS: { value: ContactPermission; label: string }[] = [
   { value: 'organizadores', label: 'Solo organizadores' },
   { value: 'miembros-grupos', label: 'Miembros de mis grupos' },
   { value: 'cualquiera', label: 'Cualquiera' },
+  { value: 'nadie', label: 'Nadie' },
 ];
+const CONTACT_PERMISSION_VALUES: ReadonlySet<string> = new Set(CONTACT_OPTIONS.map((option) => option.value));
+
+function isContactPermission(value: string): value is ContactPermission {
+  return CONTACT_PERMISSION_VALUES.has(value);
+}
 
 @Component({
   selector: 'app-settings-page',
@@ -93,7 +99,7 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly customInterestDraft = signal('');
   readonly maritalStatus = signal('');
   readonly occupation = signal('');
-  readonly contactPermission = signal('miembros-grupos');
+  readonly contactPermission = signal<ContactPermission>('organizadores');
   readonly previewUrl = signal('');
   readonly selectedFile = signal<File | null>(null);
   readonly removeAvatar = signal(false);
@@ -126,7 +132,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.interests.set(current.interests ?? []);
       this.maritalStatus.set(current.maritalStatus ?? '');
       this.occupation.set(current.occupation ?? '');
-      this.contactPermission.set(current.contactPermission ?? 'miembros-grupos');
+      this.contactPermission.set(current.contactPermission ?? 'organizadores');
       this.previewUrl.set(current.avatarUrl ?? '');
       this.initialized = true;
     });
@@ -147,6 +153,10 @@ export class SettingsPage implements OnInit, OnDestroy {
 
   selectTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
+  }
+
+  setContactPermission(value: string): void {
+    if (isContactPermission(value)) this.contactPermission.set(value);
   }
 
   toggleInterest(interest: string): void {

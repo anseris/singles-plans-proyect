@@ -2,6 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+export type ContactPermission = 'organizadores' | 'miembros-grupos' | 'cualquiera' | 'nadie';
+
 export interface AppUser {
   id: string;
   name: string;
@@ -19,7 +21,7 @@ export interface AppUser {
   interests?: string[];
   maritalStatus?: string;
   occupation?: string;
-  contactPermission?: string;
+  contactPermission?: ContactPermission;
 }
 
 export interface ProfileInput {
@@ -33,7 +35,7 @@ export interface ProfileInput {
   interests: string[];
   maritalStatus: string;
   occupation: string;
-  contactPermission: string;
+  contactPermission: ContactPermission;
   avatar?: File | null;
   removeAvatar?: boolean;
 }

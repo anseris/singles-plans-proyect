@@ -18,6 +18,69 @@
         </button>
       }
 
+      <div class="messages-inbox">
+        <button
+          class="messages-trigger"
+          type="button"
+          [attr.aria-label]="unreadCount() ? 'Mensajes, ' + unreadCount() + ' sin leer' : 'Mensajes'"
+          aria-controls="messages-inbox-panel"
+          [attr.aria-expanded]="messagesOpen()"
+          (click)="toggleMessages()"
+        >
+          <i class="pi pi-comments" aria-hidden="true"></i>
+          @if (unreadCount()) {
+            <span class="messages-badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
+          }
+        </button>
+        @if (messagesOpen()) {
+          <section class="messages-panel" id="messages-inbox-panel" aria-label="Bandeja de mensajes">
+            <header>
+              <strong>Mensajes</strong>
+              <span>{{ unreadCount() }} sin leer</span>
+            </header>
+            @if (inboxError()) {
+              <p class="messages-panel-error" role="alert">{{ inboxError() }}</p>
+            } @else if (inbox().length) {
+              <ul>
+                @for (conversation of inbox().slice(0, 5); track conversation.id) {
+                  <li>
+                    <a
+                      class="messages-preview"
+                      [routerLink]="['/mensajes']"
+                      [queryParams]="{ conversacion: conversation.id }"
+                      (click)="closeMessages()"
+                    >
+                      <app-user-avatar
+                        [name]="conversation.otherUser.name"
+                        [avatarUrl]="conversation.otherUser.avatarUrl"
+                        size="small"
+                      />
+                      <span class="messages-preview-copy">
+                        <strong>{{ conversation.otherUser.name }}</strong>
+                        @if (conversation.unreadCount) {
+                          <small>{{ conversation.unreadCount }} mensaje{{ conversation.unreadCount === 1 ? '' : 's' }} sin leer</small>
+                        } @else if (conversation.lastMessage; as message) {
+                          <small>{{ message.senderId === currentUser.id ? 'Tú: ' : conversation.otherUser.name + ': ' }}{{ message.content }}</small>
+                        } @else {
+                          <small>Inicia una conversación</small>
+                        }
+                      </span>
+                      @if (conversation.unreadCount) {
+                        <span class="messages-preview-count">{{ conversation.unreadCount }}</span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+              <a class="messages-see-all" routerLink="/mensajes" (click)="closeMessages()">Ver todos los mensajes</a>
+            } @else {
+              <p class="messages-empty">Aún no tienes conversaciones.</p>
+              <a class="messages-see-all" routerLink="/mensajes" (click)="closeMessages()">Ir a mensajes</a>
+            }
+          </section>
+        }
+      </div>
+
       <div class="user-menu">
         <button
           class="user-menu-trigger"
