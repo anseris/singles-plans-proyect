@@ -49,17 +49,4 @@ describe('ProfilePage', () => {
     expect(fixture.nativeElement.querySelector('.user-avatar-initial')?.textContent?.trim()).toBe('A');
   });
 
-  it('shows the managed groups tab only for superusers', () => {
-    const previous = user();
-    user.set({ ...previous!, superusuario: true });
-    try {
-      const fixture = TestBed.createComponent(ProfilePage);
-      fixture.detectChanges();
-
-      expect(fixture.componentInstance.showManagedTab()).toBe(true);
-      expect((fixture.nativeElement.textContent as string)).toContain('Grupos que gestiono');
-    } finally {
-      user.set(previous);
-    }
-  });
 });

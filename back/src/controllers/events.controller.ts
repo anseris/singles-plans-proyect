@@ -125,7 +125,8 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
             id: String(user._id),
             name: user.name ?? '',
             avatarUrl: user.avatarUrl ?? '',
-            status: enrollment.status === 'cancelled' ? 'cancelled' : 'active'
+            status: enrollment.status === 'cancelled' ? 'cancelled' : 'active',
+            isOrganizer: String(user._id) === String(event.createdBy)
           }]
         : [];
     });
@@ -154,6 +155,13 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
       status: 'pending',
       createdBy: req.auth?.userId
     });
+    await Enrollment.create({
+      event: event._id,
+      user: req.auth?.userId,
+      status: 'active'
+    });
+    await Event.updateOne({ _id: event._id }, { $set: { enrolledCount: 1 } });
+    event.enrolledCount = 1;
     res.status(201).json(event);
   } catch (error) {
     next(error);

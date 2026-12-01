@@ -49,6 +49,7 @@ $sp-icon-end: "%3C/svg%3E";
 .pi-sign-out { @include icon("%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9'/%3E"); }
 .pi-camera { @include icon("%3Cpath d='M4 8h3l2-2h6l2 2h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E"); }
 .pi-shield { @include icon("%3Cpath d='M12 3 5 6v5c0 4.3 2.7 8 7 10 4.3-2 7-5.7 7-10V6z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E"); }
+.pi-briefcase { @include icon("%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2'/%3E"); }
 .pi-info-circle { @include icon("%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5m0-8h.01'/%3E"); }
 .pi-pencil { @include icon("%3Cpath d='m14 5 5 5M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z'/%3E"); }
 .pi-envelope { @include icon("%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E"); }

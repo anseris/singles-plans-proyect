@@ -52,17 +52,6 @@
           >
             Mis grupos
           </button>
-          @if (showManagedTab()) {
-            <button
-              type="button"
-              role="tab"
-              [class.active]="groupsTab() === 'managed'"
-              [attr.aria-selected]="groupsTab() === 'managed'"
-              (click)="selectTab('managed')"
-            >
-              Grupos que gestiono
-            </button>
-          }
         </div>
 
         @if (groupsLoading()) {

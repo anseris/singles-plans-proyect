@@ -19,6 +19,12 @@
       @if (event().status === 'cancelled') {
         <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
       }
+      @if (event().isEnrolled) {
+        <div class="attendance-overlay" aria-label="Asistirás a este evento">
+          <i class="pi pi-check-circle"></i>
+          <span>Asistirás</span>
+        </div>
+      }
     </div>
     <div class="card-content">
       <h3>{{ event().title }}</h3>
@@ -39,7 +45,6 @@
   </button>
   @if (event().isEnrolled) {
     <div class="event-card-attendance">
-      <span><i class="pi pi-check-circle"></i> Asistirás</span>
       <button
         type="button"
         [disabled]="unenrollDisabled() || event().status === 'cancelled'"

@@ -33,6 +33,8 @@
     [myGroups]="myGroups()"
     [allGroups]="allGroups()"
     [interestGroups]="interestGroups()"
+    [suggestedGroups]="suggestedGroups()"
+    [activeSection]="activeSection()"
     [authenticated]="authenticated()"
     [canCreateAnyEvent]="canCreateAnyEvent()"
     [loading]="loading()"
@@ -58,16 +60,18 @@
     <div class="event-list-navigation">
       @if (showEventViewTabs()) {
         <div class="event-view-tabs" role="tablist" aria-label="Vistas de eventos">
-          <button
-            type="button"
-            role="tab"
-            [attr.aria-selected]="eventListView() === 'groups'"
-            [class.active]="eventListView() === 'groups'"
-            (click)="eventListViewSelected.emit('groups')"
-          >
-            Mis grupos <span>{{ joinedEventsCount() }}</span>
-          </button>
-          @if (authenticated()) {
+          @if (joinedEventsCount() > 0) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="eventListView() === 'groups'"
+              [class.active]="eventListView() === 'groups'"
+              (click)="eventListViewSelected.emit('groups')"
+            >
+              Mis grupos <span>{{ joinedEventsCount() }}</span>
+            </button>
+          }
+          @if (authenticated() && suggestedEventsCount() > 0) {
             <button
               type="button"
               role="tab"
@@ -78,28 +82,6 @@
               Eventos sugeridos <span>{{ suggestedEventsCount() }}</span>
             </button>
           }
-          @if (isSuperusuario() && myPublishedCount() > 0) {
-            <button
-              type="button"
-              role="tab"
-              [attr.aria-selected]="eventListView() === 'published'"
-              [class.active]="eventListView() === 'published'"
-              (click)="eventListViewSelected.emit('published')"
-            >
-              Mis eventos publicados <span>{{ myPublishedCount() }}</span>
-            </button>
-          }
-          @if (isSuperusuario() && myPendingCount() > 0) {
-            <button
-              type="button"
-              role="tab"
-              [attr.aria-selected]="eventListView() === 'pending'"
-              [class.active]="eventListView() === 'pending'"
-              (click)="eventListViewSelected.emit('pending')"
-            >
-              Propuestas pendientes <span>{{ myPendingCount() }}</span>
-            </button>
-          }
           @if (myJoinedEventsCount() > 0) {
             <button
               type="button"
@@ -108,7 +90,7 @@
               [class.active]="eventListView() === 'joined'"
               (click)="eventListViewSelected.emit('joined')"
             >
-              Mis reservas <span>{{ myJoinedEventsCount() }}</span>
+              Eventos que asistiré <span>{{ myJoinedEventsCount() }}</span>
             </button>
           }
         </div>

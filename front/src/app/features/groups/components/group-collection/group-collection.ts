@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  effect,
   ElementRef,
   HostListener,
   input,
@@ -34,12 +35,24 @@ export class GroupCollection {
   readonly error = input('');
   readonly joinNotice = input('');
   readonly displayMode = input<'carousel' | 'all'>('carousel');
+  readonly activeSection = input<'events' | 'trips'>('events');
   readonly interestGroups = input<GroupItem[]>([]);
-  readonly activeTab = signal<'mine' | 'managed'>('managed');
-  readonly selectedTab = computed<'mine' | 'managed'>(() =>
-    this.myGroups().length > 0 ? this.activeTab() : 'mine',
-  );
-  readonly showManagedTab = computed(() => this.myGroups().length > 0);
+  readonly suggestedGroups = input<GroupItem[]>([]);
+  readonly selectedTab = signal<'suggested' | 'mine'>('suggested');
+  readonly visibleTab = computed(() => {
+    if (this.selectedTab() === 'suggested' && this.suggestedGroups().length > 0) return 'suggested';
+    if (this.selectedTab() === 'mine' && this.interestGroups().length > 0) return 'mine';
+    if (this.suggestedGroups().length > 0) return 'suggested';
+    return 'mine';
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.displayMode() === 'carousel' && this.activeSection() === 'events') {
+        this.selectedTab.set('suggested');
+      }
+    });
+  }
 
   readonly filtersOpen = signal(false);
   readonly filters = signal<GroupFilters>(emptyGroupFilters());
@@ -61,7 +74,7 @@ export class GroupCollection {
   private readonly sourceGroups = computed(() => {
     if (this.displayMode() === 'all') return this.allGroups();
     if (!this.authenticated()) return [];
-    return this.selectedTab() === 'managed' ? this.myGroups() : this.interestGroups();
+    return this.visibleTab() === 'suggested' ? this.suggestedGroups() : this.interestGroups();
   });
   readonly visibleGroups = computed(() =>
     this.displayMode() === 'all'
@@ -157,8 +170,8 @@ export class GroupCollection {
     return this.interestGroups().some((interestGroup) => interestGroup._id === group._id);
   }
 
-  selectTab(tab: 'mine' | 'managed'): void {
-    this.activeTab.set(tab);
+  selectTab(tab: 'suggested' | 'mine'): void {
+    this.selectedTab.set(tab);
     this.carousel()?.nativeElement.scrollTo({ left: 0, behavior: 'smooth' });
   }
 

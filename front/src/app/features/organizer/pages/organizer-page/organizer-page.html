@@ -1,0 +1,97 @@
+<section class="organizer-page">
+  <header class="organizer-heading">
+    <div>
+      <p class="eyebrow">TU ESPACIO DE ORGANIZACIÓN</p>
+      <h1>Hola, {{ vm.user()?.name }}</h1>
+      <p>Administra tus grupos y experiencias desde un solo lugar.</p>
+    </div>
+    <div class="organizer-actions">
+      <a class="organizer-secondary-action" routerLink="/grupos/crear">
+        <i class="pi pi-users" aria-hidden="true"></i> Crear grupo
+      </a>
+      <button class="organizer-primary-action" type="button" (click)="createEvent()">
+        <i class="pi pi-plus" aria-hidden="true"></i> Crear evento
+      </button>
+    </div>
+  </header>
+
+  <div class="organizer-summary" aria-label="Resumen de tus publicaciones">
+    <article>
+      <i class="pi pi-users" aria-hidden="true"></i>
+      <span><strong>{{ vm.myGroups().length }}</strong> grupos</span>
+    </article>
+    <article>
+      <i class="pi pi-calendar" aria-hidden="true"></i>
+      <span><strong>{{ vm.myEvents().length }}</strong> eventos</span>
+    </article>
+  </div>
+
+  @if (vm.loading()) {
+    <p class="organizer-state" role="status">Cargando tus publicaciones…</p>
+  } @else if (vm.error()) {
+    <p class="organizer-state error" role="alert">{{ vm.error() }}</p>
+  }
+
+  <section class="organizer-section" aria-labelledby="organizer-groups-heading">
+    <div class="organizer-section-heading">
+      <div>
+        <p class="eyebrow">COMUNIDAD</p>
+        <h2 id="organizer-groups-heading">Mis grupos</h2>
+      </div>
+      <a routerLink="/grupos/crear">Crear un grupo <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    @if (vm.myGroups().length) {
+      <div class="organizer-group-grid">
+        @for (group of vm.myGroups(); track group._id) {
+          <a class="organizer-group-card" [routerLink]="['/grupos', group._id]">
+            @if (group.imageUrl) {
+              <img [src]="group.imageUrl" [alt]="group.name" />
+            } @else {
+              <span class="organizer-group-placeholder"><i class="pi pi-users" aria-hidden="true"></i></span>
+            }
+            <span class="organizer-group-copy">
+              <span class="organizer-status" [class.cancelled]="group.status === 'cancelled'">{{ groupStatus(group.status) }}</span>
+              <strong>{{ group.name }}</strong>
+              <small><i class="pi pi-map-marker" aria-hidden="true"></i> {{ group.city }}</small>
+              <span class="organizer-manage-link">Administrar grupo <i class="pi pi-arrow-right" aria-hidden="true"></i></span>
+            </span>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="organizer-empty">
+        <i class="pi pi-users" aria-hidden="true"></i>
+        <h3>Aún no has creado un grupo</h3>
+        <p>Crea una comunidad para reunir a personas con ganas de compartir planes.</p>
+        <a routerLink="/grupos/crear">Crear mi primer grupo</a>
+      </div>
+    }
+  </section>
+
+  <section class="organizer-section" aria-labelledby="organizer-events-heading">
+    <div class="organizer-section-heading">
+      <div>
+        <p class="eyebrow">TUS PUBLICACIONES</p>
+        <h2 id="organizer-events-heading">Mis eventos</h2>
+      </div>
+      <button type="button" (click)="createEvent()">Crear un evento <i class="pi pi-arrow-right" aria-hidden="true"></i></button>
+    </div>
+    @if (vm.myEvents().length) {
+      <div class="organizer-event-grid">
+        @for (event of vm.myEvents(); track event._id) {
+          <article class="organizer-event">
+            <span class="organizer-status" [class.cancelled]="event.status === 'cancelled'" [class.pending]="event.status === 'pending' || event.status === 'rejected'">{{ eventStatus(event.status) }}</span>
+            <app-event-card [event]="event" [isOwner]="true" />
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="organizer-empty">
+        <i class="pi pi-calendar" aria-hidden="true"></i>
+        <h3>Todavía no tienes eventos</h3>
+        <p>Publica una experiencia para que la comunidad pueda descubrirla.</p>
+        <button type="button" (click)="createEvent()">Crear mi primer evento</button>
+      </div>
+    }
+  </section>
+</section>

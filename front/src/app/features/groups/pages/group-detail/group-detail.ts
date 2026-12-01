@@ -122,7 +122,7 @@ export class GroupDetail {
       await firstValueFrom(this.groupsApi.deleteGroup(group._id));
       this.deleteDialogOpen.set(false);
       await this.vm.loadEvents();
-      void this.router.navigate(['/eventos']);
+      void this.router.navigate([this.vm.adminView() ? '/administracion' : this.vm.organizerView() ? '/organizador' : '/eventos']);
     } catch (error) {
       this.deleteError.set(
         error instanceof HttpErrorResponse && typeof error.error?.message === 'string'

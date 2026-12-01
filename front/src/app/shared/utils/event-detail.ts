@@ -6,15 +6,18 @@ export function meetingPointMapUrl(event: EventItem): string {
     point !== undefined &&
     typeof point.latitude === 'number' &&
     typeof point.longitude === 'number';
-  const namedQuery = [point?.name, point?.address, event.location].filter(Boolean).join(', ');
-  const query = point?.placeId
-    ? namedQuery
-    : hasCoordinates
-      ? `${point.latitude},${point.longitude}`
-      : namedQuery;
-  const url = new URL('https://www.google.com/maps/search/');
-  url.searchParams.set('api', '1');
-  url.searchParams.set('query', query);
-  if (point?.placeId) url.searchParams.set('query_place_id', point.placeId);
+  const url = new URL(
+    hasCoordinates
+      ? 'https://www.openstreetmap.org/'
+      : 'https://www.openstreetmap.org/search',
+  );
+  if (hasCoordinates) {
+    url.searchParams.set('mlat', String(point.latitude));
+    url.searchParams.set('mlon', String(point.longitude));
+    url.hash = `map=18/${point.latitude}/${point.longitude}`;
+  } else {
+    const query = [point?.name, point?.address, event.location].filter(Boolean).join(', ');
+    url.searchParams.set('query', query);
+  }
   return url.toString();
 }

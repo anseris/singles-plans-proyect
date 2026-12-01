@@ -82,6 +82,7 @@ export class MessagesPage {
     });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.origin = params.get('origen') || '/eventos';
       const recipientId = params.get('usuario');
       const conversationId = params.get('conversacion');
       if (recipientId) {
@@ -96,6 +97,12 @@ export class MessagesPage {
 
   openLogin(): void {
     this.vm.openAuth('login');
+  }
+
+  origin = '';
+
+  closeChat(): void {
+    void this.router.navigateByUrl(this.origin || '/eventos');
   }
 
   selectConversation(id: string): void {

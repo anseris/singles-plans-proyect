@@ -32,10 +32,14 @@
       } @else if (vm.eventStep() === 2) {
         <label>Zona o ciudad<input pInputText name="location" [(ngModel)]="vm.newEvent.location" maxlength="160" required /></label>
       } @else if (vm.eventStep() === 3) {
-        <label>Punto de encuentro
-          <input pInputText name="meetingPoint" appGooglePlaceAutocomplete [googlePlacesApiKey]="vm.googleMapsApiKey"
+        <label class="meeting-point-field">Punto de encuentro
+          <input pInputText name="meetingPoint" appPhotonPlaceAutocomplete [placeSearchContext]="vm.newEvent.location"
             [ngModel]="vm.newEvent.meetingPoint.name" (ngModelChange)="vm.setManualEventMeetingPoint($event)"
             (placeSelected)="vm.setEventMeetingPoint($event)" (placeError)="vm.setEventPlaceError($event)" required />
+          <small class="meeting-point-help">
+            La búsqueda se envía a <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a>.
+            Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.
+          </small>
         </label>
       } @else if (vm.eventStep() === 4) {
         <div class="event-image-upload">
@@ -99,6 +103,6 @@
   <div class="event-confirmation">
     <span class="event-confirmation-icon"><i class="pi pi-check"></i></span>
     <p>{{ confirmationMessage() }}</p>
-    <p-button label="Volver a eventos" icon="pi pi-arrow-right" iconPos="right" (onClick)="backToEvents()" />
+    <p-button [label]="vm.organizerView() ? 'Volver a organizador' : 'Volver a eventos'" icon="pi pi-arrow-right" iconPos="right" (onClick)="backToEvents()" />
   </div>
 </p-dialog>

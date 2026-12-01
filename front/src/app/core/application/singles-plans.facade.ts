@@ -12,6 +12,7 @@ import type {
   EventTimeOfDay,
 } from '../../features/events/models/event.model';
 import { suggestEvents } from '../../features/events/utils/suggest-events';
+import { suggestGroups } from '../../features/groups/utils/suggest-groups';
 import type {
   CreateGroupInput,
   GroupItem,
@@ -67,6 +68,7 @@ export class SinglesPlansFacade {
   private initializationPromise: Promise<void> | null = null;
   private loadEventsGeneration = 0;
   private adminViewRequested = false;
+  private organizerViewRequested = false;
 
   readonly initialized = signal(false);
   readonly events = signal<EventItem[]>([]);
@@ -117,6 +119,9 @@ export class SinglesPlansFacade {
   readonly myGroups = signal<GroupItem[]>([]);
   readonly allGroups = signal<GroupItem[]>([]);
   readonly interestGroups = signal<GroupItem[]>([]);
+  readonly suggestedGroups = computed(() =>
+    suggestGroups(this.allGroups(), this.user(), this.interestGroups(), this.myGroups()),
+  );
   readonly enrolledEvents = signal<EventItem[]>([]);
   readonly groupsNeedRefresh = signal(false);
   readonly availableGroupInterests = signal<InterestItem[]>([]);
@@ -173,9 +178,9 @@ export class SinglesPlansFacade {
     );
   });
   readonly adminView = signal(false);
+  readonly organizerView = signal(false);
   readonly activeSection = signal<'events' | 'trips'>('events');
   readonly searchTerm = signal('');
-  readonly googleMapsApiKey = window.SINGLESPLANS_CONFIG?.googleMapsApiKey?.trim() ?? '';
   readonly pendingCount = computed(
     () => this.events().filter((event) => event.status === 'pending').length,
   );
@@ -242,6 +247,10 @@ export class SinglesPlansFacade {
       this.initializationPromise = (async () => {
         await this.ensureSession();
         if (this.adminViewRequested && this.isAdmin) this.adminView.set(true);
+        if (this.organizerViewRequested && this.isSuperusuario) {
+          this.organizerView.set(true);
+          this.eventListView.set('groups');
+        }
         await Promise.all([this.loadPlanSettings(), this.loadEvents()]);
         this.initialized.set(true);
       })();
@@ -251,6 +260,12 @@ export class SinglesPlansFacade {
 
   requestAdminView(): void {
     this.adminViewRequested = true;
+    this.organizerViewRequested = false;
+  }
+
+  requestOrganizerView(): void {
+    this.organizerViewRequested = true;
+    this.adminViewRequested = false;
   }
 
   async enterAdminView(): Promise<boolean> {
@@ -258,12 +273,33 @@ export class SinglesPlansFacade {
     await this.initialize();
     if (!this.isAdmin) {
       this.adminView.set(false);
+      this.organizerView.set(false);
       this.adminViewRequested = false;
       return false;
     }
+    this.organizerViewRequested = false;
+    this.organizerView.set(false);
     const wasAdminView = this.adminView();
     this.adminView.set(true);
     if (!wasAdminView) await this.loadEvents();
+    return true;
+  }
+
+  async enterOrganizerView(): Promise<boolean> {
+    this.requestOrganizerView();
+    await this.initialize();
+    if (!this.isSuperusuario) {
+      this.organizerViewRequested = false;
+      this.organizerView.set(false);
+      return false;
+    }
+    const wasOrganizerView = this.organizerView();
+    this.adminViewRequested = false;
+    this.adminView.set(false);
+    this.organizerView.set(true);
+    this.eventListView.set('groups');
+    this.selectedGroup.set(null);
+    if (!wasOrganizerView) await this.loadEvents();
     return true;
   }
 
@@ -521,12 +557,15 @@ export class SinglesPlansFacade {
         );
       }
       this.adminViewRequested = false;
+      this.organizerViewRequested = false;
       this.adminView.set(false);
+      this.organizerView.set(false);
       this.eventListView.set('groups');
       this.dialogOpen.set(false);
       this.notice.set(`¡Hola, ${this.user()?.name}!`);
       await this.loadEvents();
       if (this.isAdmin) void this.router.navigate(['/administracion']);
+      else if (this.isSuperusuario) void this.router.navigate(['/organizador']);
     } catch (error) {
       this.error.set(this.errorMessage(error));
       this.captchaToken.set('');
@@ -538,7 +577,9 @@ export class SinglesPlansFacade {
   async logout(): Promise<void> {
     this.auth.logout();
     this.adminViewRequested = false;
+    this.organizerViewRequested = false;
     this.adminView.set(false);
+    this.organizerView.set(false);
     this.eventListView.set('groups');
     this.groupJoinNotice.set('');
     this.notice.set('Has cerrado sesión.');
@@ -1123,10 +1164,30 @@ export class SinglesPlansFacade {
     const nextAdminView = admin && this.isAdmin;
     this.selectedGroup.set(null);
     this.adminViewRequested = nextAdminView;
+    this.organizerViewRequested = false;
     this.adminView.set(nextAdminView);
+    this.organizerView.set(false);
     this.notice.set('');
     void this.loadEvents();
     void this.router.navigate([nextAdminView ? '/administracion' : '/eventos']);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  switchOrganizerView(organizer: boolean): void {
+    const nextOrganizerView = organizer && this.isSuperusuario;
+    this.selectedGroup.set(null);
+    this.adminViewRequested = false;
+    this.organizerViewRequested = nextOrganizerView;
+    this.adminView.set(false);
+    this.organizerView.set(nextOrganizerView);
+    this.eventListView.set('groups');
+    this.notice.set('');
+    void this.loadEvents();
+    void this.router.navigate(
+      nextOrganizerView
+        ? ['/organizador']
+        : [this.activeSection() === 'trips' ? '/viajes' : '/eventos'],
+    );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1134,7 +1195,9 @@ export class SinglesPlansFacade {
     this.selectedGroup.set(null);
     this.activeSection.set(section);
     this.adminViewRequested = false;
+    this.organizerViewRequested = false;
     this.adminView.set(false);
+    this.organizerView.set(false);
     this.searchTerm.set('');
     this.notice.set('');
     void this.loadEvents();

@@ -59,7 +59,13 @@ export class GroupCreatePage {
         this.vm.myGroups.update((groups) => groups.map((item) => item._id === group._id ? group : item));
         this.vm.allGroups.update((groups) => groups.map((item) => item._id === group._id ? group : item));
         this.vm.groupsNeedRefresh.set(true);
-        void this.router.navigate(['/grupos', group._id]);
+        void this.router.navigate([
+          this.vm.adminView()
+            ? '/administracion'
+            : this.vm.organizerView()
+              ? '/organizador'
+              : '/grupos/' + group._id,
+        ]);
       } catch (error) {
         this.vm.error.set(
           error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
@@ -126,6 +132,10 @@ export class GroupCreatePage {
 
   cancel(): void {
     const groupId = this.editingId();
-    void this.router.navigate(groupId ? ['/grupos', groupId] : ['/eventos']);
+    void this.router.navigate(
+      groupId
+        ? ['/grupos', groupId]
+        : [this.vm.organizerView() || this.vm.isSuperusuario ? '/organizador' : '/eventos'],
+    );
   }
 }

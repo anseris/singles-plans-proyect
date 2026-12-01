@@ -68,7 +68,10 @@
                 [avatarUrl]="attendee.avatarUrl ?? ''"
                 size="small"
               />
-              <span class="attendee-name">{{ attendee.name || 'Usuario de SinglesPlans' }}</span>
+              <span class="attendee-name">
+                {{ attendee.name || 'Usuario de SinglesPlans' }}
+                @if (attendee.isOrganizer) { <span class="organizer-attendee">Organizador</span> }
+              </span>
               @if (activeTab() === 'active') {
                 <i class="pi pi-check-circle" aria-label="Asistencia confirmada"></i>
               } @else {

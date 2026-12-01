@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
 import { UiButton } from '../../shared/design-system';
 import { AuthService } from '../../core/auth/auth.service';
@@ -18,12 +18,15 @@ export class SiteHeader {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly auth = inject(AuthService);
   private readonly messagesApi = inject(MessagesService);
+  private readonly router = inject(Router);
 
   readonly user = input.required<AppUser | null>();
   readonly activeSection = input.required<'events' | 'trips'>();
   readonly adminView = input.required<boolean>();
+  readonly organizerView = input.required<boolean>();
   readonly sectionSelected = output<'events' | 'trips'>();
   readonly adminViewToggled = output<void>();
+  readonly organizerViewToggled = output<void>();
   readonly loginRequested = output<void>();
   readonly registerRequested = output<void>();
   readonly logoutRequested = output<void>();
@@ -66,6 +69,15 @@ export class SiteHeader {
 
   get isAdmin(): boolean {
     return this.user()?.role === 'admin';
+  }
+
+  messageLink(conversationId?: string): { route: string; queryParams: Record<string, string> } {
+    return {
+      route: '/mensajes',
+      queryParams: conversationId
+        ? { conversacion: conversationId, origen: this.router.url }
+        : { origen: this.router.url },
+    };
   }
 
   toggleMenu(): void {

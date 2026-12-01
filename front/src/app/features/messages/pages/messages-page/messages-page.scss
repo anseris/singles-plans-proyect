@@ -3,6 +3,7 @@
 .messages-heading .eyebrow { margin: 0 0 8px; color: var(--sea); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
 .messages-heading h1 { margin: 0; color: var(--ink); font: 800 clamp(30px, 4vw, 42px) Fraunces, sans-serif; letter-spacing: -.04em; }
 .messages-heading p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.messages-back-button { display:inline-flex; align-items:center; gap:7px; order:-1; margin-right:auto; border:0; background:transparent; color:var(--sea); cursor:pointer; font:800 12px Fraunces,sans-serif; }
 .messages-total-unread { padding: 8px 12px; border-radius: 999px; background: #fae9e7; color: #a84742; font-size: 11px; font-weight: 800; }
 .messages-layout { display: grid; grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); min-height: min(660px, calc(100vh - 240px)); overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 14px 40px rgb(3 25 38 / 7%); }
 .messages-sidebar { min-width: 0; border-right: 1px solid var(--line); }

@@ -81,7 +81,7 @@
           </div>
           <div class="created-group-actions">
             <p-button label="Crear evento" icon="pi pi-plus" type="button" (onClick)="createEvent()" />
-            <p-button label="Volver a eventos" icon="pi pi-arrow-right" iconPos="right" severity="secondary" type="button" (onClick)="cancel()" />
+            <p-button [label]="vm.isSuperusuario ? 'Ir a página de organizador' : 'Volver a eventos'" icon="pi pi-arrow-right" iconPos="right" severity="secondary" type="button" (onClick)="cancel()" />
           </div>
         }
       }

@@ -4,10 +4,10 @@
     <span>Singles<span class="brand-highlight">Plans</span></span>
   </a>
   <nav class="main-nav" aria-label="Navegación principal">
-    <a routerLink="/eventos" [class.active]="activeSection() === 'events' && !adminView()"
+    <a routerLink="/eventos" (click)="sectionSelected.emit('events')" [class.active]="activeSection() === 'events' && !adminView() && !organizerView()"
       >Eventos</a
     >
-    <a routerLink="/viajes" [class.active]="activeSection() === 'trips' && !adminView()">Viajes</a>
+    <a routerLink="/viajes" (click)="sectionSelected.emit('trips')" [class.active]="activeSection() === 'trips' && !adminView() && !organizerView()">Viajes</a>
   </nav>
   <div class="header-actions">
     @if (user(); as currentUser) {
@@ -15,6 +15,12 @@
         <button class="admin-link" type="button" (click)="adminViewToggled.emit()">
           <i class="pi" [class.pi-shield]="!adminView()" [class.pi-compass]="adminView()"></i>
           {{ adminView() ? 'Vista pública' : 'Administración' }}
+        </button>
+      }
+      @if (currentUser.superusuario) {
+        <button class="admin-link" type="button" (click)="organizerViewToggled.emit()">
+          <i class="pi" [class.pi-briefcase]="!organizerView()" [class.pi-compass]="organizerView()"></i>
+          {{ organizerView() ? 'Vista pública' : 'Página de organizador' }}
         </button>
       }
 
@@ -46,8 +52,8 @@
                   <li>
                     <a
                       class="messages-preview"
-                      [routerLink]="['/mensajes']"
-                      [queryParams]="{ conversacion: conversation.id }"
+                      [routerLink]="messageLink(conversation.id).route"
+                      [queryParams]="messageLink(conversation.id).queryParams"
                       (click)="closeMessages()"
                     >
                       <app-user-avatar
@@ -72,10 +78,10 @@
                   </li>
                 }
               </ul>
-              <a class="messages-see-all" routerLink="/mensajes" (click)="closeMessages()">Ver todos los mensajes</a>
+              <a class="messages-see-all" [routerLink]="messageLink().route" [queryParams]="messageLink().queryParams" (click)="closeMessages()">Ver todos los mensajes</a>
             } @else {
               <p class="messages-empty">Aún no tienes conversaciones.</p>
-              <a class="messages-see-all" routerLink="/mensajes" (click)="closeMessages()">Ir a mensajes</a>
+              <a class="messages-see-all" [routerLink]="messageLink().route" [queryParams]="messageLink().queryParams" (click)="closeMessages()">Ir a mensajes</a>
             }
           </section>
         }

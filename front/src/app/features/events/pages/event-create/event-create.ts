@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UiButton, UiDialog, UiInputText } from '../../../../shared/design-system';
 import { firstValueFrom } from 'rxjs';
-import { GooglePlaceAutocompleteDirective } from '../../directives/google-place-autocomplete.directive';
+import { PhotonPlaceAutocompleteDirective } from '../../directives/photon-place-autocomplete.directive';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { EventDetailView } from '../../../../shared/components/event-detail-view/event-detail-view';
 import { RichTextEditor } from '../../../../shared/components/rich-text-editor/rich-text-editor';
@@ -18,7 +18,7 @@ import type { EventItem } from '../../models/event.model';
     UiButton,
     UiInputText,
     UiDialog,
-    GooglePlaceAutocompleteDirective,
+    PhotonPlaceAutocompleteDirective,
     EventDetailView,
     RichTextEditor,
   ],
@@ -75,7 +75,11 @@ export class EventCreatePage {
     if (!event) return;
     if (editingId) {
       void this.router.navigate(
-        this.vm.isAdmin ? ['/administracion'] : ['/eventos/detalles', editingId],
+        this.vm.isAdmin
+          ? ['/administracion']
+          : this.vm.organizerView()
+            ? ['/organizador']
+            : ['/eventos/detalles', editingId],
       );
       return;
     }
@@ -89,7 +93,8 @@ export class EventCreatePage {
 
   backToEvents(): void {
     this.eventConfirmationOpen.set(false);
-    if (this.vm.isAdmin) this.vm.switchView(false);
+    if (this.vm.isAdmin) void this.router.navigate(['/administracion']);
+    else if (this.vm.organizerView()) void this.router.navigate(['/organizador']);
     else void this.router.navigate(['/eventos']);
   }
 
@@ -99,7 +104,11 @@ export class EventCreatePage {
 
   cancel(): void {
     const editingId = this.vm.editingId();
-    void this.router.navigate(editingId ? ['/eventos/detalles', editingId] : ['/eventos']);
+    void this.router.navigate(
+      editingId
+        ? ['/eventos/detalles', editingId]
+        : [this.vm.organizerView() ? '/organizador' : '/eventos'],
+    );
   }
 
   private async loadEventForEdit(id: string): Promise<void> {

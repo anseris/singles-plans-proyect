@@ -4,6 +4,7 @@ import localeEs from '@angular/common/locales/es';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthService, type AppUser } from './core/auth/auth.service';
@@ -341,39 +342,27 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('.event-wizard-card .rte-content[contenteditable="true"]')).not.toBeNull();
   });
 
-  it('searches and selects Google Places suggestions in the meeting-point input', async () => {
-    const previousConfig = window.SINGLESPLANS_CONFIG;
-    const previousGoogle = window.google;
-    const requestedQueries: string[] = [];
-    window.SINGLESPLANS_CONFIG = { googleMapsApiKey: 'test-key' };
-    window.google = {
-      maps: {
-        importLibrary: async () => ({
-          AutocompleteSuggestion: {
-            fetchAutocompleteSuggestions: async ({ input }) => {
-              requestedQueries.push(input);
-              return {
-                suggestions: [{
-                  placePrediction: {
-                    text: { toString: () => 'Café Central, Calle Córdoba, Madrid' },
-                    mainText: { text: 'Café Central' },
-                    secondaryText: { text: 'Calle Córdoba, Madrid' },
-                    toPlace: () => ({
-                      id: 'place-456',
-                      displayName: { text: 'Café Central' },
-                      formattedAddress: 'Calle Córdoba, Madrid',
-                      location: { lat: () => 40.41, lng: () => -3.70 },
-                      fetchFields: async () => {}
-                    })
-                  }
-                }]
-              };
-            }
-          }
-        })
-      }
-    };
-
+  it('searches and selects OpenStreetMap place suggestions in the meeting-point input', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          features: [
+            {
+              properties: {
+                name: 'Café Central',
+                street: 'Calle Córdoba',
+                city: 'Madrid',
+                country: 'España',
+                osm_type: 'node',
+                osm_id: 456,
+              },
+              geometry: { coordinates: [-3.7, 40.41] },
+            },
+          ],
+        }),
+        { headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
     let fixture: ComponentFixture<App> | undefined;
     try {
       currentUser.set({ id: 'admin-1', name: 'Admin', email: 'admin@example.com', role: 'admin' });
@@ -384,17 +373,20 @@ describe('App', () => {
         city: 'Madrid'
       }]));
       const app = fixture.componentInstance.vm;
+      app.newEvent.location = 'Madrid';
       app.eventStep.set(3);
       await settle(fixture);
 
       const input = fixture.nativeElement.querySelector('[name="meetingPoint"]') as HTMLInputElement;
       input.value = 'Calle Córdoba';
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 450));
       fixture.detectChanges();
 
-      expect(requestedQueries).toContain('Calle Córdoba');
-      const suggestion = fixture.nativeElement.querySelector('.google-places-suggestion') as HTMLButtonElement;
+      const requestUrl = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+      expect(requestUrl.searchParams.get('q')).toBe('Calle Córdoba, Madrid');
+      expect(requestUrl.searchParams.get('limit')).toBe('5');
+      const suggestion = fixture.nativeElement.querySelector('.place-suggestion') as HTMLButtonElement;
       expect(suggestion).not.toBeNull();
       suggestion.click();
       await fixture.whenStable();
@@ -403,19 +395,18 @@ describe('App', () => {
       expect(input.value).toBe('Café Central');
       expect(app.newEvent.meetingPoint).toEqual({
         name: 'Café Central',
-        address: 'Calle Córdoba, Madrid',
-        placeId: 'place-456',
+        address: 'Calle Córdoba, Madrid, España',
+        placeId: 'osm:node:456',
         latitude: 40.41,
         longitude: -3.7
       });
     } finally {
       fixture?.destroy();
-      window.SINGLESPLANS_CONFIG = previousConfig;
-      window.google = previousGoogle;
+      fetchSpy.mockRestore();
     }
   });
 
-  it('shows the event initial and a Google Maps link for the meeting point', async () => {
+  it('shows the event initial and an OpenStreetMap link for the meeting point', async () => {
     const fixture = await renderApp();
     const start = new Date(Date.now() + 86400000).toISOString();
     const event = {
@@ -455,8 +446,9 @@ describe('App', () => {
     await settle(fixture);
 
     const meetingLink = fixture.nativeElement.querySelector('.detail-meeting-point') as HTMLAnchorElement;
-    expect(meetingLink.href).toContain('https://www.google.com/maps/search/');
-    expect(meetingLink.href).toContain('query_place_id=place-123');
+    expect(meetingLink.href).toContain('https://www.openstreetmap.org/');
+    expect(meetingLink.href).toContain('mlat=40.415');
+    expect(meetingLink.href).toContain('mlon=-3.707');
     expect(meetingLink.textContent).toContain('Café Central');
   });
 
@@ -619,6 +611,7 @@ describe('App', () => {
     };
     app.groups.set([group]);
     app.myGroups.set([group]);
+    app.interestGroups.set([group]);
     app.allGroups.set([group]);
     groupDetailsResponse = {
       ...groupDetailsResponse,
@@ -640,11 +633,19 @@ describe('App', () => {
     expect(detail.textContent).toContain('Crear evento');
   });
 
-  it('shows membership and managed tabs and links to the all-groups view', async () => {
+  it('shows suggested and joined group tabs and links to the all-groups view', async () => {
     const fixture = await renderApp();
 
     const app = fixture.componentInstance.vm;
-    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    currentUser.set({
+      id: 'user-1',
+      name: 'Ana',
+      email: 'ana@example.com',
+      role: 'user',
+      location: 'Madrid',
+      birthDate: '1990-06-15',
+      interests: ['Senderismo'],
+    });
     const ownGroup = {
       _id: 'group-1',
       name: 'Mis rutas',
@@ -655,7 +656,8 @@ describe('App', () => {
       _id: 'group-2',
       name: 'Grupo público',
       description: 'Grupo de otra persona.',
-      city: 'Valencia'
+      city: 'Valencia',
+      interests: ['Senderismo'],
     };
     app.groups.set([ownGroup]);
     app.myGroups.set([
@@ -663,30 +665,31 @@ describe('App', () => {
       { ...ownGroup, _id: 'group-3', name: 'Rutas del norte' },
       { ...ownGroup, _id: 'group-4', name: 'Escapadas' }
     ]);
+    app.interestGroups.set([ownGroup, { ...ownGroup, _id: 'group-3', name: 'Rutas del norte' }, { ...ownGroup, _id: 'group-4', name: 'Escapadas' }]);
     app.allGroups.set([...app.myGroups(), otherGroup]);
     fixture.detectChanges();
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Mis grupos', 'Mis grupos gestionados']);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Grupos sugeridos 1', 'Mis grupos']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect((fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).getAttribute('href')).toBe('/grupos/todos');
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Grupo público');
+
+    tabs[1].click();
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(3);
     expect(fixture.nativeElement.querySelectorAll('.group-carousel-control').length).toBe(2);
     expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Mis rutas');
 
-    app.interestGroups.set([otherGroup]);
-    tabs[0].click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Grupo público');
-    expect(fixture.nativeElement.querySelector('.community-group-card p-button')?.textContent).toContain('En mis grupos');
+    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
     app.interestGroups.set([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.community-group-empty')?.textContent).toContain('Aún no te has unido');
-    tabs[1].click();
     app.myGroups.set([]);
     fixture.detectChanges();
     const remainingTabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
-    expect(remainingTabs.map((tab) => tab.textContent?.trim())).toEqual(['Mis grupos']);
+    expect(remainingTabs.map((tab) => tab.textContent?.trim())).toEqual([]);
 
     (fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).click();
     fixture.detectChanges();
@@ -708,7 +711,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Mis grupos']);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([]);
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(0);
     (fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).click();
     fixture.detectChanges();

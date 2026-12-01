@@ -46,6 +46,7 @@ export interface EventAttendee {
   name: string;
   avatarUrl?: string;
   status: 'active' | 'cancelled';
+  isOrganizer?: boolean;
 }
 
 export interface EventCreateInput {

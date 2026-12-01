@@ -8,6 +8,7 @@ import { GroupCreatePage } from './features/groups/pages/group-create/group-crea
 import { GroupDetail } from './features/groups/pages/group-detail/group-detail';
 import { AllGroupsPage } from './features/groups/pages/all-groups/all-groups';
 import { AdminPage } from './features/admin/pages/admin-page/admin-page';
+import { OrganizerPage } from './features/organizer/pages/organizer-page/organizer-page';
 import { ResetPassword } from './features/account/pages/reset-password/reset-password';
 import { OAuthCallback } from './features/account/pages/oauth-callback/oauth-callback';
 import { ProfilePage } from './features/account/pages/profile/profile';
@@ -26,6 +27,7 @@ export const routes: Routes = [
   { path: 'grupos/todos', component: AllGroupsPage },
   { path: 'grupos/:id', component: GroupDetail },
   { path: 'administracion', component: AdminPage },
+  { path: 'organizador', component: OrganizerPage },
   { path: 'cuenta/restablecer', component: ResetPassword },
   { path: 'cuenta/oauth/callback', component: OAuthCallback },
   { path: 'cuenta/perfil', component: ProfilePage },

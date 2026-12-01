@@ -120,7 +120,7 @@ export class EventDetailPage {
         await firstValueFrom(this.eventsApi.remove(event._id, this.vm.isAdmin));
         this.managementAction.set(null);
         await this.vm.loadEvents();
-        void this.router.navigate(['/eventos']);
+        void this.router.navigate([this.vm.adminView() ? '/administracion' : this.vm.organizerView() ? '/organizador' : '/eventos']);
         return;
       }
 

@@ -54,24 +54,14 @@
 
   @if (displayMode() === 'carousel') {
     <div class="group-tabs" role="tablist" aria-label="Filtrar grupos">
-      <button
-        type="button"
-        role="tab"
-        [attr.aria-selected]="selectedTab() === 'mine'"
-        [class.active]="selectedTab() === 'mine'"
-        (click)="selectTab('mine')"
-      >
-        Mis grupos
-      </button>
-      @if (showManagedTab()) {
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="selectedTab() === 'managed'"
-          [class.active]="selectedTab() === 'managed'"
-          (click)="selectTab('managed')"
-        >
-          Mis grupos gestionados
+      @if (suggestedGroups().length > 0) {
+        <button type="button" role="tab" [attr.aria-selected]="visibleTab() === 'suggested'" [class.active]="visibleTab() === 'suggested'" (click)="selectTab('suggested')">
+          Grupos sugeridos <span>{{ suggestedGroups().length }}</span>
+        </button>
+      }
+      @if (interestGroups().length > 0) {
+        <button type="button" role="tab" [attr.aria-selected]="visibleTab() === 'mine'" [class.active]="visibleTab() === 'mine'" (click)="selectTab('mine')">
+          Mis grupos
         </button>
       }
       <a class="all-groups-link" routerLink="/grupos/todos">Todos los grupos <i class="pi pi-arrow-right"></i></a>
@@ -167,7 +157,7 @@
       <i class="pi pi-lock"></i><span>Inicia sesión para ver tus grupos.</span>
       <button type="button" (click)="loginRequested.emit()">Iniciar sesión</button>
     </div>
-  } @else if (authenticated() && selectedTab() === 'mine' && displayMode() === 'carousel') {
+  } @else if (authenticated() && visibleTab() === 'mine' && displayMode() === 'carousel') {
     <div class="community-group-empty">
       <i class="pi pi-heart"></i><span>Aún no te has unido a ningún grupo.</span>
       <a routerLink="/grupos/todos">Explora todos los grupos.</a>

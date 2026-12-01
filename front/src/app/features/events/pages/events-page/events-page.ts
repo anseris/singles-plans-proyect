@@ -20,6 +20,7 @@ export class EventsPage {
   readonly myGroups = input.required<GroupItem[]>();
   readonly allGroups = input.required<GroupItem[]>();
   readonly interestGroups = input<GroupItem[]>([]);
+  readonly suggestedGroups = input<GroupItem[]>([]);
   readonly canCreateAnyEvent = input(false);
   readonly authenticated = input.required<boolean>();
   readonly events = input.required<EventItem[]>();
@@ -42,11 +43,9 @@ export class EventsPage {
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
   readonly showEventViewTabs = computed(
     () =>
-      this.authenticated() ||
       this.joinedEventsCount() > 0 ||
-      this.myPublishedCount() > 0 ||
-      this.myPendingCount() > 0 ||
-      this.myJoinedEventsCount() > 0,
+      this.myJoinedEventsCount() > 0 ||
+      (this.authenticated() && this.suggestedEventsCount() > 0),
   );
   readonly emptyTitle = computed(() => {
     if (this.eventListView() === 'suggested') return 'No hay eventos sugeridos para tu perfil';

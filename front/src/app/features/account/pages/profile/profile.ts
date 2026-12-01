@@ -33,9 +33,6 @@ export class ProfilePage {
     return `${months[date.getMonth()]} ${date.getFullYear()}`;
   });
 
-  readonly showManagedTab = computed(
-    () => this.user()?.superusuario === true || this.managedGroups().length > 0,
-  );
   readonly visibleGroups = computed(() =>
     this.groupsTab() === 'managed' ? this.managedGroups() : this.memberGroups(),
   );

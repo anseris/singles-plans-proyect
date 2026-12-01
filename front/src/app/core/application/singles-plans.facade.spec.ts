@@ -34,6 +34,7 @@ describe('SinglesPlansFacade event views', () => {
   let publicEventsCalls: number;
   let adminEventsCalls: number;
   let navigations: string[][];
+  let restoredUser: AppUser;
 
   beforeEach(async () => {
     user = signal<AppUser | null>(null);
@@ -41,18 +42,19 @@ describe('SinglesPlansFacade event views', () => {
     publicEventsCalls = 0;
     adminEventsCalls = 0;
     navigations = [];
+    restoredUser = {
+      id: 'admin-1',
+      name: 'Admin',
+      email: 'admin@example.com',
+      role: 'admin',
+      superusuario: true,
+    };
 
     const auth = {
       user,
       restoreSession: async () => {
         restoreCalls += 1;
-        user.set({
-          id: 'admin-1',
-          name: 'Admin',
-          email: 'admin@example.com',
-          role: 'admin',
-          superusuario: true,
-        });
+        user.set(restoredUser);
       },
       logout: () => user.set(null),
       oauthUrl: () => '/api/auth/oauth/google',
@@ -202,5 +204,52 @@ describe('SinglesPlansFacade event views', () => {
 
     expect(facade.adminView()).toBe(false);
     expect(navigations).toContainEqual(['/eventos']);
+  });
+
+  it('permite a un superusuario usar su espacio organizador sin entrar en administración', async () => {
+    restoredUser = {
+      id: 'organizer-1',
+      name: 'Organizador',
+      email: 'organizer@example.com',
+      role: 'user',
+      superusuario: true,
+    };
+    const facade = TestBed.inject(SinglesPlansFacade);
+
+    const allowed = await facade.enterOrganizerView();
+
+    expect(allowed).toBe(true);
+    expect(facade.organizerView()).toBe(true);
+    expect(facade.adminView()).toBe(false);
+    expect(facade.myGroups().map((item) => item._id)).toEqual(['group-1']);
+    expect(facade.myEvents().map((item) => item._id)).toEqual(['own-1', 'own-2']);
+    expect(adminEventsCalls).toBe(0);
+    expect(publicEventsCalls).toBe(1);
+  });
+
+  it('rechaza la vista de organizador para usuarios que no son superusuarios', async () => {
+    restoredUser = {
+      id: 'user-1',
+      name: 'Usuario',
+      email: 'user@example.com',
+      role: 'user',
+    };
+    const facade = TestBed.inject(SinglesPlansFacade);
+
+    const allowed = await facade.enterOrganizerView();
+
+    expect(allowed).toBe(false);
+    expect(facade.organizerView()).toBe(false);
+  });
+
+  it('vuelve a la sección pública activa al salir del espacio organizador', async () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    await facade.enterOrganizerView();
+    facade.activeSection.set('trips');
+
+    facade.switchOrganizerView(false);
+
+    expect(facade.organizerView()).toBe(false);
+    expect(navigations).toContainEqual(['/viajes']);
   });
 });

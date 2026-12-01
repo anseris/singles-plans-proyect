@@ -117,7 +117,9 @@ export class UserInfo {
     try {
       const { id } = await firstValueFrom(this.messagesApi.startConversation(person.id));
       this.closed.emit();
-      await this.router.navigate(['/mensajes'], { queryParams: { conversacion: id } });
+      await this.router.navigate(['/mensajes'], {
+        queryParams: { conversacion: id, origen: this.router.url },
+      });
     } catch (error) {
       this.chatError.set(
         error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
