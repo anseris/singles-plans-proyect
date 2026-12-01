@@ -30,6 +30,27 @@ export class EventCard {
     }).format(new Date(event.startsAt));
   }
 
+  eventDay(event: EventItem): string {
+    return new Intl.DateTimeFormat('es-ES', { day: '2-digit' }).format(new Date(event.startsAt));
+  }
+
+  eventMonth(event: EventItem): string {
+    return new Intl.DateTimeFormat('es-ES', { month: 'short' })
+      .format(new Date(event.startsAt))
+      .replace('.', '');
+  }
+
+  eventTypeLabel(event: EventItem): string {
+    switch (event.type) {
+      case 'trip':
+        return 'Viaje';
+      case 'excursion':
+        return 'Excursión';
+      default:
+        return 'Evento';
+    }
+  }
+
   openDetails(): void {
     void this.router.navigate(['/eventos/detalles', this.event()._id]);
   }

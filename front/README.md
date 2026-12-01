@@ -44,3 +44,7 @@ El registro y la recuperación usan Cloudflare Turnstile: la clave pública del 
 - `layout/`: cabecera y estructura de navegación.
 - `shared/`: componentes reutilizables entre funcionalidades.
 - `app.ts` y `app.html`: composición de alto nivel; la lógica de negocio y las vistas de dominio viven fuera del componente raíz.
+
+## Identidad visual
+
+La página abre por defecto en **Eventos** y permite cambiar a **Viajes** desde la navegación principal. La portada incluye accesos directos a ambos catálogos y prioriza los eventos antes que los grupos. La identidad visual combina verde bosque y coral con una base cálida; los tokens globales están en `src/styles/_tokens.scss`. El logo y el favicon SVG comparten una ruta en forma de «S» con dos puntos de encuentro. Las vistas se adaptan a móvil y ofrecen un enlace de salto al contenido para navegación por teclado.

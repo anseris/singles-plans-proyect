@@ -158,8 +158,9 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand')?.textContent).toContain('SinglesPlans');
-    expect(compiled.querySelector('.hero h1')?.textContent).toContain('Encuentra tu gente.');
+    expect(compiled.querySelector('.discovery-hero h1')?.textContent).toContain('Un buen plan');
     expect(Array.from(compiled.querySelectorAll('.main-nav a')).map((link) => link.textContent?.trim())).toEqual(['Eventos', 'Viajes']);
+    expect(Array.from(compiled.querySelectorAll('.hero-visual a')).map((link) => link.getAttribute('href'))).toEqual(['/eventos/todos', '/viajes']);
 
     const tripsLink = Array.from(compiled.querySelectorAll('.main-nav a')).find((link) => link.textContent?.trim() === 'Viajes');
     tripsLink?.dispatchEvent(new MouseEvent('click'));

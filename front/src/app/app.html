@@ -1,3 +1,5 @@
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
+
 <app-site-header
   [user]="vm.user()"
   [activeSection]="vm.activeSection()"
@@ -9,7 +11,7 @@
   (logoutRequested)="vm.logout()"
 />
 
-<main>
+<main id="main-content">
   <router-outlet />
 </main>
 

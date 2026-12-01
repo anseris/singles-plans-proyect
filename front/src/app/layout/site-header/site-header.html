@@ -1,13 +1,15 @@
 <header class="site-header">
-  <a class="brand" routerLink="/eventos">
+  <a class="brand" routerLink="/eventos" aria-label="Inicio de SinglesPlans">
     <span class="brand-mark"><img src="logo-mark.svg" alt="" aria-hidden="true" /></span>
     <span>Singles<span class="brand-highlight">Plans</span></span>
   </a>
   <nav class="main-nav" aria-label="Navegación principal">
     <a routerLink="/eventos" [class.active]="activeSection() === 'events' && !adminView()"
+      [attr.aria-current]="activeSection() === 'events' && !adminView() ? 'page' : null"
       >Eventos</a
     >
-    <a routerLink="/viajes" [class.active]="activeSection() === 'trips' && !adminView()">Viajes</a>
+    <a routerLink="/viajes" [class.active]="activeSection() === 'trips' && !adminView()"
+      [attr.aria-current]="activeSection() === 'trips' && !adminView() ? 'page' : null">Viajes</a>
   </nav>
   <div class="header-actions">
     @if (user(); as currentUser) {

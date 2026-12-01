@@ -1,13 +1,13 @@
 :root {
-  --night: #101d2b;
-  --night-soft: #1b2f42;
-  --cream: #f7f3ea;
-  --paper: #fffdf8;
-  --coral: #ff6b5e;
-  --coral-dark: #e65347;
-  --ocean: #0e7c7b;
-  --ocean-light: #4fb3a7;
-  --sand: #f4debb;
+  --night: #19343a;
+  --night-soft: #24464a;
+  --cream: #f7f6f0;
+  --paper: #fffefa;
+  --coral: #f4775d;
+  --coral-dark: #dc6047;
+  --ocean: #26756d;
+  --ocean-light: #6db8a6;
+  --sand: #f0d7ae;
   --danger: #b42318;
   --warning: #a15c00;
 
@@ -16,8 +16,8 @@
   --sea: var(--ocean);
   --sage: var(--ocean-light);
   --mist: #d9e9e4;
-  --muted: #5d7180;
-  --line: #e5e0d5;
+  --muted: #63777a;
+  --line: #e5e3d9;
 
   --font-ui: 'Outfit', 'Segoe UI', sans-serif;
   --font-heading: 'Fraunces', Georgia, serif;
@@ -48,8 +48,8 @@ body {
   margin: 0;
   background: var(--cream);
   background-image:
-    radial-gradient(circle at 8% 4%, rgb(255 107 94 / 8%), transparent 27rem),
-    radial-gradient(circle at 94% 13%, rgb(14 124 123 / 9%), transparent 31rem);
+    radial-gradient(circle at 8% 4%, rgb(244 119 93 / 7%), transparent 27rem),
+    radial-gradient(circle at 94% 13%, rgb(38 117 109 / 7%), transparent 31rem);
   color: var(--ink);
   font-family: var(--font-ui);
   font-synthesis: none;
@@ -118,6 +118,25 @@ img {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1200;
+  padding: 11px 16px;
+  transform: translateY(-160%);
+  border-radius: var(--radius-pill);
+  background: var(--night);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform .18s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 .eyebrow {

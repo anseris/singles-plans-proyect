@@ -9,6 +9,14 @@
     (click)="openDetails()"
   >
     <div class="card-art">
+      <span class="event-type-badge">
+        <i class="pi" [class.pi-calendar]="event().type === 'event'" [class.pi-compass]="event().type !== 'event'" aria-hidden="true"></i>
+        {{ eventTypeLabel(event()) }}
+      </span>
+      <span class="event-date-badge" [attr.aria-label]="'Fecha: ' + eventDateTimeLabel(event())">
+        <strong>{{ eventDay(event()) }}</strong>
+        <small>{{ eventMonth(event()) }}</small>
+      </span>
       @if (event().imageUrl) {
         <img class="card-photo" [src]="event().imageUrl" [alt]="event().title" />
       } @else {
@@ -21,6 +29,10 @@
       }
     </div>
     <div class="card-content">
+      <div class="event-card-location">
+        <i class="pi pi-map-marker" aria-hidden="true"></i>
+        <span>{{ event().location }}</span>
+      </div>
       <h3>{{ event().title }}</h3>
       <p class="event-card-group">
         <i class="pi pi-users"></i>{{ event().group?.name || 'Grupo sin nombre' }}

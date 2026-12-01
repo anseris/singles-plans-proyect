@@ -1,57 +1,57 @@
-<section class="hero">
-  <div class="hero-content">
+<section class="discovery-hero">
+  <div class="discovery-hero-copy">
     @if (activeSection() === 'events') {
-      <div class="hero-pill"><span></span> EVENTOS CREADOS POR LA COMUNIDAD</div>
-      <h1>Encuentra tu gente.<br /><span>Haz un plan.</span></h1>
-      <p>Descubre eventos creados por otros usuarios, crea tu propio grupo y comparte actividades con gente nueva.</p>
+      <div class="hero-pill"><span></span> EVENTOS Y COMUNIDADES</div>
+      <h1>Un buen plan<br />cambia el día<span>.</span></h1>
+      <p>Descubre actividades creadas por la comunidad, encuentra tu grupo y comparte tiempo con gente nueva.</p>
     } @else {
-      <div class="hero-pill"><span></span> VIAJES ORGANIZADOS POR SINGLESPLANS</div>
-      <h1>Tu próximo viaje.<br /><span>En buena compañía.</span></h1>
-      <p>Explora viajes y excursiones organizados por SinglesPlans. Consulta la oferta y reserva tu plaza cuando quieras.</p>
+      <div class="hero-pill"><span></span> ESCAPADAS EN BUENA COMPAÑÍA</div>
+      <h1>El destino importa.<br />La compañía<span>, también.</span></h1>
+      <p>Viajes y excursiones organizados por SinglesPlans para descubrir lugares y conectar durante el camino.</p>
     }
     <div class="hero-actions">
-      <p-button [label]="activeSection() === 'events' ? 'Ver eventos' : 'Ver viajes'" icon="pi pi-arrow-down" (onClick)="plansRequested.emit()" />
+      <p-button [label]="activeSection() === 'events' ? 'Explorar eventos' : 'Explorar viajes'" icon="pi pi-arrow-down" (onClick)="plansRequested.emit()" />
       @if (activeSection() === 'events') {
         <button class="hero-secondary" type="button" (click)="createGroupRequested.emit()"><i class="pi pi-users"></i> Crear grupo</button>
       }
     </div>
-    <div class="social-proof"><div class="avatar-stack"><span>M</span><span>L</span><span>J</span><span><i class="pi pi-heart-fill"></i></span></div><span>{{ activeSection() === 'events' ? 'Eventos de la comunidad, para la comunidad' : 'Viajes en grupo organizados por SinglesPlans' }}</span></div>
+    <div class="hero-assurances">
+      <span><i class="pi pi-check-circle"></i> {{ activeSection() === 'events' ? 'Planes creados por personas' : 'Viajes organizados por SinglesPlans' }}</span>
+      <span><i class="pi pi-users"></i> Para compartir, no solo para mirar</span>
+    </div>
   </div>
-  <div class="hero-art" aria-label="Ilustración decorativa de una escapada">
-    <div class="sun-disc"></div>
-    <div class="hill hill-back"></div>
-    <div class="hill hill-front"></div>
-    <div class="route-line"></div>
-    <div class="floating-note"><span class="note-icon"><i class="pi pi-map-marker"></i></span><span><strong>Rutas con encanto</strong><small>Hay una esperándote</small></span></div>
-    <div class="floating-star"><i class="pi pi-sparkles"></i></div>
+  <div class="hero-visual" role="group" aria-label="Explora eventos y viajes">
+    <div class="visual-orbit visual-orbit-one"></div>
+    <div class="visual-orbit visual-orbit-two"></div>
+    <svg class="visual-route" viewBox="0 0 420 340" fill="none" aria-hidden="true">
+      <path d="M54 258C116 258 104 94 204 98s74 150 156 144" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 9"/>
+    </svg>
+    <div class="visual-center">
+      <span class="visual-center-icon"><i class="pi pi-users"></i></span>
+      <strong>SinglesPlans</strong>
+      <small>planes que nos acercan</small>
+    </div>
+    <a class="visual-category visual-events" routerLink="/eventos/todos">
+      <span class="visual-category-icon"><i class="pi pi-calendar"></i></span>
+      <span><strong>Eventos</strong><small>De la comunidad</small></span>
+      <i class="pi pi-arrow-up-right visual-category-arrow"></i>
+    </a>
+    <a class="visual-category visual-trips" routerLink="/viajes">
+      <span class="visual-category-icon"><i class="pi pi-compass"></i></span>
+      <span><strong>Viajes</strong><small>En buena compañía</small></span>
+      <i class="pi pi-arrow-up-right visual-category-arrow"></i>
+    </a>
+    <span class="visual-spark visual-spark-one" aria-hidden="true">✳</span>
+    <span class="visual-spark visual-spark-two" aria-hidden="true">✳</span>
   </div>
-  <div class="hero-bottom"><span>VIAJES EN GRUPO · EVENTOS · NUEVAS CONEXIONES</span><i class="pi pi-arrow-down"></i></div>
 </section>
-
-@if (activeSection() === 'events') {
-  <app-group-collection
-    [myGroups]="myGroups()"
-    [allGroups]="allGroups()"
-    [interestGroups]="interestGroups()"
-    [authenticated]="authenticated()"
-    [canCreateAnyEvent]="canCreateAnyEvent()"
-    [loading]="loading()"
-    [error]="error()"
-    [joinNotice]="groupJoinNotice()"
-    (createRequested)="createGroupRequested.emit()"
-    (loginRequested)="loginRequested.emit()"
-    (groupSelected)="groupSelected.emit($event)"
-    (eventRequested)="eventRequested.emit($event)"
-    (joinRequested)="joinRequested.emit($event)"
-  />
-}
 
 <section class="plans-section" id="planes">
   <div class="section-heading">
     @if (activeSection() === 'events') {
-      <div><p class="eyebrow">EVENTOS DE LA COMUNIDAD</p><h2>Eventos</h2><p>Descubre eventos de tus grupos y experiencias de la comunidad, o crea un grupo para organizar el tuyo.</p></div>
+      <div><p class="eyebrow">DESCUBRE TU PRÓXIMO PLAN</p><h2>Eventos</h2><p>Empieza por los planes de tus grupos o explora las propuestas abiertas a la comunidad.</p></div>
     } @else {
-      <div><p class="eyebrow">ORGANIZADOS POR SINGLESPLANS</p><h2>Viajes</h2><p>Viajes y excursiones organizados por SinglesPlans. Para reservar plaza, inicia sesión.</p></div>
+      <div><p class="eyebrow">ESCAPADAS CON TODO ORGANIZADO</p><h2>Viajes</h2><p>Explora próximas escapadas y excursiones organizadas por SinglesPlans. Inicia sesión para reservar.</p></div>
     }
   </div>
   @if (activeSection() === 'events' && !adminView()) {
@@ -166,17 +166,20 @@
   }
 </section>
 
-<section class="how-section" id="como-funciona">
-  <div class="how-intro"><p class="eyebrow">UNA COMUNIDAD, MUCHAS FORMAS DE CONOCERSE</p><h2>El viaje empieza<br /><span>en buena compañía.</span></h2><p>Organizamos cada experiencia para que solo tengas que elegir destino, reservar y venir con ganas de disfrutar.</p></div>
-  <div class="steps">
-    <article><span class="step-number">01</span><i class="pi pi-compass"></i><h3>Elige tu experiencia</h3><p>Desde una tarde diferente hasta un viaje de varios días.</p></article>
-    <article><span class="step-number">02</span><i class="pi pi-ticket"></i><h3>Reserva tu plaza</h3><p>Consulta fechas, destino, precio y plazas disponibles.</p></article>
-    <article><span class="step-number">03</span><i class="pi pi-heart"></i><h3>Comparte el camino</h3><p>Ven con ganas de descubrir lugares y conocer gente nueva.</p></article>
-  </div>
-</section>
-
-<section class="cta-section">
-  <div><p class="eyebrow">TU PRÓXIMA HISTORIA TE ESTÁ ESPERANDO</p><h2>Haz sitio para<br />algo distinto.</h2><p>{{ activeSection() === 'events' ? 'Descubre eventos de la comunidad o crea un grupo para organizar el tuyo.' : 'Descubre viajes en grupo y excursiones organizados por SinglesPlans.' }}</p></div>
-  <p-button [label]="activeSection() === 'events' ? 'Crear grupo' : 'Ver viajes'" icon="pi pi-arrow-up-right" (onClick)="activeSection() === 'events' ? createGroupRequested.emit() : plansRequested.emit()" />
-  <span class="cta-decoration"><i class="pi pi-sparkles"></i></span>
-</section>
+@if (activeSection() === 'events') {
+  <app-group-collection
+    [myGroups]="myGroups()"
+    [allGroups]="allGroups()"
+    [interestGroups]="interestGroups()"
+    [authenticated]="authenticated()"
+    [canCreateAnyEvent]="canCreateAnyEvent()"
+    [loading]="loading()"
+    [error]="error()"
+    [joinNotice]="groupJoinNotice()"
+    (createRequested)="createGroupRequested.emit()"
+    (loginRequested)="loginRequested.emit()"
+    (groupSelected)="groupSelected.emit($event)"
+    (eventRequested)="eventRequested.emit($event)"
+    (joinRequested)="joinRequested.emit($event)"
+  />
+}
