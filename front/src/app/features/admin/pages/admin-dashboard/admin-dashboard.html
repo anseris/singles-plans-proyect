@@ -2,7 +2,7 @@
   <div class="admin-heading">
     <div>
       <p class="eyebrow">ESPACIO DE GESTIÓN</p>
-      <h1>Tu agenda SinglesPlans</h1>
+      <h1>Tu agenda Plandeando</h1>
       <p>Organiza y publica los eventos y viajes que compartirás con la comunidad.</p>
     </div>
     <p-button label="Ver página pública" icon="pi pi-arrow-up-right" severity="secondary" (onClick)="publicViewRequested.emit()" />
@@ -19,7 +19,7 @@
       <div><h2>1. Grupos</h2><span>{{ groups().length }} grupos creados</span></div>
       <p-button label="Crear grupo" icon="pi pi-users" severity="secondary" (onClick)="groupCreationRequested.emit()" />
     </div>
-    <p class="group-help">Cualquier usuario puede crear grupos y proponer eventos. Los viajes y excursiones los organiza SinglesPlans.</p>
+    <p class="group-help">Cualquier usuario puede crear grupos y proponer eventos. Los viajes y excursiones los organiza Plandeando.</p>
     @if (groups().length > 0) {
       <div class="group-chip-list">
         @for (group of groups(); track group._id) {
@@ -32,7 +32,7 @@
                   <span class="cancelled-stamp" aria-label="Grupo cancelado">Cancelado</span>
                 }
               </strong>
-              <small>{{ group.city || 'Comunidad SinglesPlans' }}@if (group.ageRange; as ageRange) { · {{ ageRange.min }}–{{ ageRange.max }} años }</small>
+              <small>{{ group.city || 'Comunidad Plandeando' }}@if (group.ageRange; as ageRange) { · {{ ageRange.min }}–{{ ageRange.max }} años }</small>
             </span>
           </article>
         }

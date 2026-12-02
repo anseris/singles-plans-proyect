@@ -64,12 +64,12 @@
             <li>
               <button type="button" class="person-button" (click)="openUserInfo(attendee.id)">
               <app-user-avatar
-                [name]="attendee.name || 'Usuario de SinglesPlans'"
+                [name]="attendee.name || 'Usuario de Plandeando'"
                 [avatarUrl]="attendee.avatarUrl ?? ''"
                 size="small"
               />
               <span class="attendee-name">
-                {{ attendee.name || 'Usuario de SinglesPlans' }}
+                {{ attendee.name || 'Usuario de Plandeando' }}
                 @if (attendee.isOrganizer) { <span class="organizer-attendee">Organizador</span> }
               </span>
               @if (activeTab() === 'active') {

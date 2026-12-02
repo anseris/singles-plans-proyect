@@ -35,7 +35,7 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
   await transporter.sendMail({
     from,
     to: email,
-    subject: 'Restablece tu contraseña de SinglesPlans',
+    subject: 'Restablece tu contraseña de Plandeando',
     text: `Para elegir una nueva contraseña, abre este enlace (válido durante una hora): ${resetUrl.toString()}`,
     html: `<p>Hemos recibido una solicitud para restablecer la contraseña de tu cuenta.</p><p><a href="${resetUrl.toString()}">Elegir una nueva contraseña</a></p><p>El enlace caduca en una hora. Si no solicitaste este cambio, ignora este correo.</p>`,
   });

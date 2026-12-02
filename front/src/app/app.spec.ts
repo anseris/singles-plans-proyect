@@ -173,7 +173,9 @@ describe('App', () => {
     const fixture = await renderApp();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand')?.textContent).toContain('SinglesPlans');
+    expect(compiled.querySelector('.brand')?.textContent).toContain('Plandeando');
+    expect(compiled.querySelector('.brand-mark img')?.getAttribute('src')).toBe('logo-mark.svg');
+    expect(compiled.querySelector('.footer-brand')?.textContent).toContain('Plandeando');
     expect(compiled.querySelector('.public-home-intro h1')?.textContent).toContain('Encuentra tu gente.');
     expect(compiled.querySelector('#nearby-events-title')?.textContent).toBe('Eventos cerca de ti');
     expect(compiled.querySelector('#featured-events-title')?.textContent).toBe('Eventos destacados');

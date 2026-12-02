@@ -47,7 +47,7 @@ export class EventCreatePage {
       enrolledCount: 0,
       createdBy: {
         _id: user?.id ?? '',
-        name: user?.name ?? 'Comunidad SinglesPlans',
+        name: user?.name ?? 'Comunidad Plandeando',
         avatarUrl: user?.avatarUrl ?? '',
       },
     };
@@ -85,8 +85,8 @@ export class EventCreatePage {
     }
     this.confirmationMessage.set(
       event.status === 'pending'
-        ? 'Tu evento se ha enviado y está pendiente de aprobación por SinglesPlans.'
-        : 'Tu evento ya está publicado en SinglesPlans.',
+        ? 'Tu evento se ha enviado y está pendiente de aprobación por Plandeando.'
+        : 'Tu evento ya está publicado en Plandeando.',
     );
     this.eventConfirmationOpen.set(true);
   }

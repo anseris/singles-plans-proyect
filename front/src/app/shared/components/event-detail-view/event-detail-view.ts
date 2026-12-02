@@ -20,7 +20,7 @@ export class EventDetailView {
   readonly authenticationRequested = output<void>();
 
   readonly organizerName = computed(
-    () => this.event().createdBy?.name || 'Comunidad SinglesPlans',
+    () => this.event().createdBy?.name || 'Comunidad Plandeando',
   );
   readonly organizerId = computed(() => {
     const creator = this.event().createdBy;

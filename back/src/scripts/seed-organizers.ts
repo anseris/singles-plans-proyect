@@ -196,7 +196,7 @@ async function seedOrganizer(
       `${interests[0]} y nuevas amistades`,
       `Una tarde de ${interests[0]}`,
       `Plan de ${interests[0]} en ${organizer.city}`,
-      `Encuentro SinglesPlans: ${interests[0]}`,
+      `Encuentro Plandeando: ${interests[0]}`,
       `Descubriendo ${organizer.city} con ${interests[0]}`,
     ];
     const ageRange = Math.random() > 0.3 ? organizer.ageRange : null;

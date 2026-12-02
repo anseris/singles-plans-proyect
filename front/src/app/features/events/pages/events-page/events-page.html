@@ -17,9 +17,9 @@
       <h1>Encuentra tu gente.<br /><span>Haz un plan.</span></h1>
       <p>Descubre eventos creados por otros usuarios, crea tu propio grupo y comparte actividades con gente nueva.</p>
     } @else {
-      <div class="hero-pill"><span></span> VIAJES ORGANIZADOS POR SINGLESPLANS</div>
+      <div class="hero-pill"><span></span> VIAJES ORGANIZADOS POR PLANDEANDO</div>
       <h1>Tu próximo viaje.<br /><span>En buena compañía.</span></h1>
-      <p>Explora viajes y excursiones organizados por SinglesPlans. Consulta la oferta y reserva tu plaza cuando quieras.</p>
+      <p>Explora viajes y excursiones organizados por Plandeando. Consulta la oferta y reserva tu plaza cuando quieras.</p>
     }
     <div class="hero-actions">
       <p-button [label]="activeSection() === 'events' ? 'Ver eventos' : 'Ver viajes'" icon="pi pi-arrow-down" (onClick)="plansRequested.emit()" />
@@ -27,7 +27,7 @@
         <button class="hero-secondary" type="button" (click)="createGroupRequested.emit()"><i class="pi pi-users"></i> Crear grupo</button>
       }
     </div>
-    <div class="social-proof"><div class="avatar-stack"><span>M</span><span>L</span><span>J</span><span><i class="pi pi-heart-fill"></i></span></div><span>{{ activeSection() === 'events' ? 'Eventos de la comunidad, para la comunidad' : 'Viajes en grupo organizados por SinglesPlans' }}</span></div>
+    <div class="social-proof"><div class="avatar-stack"><span>M</span><span>L</span><span>J</span><span><i class="pi pi-heart-fill"></i></span></div><span>{{ activeSection() === 'events' ? 'Eventos de la comunidad, para la comunidad' : 'Viajes en grupo organizados por Plandeando' }}</span></div>
   </div>
   <div class="hero-art" aria-label="Ilustración decorativa de una escapada">
     <div class="sun-disc"></div>
@@ -65,7 +65,7 @@
     @if (activeSection() === 'events') {
       <div><p class="eyebrow">EVENTOS DE LA COMUNIDAD</p><h2>Eventos</h2><p>Descubre eventos de tus grupos y experiencias de la comunidad, o crea un grupo para organizar el tuyo.</p></div>
     } @else {
-      <div><p class="eyebrow">ORGANIZADOS POR SINGLESPLANS</p><h2>Viajes</h2><p>Viajes y excursiones organizados por SinglesPlans. Para reservar plaza, inicia sesión.</p></div>
+      <div><p class="eyebrow">ORGANIZADOS POR PLANDEANDO</p><h2>Viajes</h2><p>Viajes y excursiones organizados por Plandeando. Para reservar plaza, inicia sesión.</p></div>
     }
   </div>
   @if (activeSection() === 'events' && !adminView()) {
@@ -170,7 +170,7 @@
 </section>
 
 <section class="cta-section">
-  <div><p class="eyebrow">TU PRÓXIMA HISTORIA TE ESTÁ ESPERANDO</p><h2>Haz sitio para<br />algo distinto.</h2><p>{{ activeSection() === 'events' ? 'Descubre eventos de la comunidad o crea un grupo para organizar el tuyo.' : 'Descubre viajes en grupo y excursiones organizados por SinglesPlans.' }}</p></div>
+  <div><p class="eyebrow">TU PRÓXIMA HISTORIA TE ESTÁ ESPERANDO</p><h2>Haz sitio para<br />algo distinto.</h2><p>{{ activeSection() === 'events' ? 'Descubre eventos de la comunidad o crea un grupo para organizar el tuyo.' : 'Descubre viajes en grupo y excursiones organizados por Plandeando.' }}</p></div>
   <p-button [label]="activeSection() === 'events' ? 'Crear grupo' : 'Ver viajes'" icon="pi pi-arrow-up-right" (onClick)="activeSection() === 'events' ? createGroupRequested.emit() : plansRequested.emit()" />
   <span class="cta-decoration"><i class="pi pi-sparkles"></i></span>
 </section>

@@ -1,4 +1,4 @@
-# SinglesPlans — Frontend
+# Plandeando — Frontend
 
 Interfaz pública y administrativa construida con Angular 21, PrimeNG, PrimeFlex y SCSS.
 
@@ -33,7 +33,7 @@ Los botones «Inicia sesión con Google/Apple/Facebook» redirigen a `/api/auth/
 
 Al iniciar sesión, la cabecera muestra el avatar (imagen o primera letra del nombre) con un menú de **Ver perfil**, **Configuración** y **Salir**. `/cuenta/perfil` muestra los datos a la izquierda y, a la derecha, las pestañas **Mis grupos** y **Grupos que gestiono**; esta última solo aparece para `superusuario` o si el usuario gestiona algún grupo.
 
-`/cuenta/configuracion` muestra en la cabecera el avatar editable, el nombre guardado y el rol (**Organizador** si `superusuario` es `true`, **Miembro** en caso contrario). El cuerpo tiene tres pestañas: **Perfil** (nombre, ubicación, «Sobre mí» y los switches «Mostrar grupos de SinglesPlans» y «Mostrar estado civil», con tooltips informativos), **Información Personal** (fecha de nacimiento, género, intereses, estado civil y trabajo) y **Privacidad** (quién puede contactar contigo). El botón **Guardar cambios** envía todas las pestañas a la vez. La imagen admite JPG, PNG o WebP de hasta 2 MB y se pulsa directamente sobre el avatar para cambiarla; el proxy de desarrollo también reenvía `/uploads` a la API para mostrar la imagen guardada.
+`/cuenta/configuracion` muestra en la cabecera el avatar editable, el nombre guardado y el rol (**Organizador** si `superusuario` es `true`, **Miembro** en caso contrario). El cuerpo tiene tres pestañas: **Perfil** (nombre, ubicación, «Sobre mí» y los switches «Mostrar grupos de Plandeando» y «Mostrar estado civil», con tooltips informativos), **Información Personal** (fecha de nacimiento, género, intereses, estado civil y trabajo) y **Privacidad** (quién puede contactar contigo). El botón **Guardar cambios** envía todas las pestañas a la vez. La imagen admite JPG, PNG o WebP de hasta 2 MB y se pulsa directamente sobre el avatar para cambiarla; el proxy de desarrollo también reenvía `/uploads` a la API para mostrar la imagen guardada.
 
 El registro y la recuperación usan Cloudflare Turnstile: la clave pública del sitio se configura en `public/singlesplans-config.js` como `turnstileSiteKey`. La verificación no se ejecuta automáticamente: el usuario debe marcar la casilla «Soy humano» para iniciarla. El inicio de sesión no muestra captcha. La clave secreta nunca se envía al cliente; vive únicamente en `back/.env` como `TURNSTILE_SECRET_KEY`. “Mantenerme conectado” conserva la sesión en `localStorage`. La recuperación envía el enlace al correo indicado; al abrirlo se accede a `/cuenta/restablecer` con el token ya aplicado, se elige la nueva contraseña y la aplicación redirige a `/eventos` con la sesión iniciada. Sin SMTP configurado en la API, el formulario devuelve un error en lugar de enviar el correo.
 

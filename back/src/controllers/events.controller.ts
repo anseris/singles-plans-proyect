@@ -140,7 +140,7 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
   try {
     const input = req.body as Record<string, unknown>;
     if (!isValidEventInput(input, ['event']) || !areValidInterests(input)) {
-      res.status(400).json({ message: 'Para crear un evento, selecciona tu grupo y comprueba los datos. Los viajes y excursiones solo los organiza SinglesPlans.' });
+      res.status(400).json({ message: 'Para crear un evento, selecciona tu grupo y comprueba los datos. Los viajes y excursiones solo los organiza Plandeando.' });
       return;
     }
 

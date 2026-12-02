@@ -804,8 +804,8 @@ export class SinglesPlansFacade {
         savedEvent = await firstValueFrom(this.eventsApi.create(payload, this.isAdmin));
         this.notice.set(
           this.isAdmin
-            ? 'La experiencia ya está publicada en SinglesPlans.'
-            : 'Tu evento se ha enviado y está pendiente de aprobación por SinglesPlans.',
+            ? 'La experiencia ya está publicada en Plandeando.'
+            : 'Tu evento se ha enviado y está pendiente de aprobación por Plandeando.',
         );
       }
       this.createOpen.set(false);
