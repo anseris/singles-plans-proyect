@@ -2,6 +2,46 @@
   display: block;
 }
 
+.back-to-top {
+  position: fixed;
+  right: max(20px, calc((100vw - 1280px) / 2));
+  bottom: 22px;
+  z-index: 1000;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sea);
+  box-shadow: 0 8px 24px rgb(16 29 43 / 24%);
+  color: white;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.back-to-top:hover {
+  transform: translateY(-3px);
+  background: var(--ocean);
+}
+
+.back-to-top:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+
+.back-to-top i {
+  font-size: 18px;
+}
+
+@media (max-width: 620px) {
+  .back-to-top {
+    right: 16px;
+    bottom: 16px;
+    width: 42px;
+    height: 42px;
+  }
+}
 .group-form {
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;

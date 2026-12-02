@@ -36,6 +36,7 @@ $sp-icon-end: "%3C/svg%3E";
 
 .pi-arrow-left { @include icon("%3Cpath d='M19 12H5m7 7-7-7 7-7'/%3E"); }
 .pi-arrow-right { @include icon("%3Cpath d='M5 12h14m-7-7 7 7-7 7'/%3E"); }
+.pi-arrow-up { @include icon("%3Cpath d='M12 19V5m-7 7 7-7 7 7'/%3E"); }
 .pi-arrow-up-right { @include icon("%3Cpath d='M7 17 17 7M8 7h9v9'/%3E"); }
 .pi-arrow-down { @include icon("%3Cpath d='M12 5v14m7-7-7 7-7-7'/%3E"); }
 .pi-chevron-down { @include icon("%3Cpath d='m6 9 6 6 6-6'/%3E"); }

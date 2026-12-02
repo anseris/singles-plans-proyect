@@ -17,6 +17,18 @@
 
 <app-site-footer />
 
+@if (showBackToTop()) {
+  <button
+    type="button"
+    class="back-to-top"
+    aria-label="Volver arriba"
+    title="Volver arriba"
+    (click)="scrollToTop()"
+  >
+    <i class="pi pi-arrow-up" aria-hidden="true"></i>
+  </button>
+}
+
 <p-dialog
   [visible]="vm.dialogOpen()"
   (visibleChange)="vm.dialogOpen.set($event)"

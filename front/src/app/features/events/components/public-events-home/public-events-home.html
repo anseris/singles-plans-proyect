@@ -29,16 +29,28 @@
         <p class="eyebrow">DESCUBRE POR TU ZONA</p>
         <h2 id="nearby-events-title">Eventos cerca de ti</h2>
       </div>
-      <p class="public-home-location" aria-live="polite">
-        <i class="pi pi-map-marker"></i>
-        @if (locationLoading()) {
-          Buscando tu zona…
-        } @else if (locationName()) {
-          Ubicación aproximada: {{ locationName() }}
-        } @else {
-          Ubicación aproximada por IP
+      <div class="public-home-section-tools">
+        <p class="public-home-location" aria-live="polite">
+          <i class="pi pi-map-marker"></i>
+          @if (locationLoading()) {
+            Buscando tu zona…
+          } @else if (locationName()) {
+            Ubicación aproximada: {{ locationName() }}
+          } @else {
+            Ubicación aproximada por IP
+          }
+        </p>
+        @if (nearbyEvents().length > 1) {
+          <div class="public-home-carousel-controls">
+            <button type="button" aria-label="Ver eventos cercanos anteriores" aria-controls="nearby-events-carousel" (click)="scrollCarousel('nearby', -1)">
+              <i class="pi pi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Ver más eventos cercanos" aria-controls="nearby-events-carousel" (click)="scrollCarousel('nearby', 1)">
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
         }
-      </p>
+      </div>
     </header>
     <p class="public-home-privacy">
       La ubicación se estima de forma aproximada por IP mediante
@@ -60,7 +72,14 @@
         </button>
       </div>
     } @else if (nearbyEvents().length) {
-      <div class="public-home-event-grid">
+      <div
+        #nearbyCarousel
+        id="nearby-events-carousel"
+        class="public-home-event-carousel"
+        role="region"
+        aria-label="Carrusel de eventos cerca de ti"
+        tabindex="0"
+      >
         @for (event of nearbyEvents(); track event._id) {
           <app-event-card [event]="event" />
         }
@@ -79,7 +98,19 @@
         <p class="eyebrow">LOS FAVORITOS DE LA COMUNIDAD</p>
         <h2 id="featured-events-title">Eventos destacados</h2>
       </div>
-      <span class="public-home-popular"><i class="pi pi-users"></i> Los más populares</span>
+      <div class="public-home-section-tools">
+        <span class="public-home-popular"><i class="pi pi-users"></i> Los más populares</span>
+        @if (featuredEvents().length > 1) {
+          <div class="public-home-carousel-controls">
+            <button type="button" aria-label="Ver eventos destacados anteriores" aria-controls="featured-events-carousel" (click)="scrollCarousel('featured', -1)">
+              <i class="pi pi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Ver más eventos destacados" aria-controls="featured-events-carousel" (click)="scrollCarousel('featured', 1)">
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        }
+      </div>
     </header>
 
     @if (eventsLoading()) {
@@ -88,7 +119,14 @@
         <span>Cargando eventos destacados…</span>
       </div>
     } @else if (featuredEvents().length) {
-      <div class="public-home-event-grid">
+      <div
+        #featuredCarousel
+        id="featured-events-carousel"
+        class="public-home-event-carousel"
+        role="region"
+        aria-label="Carrusel de eventos destacados"
+        tabindex="0"
+      >
         @for (event of featuredEvents(); track event._id) {
           <app-event-card [event]="event" />
         }
@@ -99,5 +137,10 @@
         <p>Pronto habrá nuevos eventos destacados de la comunidad.</p>
       </div>
     }
+    <div class="public-home-catalog-footer">
+      <a class="public-home-catalog-link" routerLink="/eventos/todos">
+        Ver todos los eventos <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
   </section>
 </div>

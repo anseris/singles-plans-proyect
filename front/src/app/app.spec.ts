@@ -187,6 +187,27 @@ describe('App', () => {
     expect(requestedSection).toBe('trips');
   });
 
+  it('shows a fixed return-to-top control after scrolling', async () => {
+    const fixture = await renderApp();
+    const scrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    try {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 500 });
+      fixture.componentInstance.updateBackToTopVisibility();
+      fixture.detectChanges();
+
+      const button = fixture.nativeElement.querySelector('.back-to-top') as HTMLButtonElement;
+      expect(button).not.toBeNull();
+      button.click();
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    } finally {
+      scrollTo.mockRestore();
+      Object.defineProperty(window, 'scrollY', scrollYDescriptor ?? { configurable: true, value: 0 });
+      fixture.destroy();
+    }
+  });
+
   it('requires an account before opening group creation', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance.vm;

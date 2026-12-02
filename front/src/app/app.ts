@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, viewChild } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterOutlet } from '@angular/router';
 import { UiButton, UiCheckbox, UiDialog, UiInputText, UiPassword } from './shared/design-system';
@@ -26,10 +26,20 @@ import { TurnstileWidget } from './shared/components/turnstile-widget/turnstile-
 })
 export class App implements OnInit {
   readonly vm = inject(SinglesPlansFacade);
+  readonly showBackToTop = signal(false);
   private readonly captcha = viewChild(TurnstileWidget);
 
   ngOnInit(): void {
     void this.vm.initialize();
+  }
+
+  @HostListener('window:scroll')
+  updateBackToTopVisibility(): void {
+    this.showBackToTop.set(window.scrollY > 360);
+  }
+
+  scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async submitAuth(): Promise<void> {
