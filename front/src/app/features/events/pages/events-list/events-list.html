@@ -15,6 +15,12 @@
   [searchTerm]="vm.searchTerm()"
   [adminView]="vm.adminView()"
   [isSuperusuario]="vm.isSuperusuario"
+  [nearbyEvents]="nearbyEvents()"
+  [featuredEvents]="featuredEvents()"
+  [locationName]="locationName()"
+  [locationLoading]="ipLocation.loading()"
+  [locationError]="ipLocation.error()"
+  [eventsLoading]="vm.loading()"
   [myEvents]="vm.myEvents()"
   [suggestedEventsCount]="vm.suggestedEvents().length"
   [joinedEventsCount]="vm.joinedGroupEvents().length"
@@ -37,4 +43,5 @@
   (plansRequested)="vm.scrollToPlans()"
   (eventListViewSelected)="vm.setEventListView($event)"
   (unenrollRequested)="vm.unenroll($event)"
+  (locationRetryRequested)="retryLocation()"
 />

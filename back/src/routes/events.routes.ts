@@ -6,7 +6,7 @@ const router = Router();
 
 router.get('/', optionalAuth, listPublic);
 router.get('/mine', requireAuth, listMine);
-router.get('/:id/attendees', optionalAuth, listEventAttendees);
+router.get('/:id/attendees', requireAuth, listEventAttendees);
 router.get('/:id/details', optionalAuth, getEventDetails);
 router.post('/', requireAuth, createCommunityEvent);
 router.patch('/:id', requireAuth, updateCommunityEvent);

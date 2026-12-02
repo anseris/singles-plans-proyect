@@ -1,0 +1,103 @@
+<div class="public-events-home">
+  <section class="public-home-intro" aria-labelledby="public-home-title">
+    <div class="public-home-intro-copy">
+      <p class="eyebrow">EVENTOS PARA COMPARTIR</p>
+      <h1 id="public-home-title">Encuentra tu gente.<br /><span>Haz un plan.</span></h1>
+      <p>
+        En SinglesPlans descubres actividades cerca de ti, conoces personas con intereses
+        parecidos y compartes experiencias a tu ritmo.
+      </p>
+      <p-button
+        label="Regístrate gratis"
+        icon="pi pi-arrow-right"
+        iconPos="right"
+        (onClick)="registerRequested.emit()"
+      />
+    </div>
+    <div class="public-home-intro-art" aria-hidden="true">
+      <span class="intro-art-sun"></span>
+      <span class="intro-art-hill intro-art-hill-back"></span>
+      <span class="intro-art-hill intro-art-hill-front"></span>
+      <span class="intro-art-note"><i class="pi pi-map-marker"></i> Tu próximo plan empieza aquí</span>
+      <i class="pi pi-sparkles intro-art-sparkle"></i>
+    </div>
+  </section>
+
+  <section class="public-home-section" aria-labelledby="nearby-events-title">
+    <header class="public-home-section-heading">
+      <div>
+        <p class="eyebrow">DESCUBRE POR TU ZONA</p>
+        <h2 id="nearby-events-title">Eventos cerca de ti</h2>
+      </div>
+      <p class="public-home-location" aria-live="polite">
+        <i class="pi pi-map-marker"></i>
+        @if (locationLoading()) {
+          Buscando tu zona…
+        } @else if (locationName()) {
+          Ubicación aproximada: {{ locationName() }}
+        } @else {
+          Ubicación aproximada por IP
+        }
+      </p>
+    </header>
+    <p class="public-home-privacy">
+      La ubicación se estima de forma aproximada por IP mediante
+      <a href="https://ipwho.is/" target="_blank" rel="noopener noreferrer">IPWHOIS</a>;
+      no accedemos al GPS del dispositivo.
+    </p>
+
+    @if (locationLoading() || eventsLoading()) {
+      <div class="public-home-state" role="status">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Buscando eventos por tu zona…</span>
+      </div>
+    } @else if (locationError()) {
+      <div class="public-home-state">
+        <i class="pi pi-map-marker"></i>
+        <p>{{ locationError() }}</p>
+        <button type="button" class="public-home-retry" (click)="locationRetryRequested.emit()">
+          Reintentar
+        </button>
+      </div>
+    } @else if (nearbyEvents().length) {
+      <div class="public-home-event-grid">
+        @for (event of nearbyEvents(); track event._id) {
+          <app-event-card [event]="event" />
+        }
+      </div>
+    } @else {
+      <div class="public-home-state">
+        <i class="pi pi-compass"></i>
+        <p>Aún no hay eventos publicados en un radio aproximado de 75 km.</p>
+      </div>
+    }
+  </section>
+
+  <section class="public-home-section" aria-labelledby="featured-events-title">
+    <header class="public-home-section-heading">
+      <div>
+        <p class="eyebrow">LOS FAVORITOS DE LA COMUNIDAD</p>
+        <h2 id="featured-events-title">Eventos destacados</h2>
+      </div>
+      <span class="public-home-popular"><i class="pi pi-users"></i> Los más populares</span>
+    </header>
+
+    @if (eventsLoading()) {
+      <div class="public-home-state" role="status">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Cargando eventos destacados…</span>
+      </div>
+    } @else if (featuredEvents().length) {
+      <div class="public-home-event-grid">
+        @for (event of featuredEvents(); track event._id) {
+          <app-event-card [event]="event" />
+        }
+      </div>
+    } @else {
+      <div class="public-home-state">
+        <i class="pi pi-sparkles"></i>
+        <p>Pronto habrá nuevos eventos destacados de la comunidad.</p>
+      </div>
+    }
+  </section>
+</div>

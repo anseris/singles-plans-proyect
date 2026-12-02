@@ -1,15 +1,32 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { EventsService } from '../../data-access/events.service';
 import type { EventAttendee } from '../../models/event.model';
 import { EventAttendeesPage } from './event-attendees';
 
 describe('EventAttendeesPage', () => {
+  const user = signal(null);
+  const ensureSession = vi.fn(async () => {});
+  const openAuth = vi.fn();
+  const navigate = vi.fn(async () => true);
+
   beforeEach(() => {
+    user.set(null);
+    ensureSession.mockClear();
+    openAuth.mockClear();
+    navigate.mockClear();
     TestBed.configureTestingModule({
       providers: [
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'event-1' } } } },
+        { provide: Router, useValue: { navigate } },
+        {
+          provide: SinglesPlansFacade,
+          useValue: { user, ensureSession, openAuth },
+        },
         {
           provide: EventsService,
           useValue: {
@@ -35,5 +52,16 @@ describe('EventAttendeesPage', () => {
 
     page.activeTab.set('cancelled');
     expect(page.visibleAttendees().map((attendee) => attendee.id)).toEqual(['luis']);
+  });
+
+  it('requires registration before loading the attendee list for a guest', async () => {
+    const page = TestBed.runInInjectionContext(() => new EventAttendeesPage());
+
+    await page.ngOnInit();
+
+    expect(ensureSession).toHaveBeenCalledOnce();
+    expect(openAuth).toHaveBeenCalledWith('register');
+    expect(navigate).toHaveBeenCalledWith(['/eventos/detalles', 'event-1']);
+    expect(page.loading()).toBe(false);
   });
 });

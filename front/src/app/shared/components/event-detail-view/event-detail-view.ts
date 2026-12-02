@@ -15,7 +15,9 @@ import { UserAvatar } from '../user-avatar/user-avatar';
 export class EventDetailView {
   readonly event = input.required<EventItem>();
   readonly interactive = input(true);
+  readonly authenticated = input(true);
   readonly organizerSelected = output<string>();
+  readonly authenticationRequested = output<void>();
 
   readonly organizerName = computed(
     () => this.event().createdBy?.name || 'Comunidad SinglesPlans',
@@ -36,6 +38,22 @@ export class EventDetailView {
 
   openOrganizer(): void {
     const id = this.organizerId();
-    if (this.interactive() && id) this.organizerSelected.emit(id);
+    if (!this.interactive() || !id) return;
+    if (!this.authenticated()) {
+      this.authenticationRequested.emit();
+      return;
+    }
+    this.organizerSelected.emit(id);
+  }
+
+  requireAuthentication(event: MouseEvent): void {
+    if (!this.interactive()) {
+      event.preventDefault();
+      return;
+    }
+    if (!this.authenticated()) {
+      event.preventDefault();
+      this.authenticationRequested.emit();
+    }
   }
 }

@@ -1,3 +1,15 @@
+@if (activeSection() === 'events' && !authenticated()) {
+  <app-public-events-home
+    [nearbyEvents]="nearbyEvents()"
+    [featuredEvents]="featuredEvents()"
+    [locationName]="locationName()"
+    [locationLoading]="locationLoading()"
+    [locationError]="locationError()"
+    [eventsLoading]="eventsLoading()"
+    (registerRequested)="loginRequested.emit()"
+    (locationRetryRequested)="locationRetryRequested.emit()"
+  />
+} @else {
 <section class="hero">
   <div class="hero-content">
     @if (activeSection() === 'events') {
@@ -162,3 +174,4 @@
   <p-button [label]="activeSection() === 'events' ? 'Crear grupo' : 'Ver viajes'" icon="pi pi-arrow-up-right" (onClick)="activeSection() === 'events' ? createGroupRequested.emit() : plansRequested.emit()" />
   <span class="cta-decoration"><i class="pi pi-sparkles"></i></span>
 </section>
+}

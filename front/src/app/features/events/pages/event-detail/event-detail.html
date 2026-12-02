@@ -13,7 +13,12 @@
       <a routerLink="/eventos">Volver a eventos</a>
     </div>
   } @else if (event(); as item) {
-    <app-event-detail-view [event]="item" (organizerSelected)="openUserInfo($event)">
+    <app-event-detail-view
+      [event]="item"
+      [authenticated]="!!vm.user()"
+      (authenticationRequested)="requestGuestAuthentication()"
+      (organizerSelected)="openUserInfo($event)"
+    >
       <section class="detail-attendance">
         @if (item.status === 'cancelled') {
           <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>

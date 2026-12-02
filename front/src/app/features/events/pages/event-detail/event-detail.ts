@@ -35,6 +35,7 @@ export class EventDetailPage {
   readonly selectedUserId = signal('');
 
   async ngOnInit(): Promise<void> {
+    await this.vm.ensureSession();
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
       this.error.set('No se encontró el evento.');
@@ -57,7 +58,15 @@ export class EventDetailPage {
   }
 
   openUserInfo(id: string): void {
+    if (!this.vm.user()) {
+      this.requestGuestAuthentication();
+      return;
+    }
     this.selectedUserId.set(id);
+  }
+
+  requestGuestAuthentication(): void {
+    this.vm.openAuth('register');
   }
 
   requestAttendance(): void {

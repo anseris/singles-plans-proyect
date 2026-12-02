@@ -6,12 +6,13 @@ import type { EventListView } from '../../../../core/application/singles-plans.f
 import type { EventItem } from '../../models/event.model';
 import type { GroupItem } from '../../../groups/models/group.model';
 import { EventCard } from '../../components/event-card/event-card';
+import { PublicEventsHome } from '../../components/public-events-home/public-events-home';
 import { GroupCollection } from '../../../groups/components/group-collection/group-collection';
 import { groupEventsByDay } from '../../utils/group-events-by-day';
 
 @Component({
   selector: 'app-events-page',
-  imports: [UiButton, DatePipe, EventCard, GroupCollection, RouterLink],
+  imports: [UiButton, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink],
   templateUrl: './events-page.html',
   styleUrl: './events-page.scss'
 })
@@ -40,6 +41,12 @@ export class EventsPage {
   readonly myJoinedEventsCount = input(0);
   readonly eventListView = input<EventListView>('groups');
   readonly unenrollingEventId = input<string | null>(null);
+  readonly nearbyEvents = input<EventItem[]>([]);
+  readonly featuredEvents = input<EventItem[]>([]);
+  readonly locationName = input('');
+  readonly locationLoading = input(false);
+  readonly locationError = input('');
+  readonly eventsLoading = input(false);
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
   readonly showEventViewTabs = computed(
     () =>
@@ -73,6 +80,7 @@ export class EventsPage {
   readonly plansRequested = output<void>();
   readonly eventListViewSelected = output<EventListView>();
   readonly unenrollRequested = output<EventItem>();
+  readonly locationRetryRequested = output<void>();
 
   ownsEvent(event: EventItem): boolean {
     return this.myEvents().some((ownedEvent) => ownedEvent._id === event._id);

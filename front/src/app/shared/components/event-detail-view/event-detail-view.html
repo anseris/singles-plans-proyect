@@ -31,7 +31,9 @@
   </div>
 
   @if (event().group; as group) {
-    <a class="detail-group detail-clickable-card" [routerLink]="interactive() ? ['/grupos', group._id] : null">
+    <a class="detail-group detail-clickable-card"
+      [routerLink]="interactive() && authenticated() ? ['/grupos', group._id] : null"
+      (click)="requireAuthentication($event)">
       @if (group.imageUrl) {
         <img [src]="group.imageUrl" [alt]="group.name" />
       } @else {
@@ -78,8 +80,9 @@
 
   <a
     class="detail-fact detail-clickable-card detail-meeting-point"
-    [attr.href]="interactive() ? mapUrl() : null"
-    [attr.target]="interactive() ? '_blank' : null"
+    [attr.href]="interactive() && authenticated() ? mapUrl() : null"
+    [attr.target]="interactive() && authenticated() ? '_blank' : null"
+    (click)="requireAuthentication($event)"
     rel="noopener noreferrer"
   >
     <i class="pi pi-map-marker"></i>
@@ -135,7 +138,8 @@
 
   <a
     class="detail-fact detail-clickable-card detail-attendees"
-    [routerLink]="interactive() ? ['/eventos/detalles', event()._id, 'asistentes'] : null"
+    [routerLink]="interactive() && authenticated() ? ['/eventos/detalles', event()._id, 'asistentes'] : null"
+    (click)="requireAuthentication($event)"
   >
     <i class="pi pi-users"></i>
     <span>

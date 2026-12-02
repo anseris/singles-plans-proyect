@@ -9,6 +9,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { AuthService, type AppUser } from './core/auth/auth.service';
 import { EventsService } from './features/events/data-access/events.service';
+import { IpGeolocationService } from './features/events/data-access/ip-geolocation.service';
 import type { EventDetails, EventItem } from './features/events/models/event.model';
 import { GroupsService } from './features/groups/data-access/groups.service';
 import type { GroupDetails } from './features/groups/models/group.model';
@@ -25,12 +26,16 @@ async function renderApp(
   await TestBed.inject(Router).navigateByUrl(path);
   fixture.detectChanges();
   await fixture.whenStable();
+  await Promise.resolve();
+  await fixture.whenStable();
   fixture.detectChanges();
   return fixture;
 }
 
 async function settle(fixture: ComponentFixture<App>): Promise<void> {
   fixture.detectChanges();
+  await fixture.whenStable();
+  await Promise.resolve();
   await fixture.whenStable();
   fixture.detectChanges();
 }
@@ -129,6 +134,16 @@ describe('App', () => {
         { provide: LOCALE_ID, useValue: 'es-ES' },
         { provide: AuthService, useValue: auth },
         { provide: EventsService, useValue: events },
+        {
+          provide: IpGeolocationService,
+          useValue: {
+            location: signal(null),
+            loading: signal(false),
+            error: signal(''),
+            load: vi.fn(async () => {}),
+            retry: vi.fn(async () => {}),
+          },
+        },
         { provide: GroupsService, useValue: {
           allGroups: () => of([]),
           groupDetails: () => of(groupDetailsResponse),
@@ -159,7 +174,10 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand')?.textContent).toContain('SinglesPlans');
-    expect(compiled.querySelector('.hero h1')?.textContent).toContain('Encuentra tu gente.');
+    expect(compiled.querySelector('.public-home-intro h1')?.textContent).toContain('Encuentra tu gente.');
+    expect(compiled.querySelector('#nearby-events-title')?.textContent).toBe('Eventos cerca de ti');
+    expect(compiled.querySelector('#featured-events-title')?.textContent).toBe('Eventos destacados');
+    expect(compiled.querySelector('.public-home-intro p-button')?.textContent).toContain('Regístrate gratis');
     expect(Array.from(compiled.querySelectorAll('.main-nav a')).map((link) => link.textContent?.trim())).toEqual(['Eventos', 'Viajes']);
 
     const tripsLink = Array.from(compiled.querySelectorAll('.main-nav a')).find((link) => link.textContent?.trim() === 'Viajes');
@@ -406,7 +424,32 @@ describe('App', () => {
     }
   });
 
+  it('asks a guest to register before taking an event detail action', async () => {
+    const fixture = await renderApp('/eventos/detalles/event-1');
+    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    const attendanceButton = Array.from(buttons).find((button) =>
+      button.textContent?.includes('Asistiré'),
+    );
+    expect(attendanceButton).toBeDefined();
+
+    attendanceButton?.click();
+    await settle(fixture);
+    expect(fixture.componentInstance.vm.dialogOpen()).toBe(true);
+    expect(fixture.componentInstance.vm.authStep()).toBe('login');
+
+    fixture.componentInstance.vm.dialogOpen.set(false);
+    fixture.detectChanges();
+    const attendeesLink = fixture.nativeElement.querySelector('.detail-attendees') as HTMLAnchorElement;
+    attendeesLink.click();
+    await settle(fixture);
+
+    expect(fixture.componentInstance.vm.dialogOpen()).toBe(true);
+    expect(fixture.componentInstance.vm.authStep()).toBe('register-choice');
+    expect(TestBed.inject(Router).url).toBe('/eventos/detalles/event-1');
+  });
+
   it('shows the event initial and an OpenStreetMap link for the meeting point', async () => {
+    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
     const fixture = await renderApp();
     const start = new Date(Date.now() + 86400000).toISOString();
     const event = {
@@ -446,6 +489,7 @@ describe('App', () => {
     await settle(fixture);
 
     const meetingLink = fixture.nativeElement.querySelector('.detail-meeting-point') as HTMLAnchorElement;
+    expect(meetingLink).not.toBeNull();
     expect(meetingLink.href).toContain('https://www.openstreetmap.org/');
     expect(meetingLink.href).toContain('mlat=40.415');
     expect(meetingLink.href).toContain('mlon=-3.707');
@@ -700,7 +744,7 @@ describe('App', () => {
   });
 
   it('shows all public groups in the separate view when logged out', async () => {
-    const fixture = await renderApp();
+    const fixture = await renderApp('/grupos/todos');
 
     fixture.componentInstance.vm.allGroups.set([{
       _id: 'group-2',
@@ -712,11 +756,6 @@ describe('App', () => {
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([]);
-    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(0);
-    (fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Grupo público');
     const joinButton = fixture.nativeElement.querySelector('.community-group-card p-button button') as HTMLButtonElement;
@@ -811,17 +850,13 @@ describe('App', () => {
   });
 
   it('uses the uppercase first letter as a group card image fallback', async () => {
-    const fixture = await renderApp();
+    const fixture = await renderApp('/grupos/todos');
     fixture.componentInstance.vm.allGroups.set([{
       _id: 'group-3',
       name: '  conciertos locales',
       description: 'Música en directo.',
       city: ''
     }]);
-    fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
     fixture.detectChanges();
 
     const placeholder = fixture.nativeElement.querySelector('.group-image-placeholder') as HTMLElement;

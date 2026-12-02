@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
 import { EventsService } from '../../data-access/events.service';
@@ -14,7 +15,9 @@ import type { EventAttendee } from '../../models/event.model';
 })
 export class EventAttendeesPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly eventsApi = inject(EventsService);
+  private readonly vm = inject(SinglesPlansFacade);
   readonly eventId = signal('');
   readonly eventTitle = signal('');
   readonly eventStatus = signal('');
@@ -42,6 +45,13 @@ export class EventAttendeesPage {
     if (!id) {
       this.error.set('No se encontró el evento.');
       this.loading.set(false);
+      return;
+    }
+    await this.vm.ensureSession();
+    if (!this.vm.user()) {
+      this.loading.set(false);
+      this.vm.openAuth('register');
+      void this.router.navigate(['/eventos/detalles', id]);
       return;
     }
     this.eventId.set(id);
