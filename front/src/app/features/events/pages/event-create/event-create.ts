@@ -31,8 +31,20 @@ export class EventCreatePage {
   private readonly router = inject(Router);
   private readonly eventsApi = inject(EventsService);
   readonly eventConfirmationOpen = signal(false);
+  readonly standardPlanDialogOpen = signal(false);
   readonly loadingEdit = signal(false);
   readonly confirmationMessage = signal('');
+  readonly selectedGroup = computed(
+    () => this.vm.groups().find((group) => group._id === this.vm.newEvent.groupId) ?? null,
+  );
+  readonly standardFreeEventsRemaining = computed(() =>
+    this.vm.standardFreeEventsRemaining(this.vm.newEvent.groupId),
+  );
+  readonly standardEventPriceLabel = computed(() =>
+    new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(
+      this.vm.planSettings().standardPrice,
+    ),
+  );
   eventInterestDraft = '';
 
   readonly previewEvent = computed<EventItem>(() => {
@@ -60,6 +72,7 @@ export class EventCreatePage {
       void this.loadEventForEdit(editingId);
       return;
     }
+    if (this.route.snapshot.queryParamMap.get('continuarPago') === 'true') return;
     const groupId = this.route.snapshot.queryParamMap.get('grupo');
     if (groupId) {
       this.vm.createEventForGroupId(groupId);
@@ -70,6 +83,33 @@ export class EventCreatePage {
 
   async submit(): Promise<void> {
     if (this.loadingEdit()) return;
+    const editingId = this.vm.editingId();
+    if (!editingId && this.selectedGroup()?.plan === 'standard') {
+      this.standardPlanDialogOpen.set(true);
+      return;
+    }
+
+    await this.publishEvent();
+  }
+
+  async createEventWithFreeSlot(): Promise<void> {
+    if (this.standardFreeEventsRemaining() <= 0 || this.loadingEdit()) return;
+    this.standardPlanDialogOpen.set(false);
+    await this.publishEvent();
+  }
+
+  payForStandardEvent(): void {
+    if (this.standardFreeEventsRemaining() > 0 || this.loadingEdit()) return;
+    this.standardPlanDialogOpen.set(false);
+    void this.router.navigate(['/eventos/crear/pago']);
+  }
+
+  cancelStandardPlanDialog(): void {
+    this.standardPlanDialogOpen.set(false);
+    void this.router.navigate(['/organizador']);
+  }
+
+  private async publishEvent(): Promise<void> {
     const editingId = this.vm.editingId();
     const event = await this.vm.submitEvent();
     if (!event) return;

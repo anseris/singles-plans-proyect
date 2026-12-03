@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { processDueSubscriptionCancellations } from '../services/subscriptions.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
-import { cancelCommunityEvent, createCommunityEvent, deleteCommunityEvent, enroll, getEventDetails, listEventAttendees, listMine, listPublic, unenroll, updateCommunityEvent } from '../controllers/events.controller.js';
+import { addFavoriteEvent, cancelCommunityEvent, createCommunityEvent, deleteCommunityEvent, enroll, getEventDetails, listEventAttendees, listFavoriteEvents, listMine, listPublic, removeFavoriteEvent, unenroll, updateCommunityEvent } from '../controllers/events.controller.js';
 
 const router = Router();
 
@@ -17,6 +17,9 @@ router.use(async (_req: Request, _res: Response, next: NextFunction) => {
 
 router.get('/', optionalAuth, listPublic);
 router.get('/mine', requireAuth, listMine);
+router.get('/favorites', requireAuth, listFavoriteEvents);
+router.post('/:id/favorite', requireAuth, addFavoriteEvent);
+router.delete('/:id/favorite', requireAuth, removeFavoriteEvent);
 router.get('/:id/attendees', requireAuth, listEventAttendees);
 router.get('/:id/details', optionalAuth, getEventDetails);
 router.post('/', requireAuth, createCommunityEvent);

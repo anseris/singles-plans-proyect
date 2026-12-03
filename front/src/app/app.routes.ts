@@ -21,6 +21,7 @@ export const routes: Routes = [
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
   { path: 'viajes', component: EventsList, data: { section: 'trips' } },
   { path: 'eventos/todos', component: AllEventsPage },
+  { path: 'eventos/crear/pago', component: GroupPaymentPage, data: { paymentMode: 'event' } },
   { path: 'eventos/detalles/:id/asistentes', component: EventAttendeesPage },
   { path: 'eventos/detalles/:id', component: EventDetailPage },
   { path: 'eventos/crear', component: EventCreatePage },

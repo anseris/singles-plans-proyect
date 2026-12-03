@@ -23,6 +23,10 @@
     </div>
   </section>
 
+  @if (favoriteError()) {
+    <div class="alert error" role="alert">{{ favoriteError() }}</div>
+  }
+
   <section class="public-home-section" aria-labelledby="nearby-events-title">
     <header class="public-home-section-heading">
       <div>
@@ -81,7 +85,15 @@
         tabindex="0"
       >
         @for (event of nearbyEvents(); track event._id) {
-          <app-event-card [event]="event" />
+          <app-event-card
+            [event]="event"
+            [large]="true"
+            [showActions]="true"
+            [isFavorite]="isFavorite(event)"
+            [favoriteDisabled]="savingFavoriteEventId() !== null"
+            (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
+            (shareRequested)="shareRequested.emit($event)"
+          />
         }
       </div>
     } @else {
@@ -128,7 +140,15 @@
         tabindex="0"
       >
         @for (event of featuredEvents(); track event._id) {
-          <app-event-card [event]="event" />
+          <app-event-card
+            [event]="event"
+            [large]="true"
+            [showActions]="true"
+            [isFavorite]="isFavorite(event)"
+            [favoriteDisabled]="savingFavoriteEventId() !== null"
+            (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
+            (shareRequested)="shareRequested.emit($event)"
+          />
         }
       </div>
     } @else {

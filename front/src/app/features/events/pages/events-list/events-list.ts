@@ -38,6 +38,7 @@ export class EventsList {
     const section = this.route.snapshot.data['section'] as 'events' | 'trips';
     if (this.vm.activeSection() !== section) this.vm.switchSection(section);
     else if (this.vm.groupsNeedRefresh()) void this.vm.loadEvents();
+    else this.vm.normalizeEventListView();
   }
 
   openCreateGroup(): void {

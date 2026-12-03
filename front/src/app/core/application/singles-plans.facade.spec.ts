@@ -70,6 +70,9 @@ describe('SinglesPlansFacade event views', () => {
       },
       myEvents: () =>
         of({ created: [event('own-1', 'published'), event('own-2', 'pending')], enrolled: [] }),
+      favoriteEvents: () => of([]),
+      addFavoriteEvent: () => of(undefined),
+      removeFavoriteEvent: () => of(undefined),
       enroll: () => of({ message: 'ok', joinedGroup: false }),
       unenroll: () => of({ message: 'ok' }),
       create: () => of(event('new-1', 'pending')),
@@ -116,6 +119,51 @@ describe('SinglesPlansFacade event views', () => {
 
     facade.setEventListView('published');
     expect(facade.visibleEvents().map((item) => item._id)).toEqual(['own-1']);
+  });
+
+  it('incluye también los eventos de los grupos creados por el usuario', () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    const ownedGroup: GroupItem = {
+      _id: 'owned-group',
+      name: 'Mi grupo',
+      description: '',
+      city: 'Madrid',
+    };
+    facade.events.set([
+      event('owned-event', 'published', 'owned-group'),
+      event('other-event', 'published', 'other-group'),
+    ]);
+    facade.myGroups.set([ownedGroup]);
+    facade.interestGroups.set([]);
+
+    expect(facade.joinedGroupEvents().map((item) => item._id)).toEqual(['owned-event']);
+  });
+
+  it('muestra eventos sugeridos por defecto si no hay eventos en los grupos del usuario', () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    const featured = { ...event('featured', 'published', 'other-group'), featured: true };
+    facade.events.set([featured, event('other', 'published', 'another-group')]);
+    facade.myGroups.set([]);
+    facade.interestGroups.set([]);
+
+    facade.normalizeEventListView();
+
+    expect(facade.eventListView()).toBe('suggested');
+    expect(facade.visibleEvents().map((item) => item._id)).toEqual(['featured']);
+  });
+
+  it('guarda y elimina eventos favoritos en la pestaña correspondiente', async () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    user.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    const favorite = event('favorite-1', 'published');
+
+    await facade.toggleFavoriteEvent(favorite);
+    facade.setEventListView('saved');
+    expect(facade.visibleEvents().map((item) => item._id)).toEqual(['favorite-1']);
+
+    await facade.toggleFavoriteEvent(favorite);
+    expect(facade.savedEvents()).toEqual([]);
+    expect(facade.eventListView()).toBe('saved');
   });
 
   it('sugiere eventos de todos los grupos según el perfil del usuario', () => {

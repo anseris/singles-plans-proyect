@@ -1,5 +1,5 @@
 .discovery-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 0 0 25px; }
-.plans-section .plan-grid { grid-template-columns: repeat(auto-fill,minmax(205px,250px)); gap:14px; align-items:stretch; }
+.plans-section .plan-grid { grid-template-columns: repeat(auto-fill,minmax(280px,360px)); gap:18px; align-items:stretch; }
 .result-context { color: var(--muted); font-size: 11px; font-weight: 600; }
 .search-box { display: flex; align-items: center; gap: 9px; width: min(280px,100%); min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--sea); }
 .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
@@ -21,4 +21,17 @@
   .event-list-navigation { align-items:flex-start; flex-direction:column; }
   .all-events-link { margin:0 0 0 auto; }
   .event-view-tabs { width:100%; overflow-x:auto; }
+  .plans-section .plan-grid { grid-template-columns:minmax(0,1fr); }
 }
+.event-share-content { display:grid; gap:15px; color:var(--ink); }
+.event-share-content > p { margin:0; color:var(--muted); line-height:1.5; }
+.event-share-native,.event-share-copy { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:9px 14px; border:1px solid var(--sea); border-radius:10px; background:var(--sea); color:white; cursor:pointer; font:700 12px Fraunces,sans-serif; }
+.event-share-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.event-share-options a { display:flex; align-items:center; justify-content:center; gap:7px; min-height:42px; border:1px solid var(--line); border-radius:10px; color:var(--sea); font-size:12px; font-weight:700; text-decoration:none; }
+.event-share-options a:hover { background:#edf4f1; }
+.event-share-link { display:grid; gap:6px; color:var(--muted); font-size:11px; font-weight:700; }
+.event-share-link input { width:100%; min-width:0; padding:10px; border:1px solid var(--line); border-radius:9px; background:#fbfcfa; color:var(--ink); font-size:11px; }
+.event-share-notice,.event-share-error { margin:0; font-size:12px; }
+.event-share-notice { color:var(--sea); }
+.event-share-error { color:#a4412b; }
+@media(max-width:480px) { .event-share-options { grid-template-columns:1fr; } }

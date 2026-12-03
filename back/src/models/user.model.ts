@@ -19,6 +19,7 @@ const userSchema = new Schema(
     birthDate: { type: Date, default: null },
     gender: { type: String, default: '' },
     interests: { type: [String], default: [] },
+    favoriteEvents: { type: [{ type: Schema.Types.ObjectId, ref: 'Event' }], default: [] },
     maritalStatus: { type: String, default: '' },
     occupation: { type: String, default: '' },
     contactPermission: {

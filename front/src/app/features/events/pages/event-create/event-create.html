@@ -106,3 +106,57 @@
     <p-button [label]="vm.organizerView() ? 'Volver a organizador' : 'Volver a eventos'" icon="pi pi-arrow-right" iconPos="right" (onClick)="backToEvents()" />
   </div>
 </p-dialog>
+
+<p-dialog
+  [visible]="standardPlanDialogOpen()"
+  (visibleChange)="standardPlanDialogOpen.set($event)"
+  header="Plan Estándar"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="event-standard-plan-dialog"
+>
+  @if (selectedGroup(); as group) {
+    @if (standardFreeEventsRemaining() > 0) {
+      @if (standardFreeEventsRemaining() === 1) {
+        <p class="event-standard-plan-copy">
+          Al grupo <strong>{{ group.name }}</strong> le queda 1 evento gratis disponible.
+        </p>
+      } @else {
+        <p class="event-standard-plan-copy">
+          Al grupo <strong>{{ group.name }}</strong> le quedan
+          <strong>{{ standardFreeEventsRemaining() }}</strong> eventos gratis disponibles.
+        </p>
+      }
+    } @else {
+      <p class="event-standard-plan-copy">
+        No te quedan eventos gratis para el grupo <strong>{{ group.name }}</strong>.
+      </p>
+      <div class="event-standard-plan-price">
+        <span>Precio de este evento</span>
+        <strong>{{ standardEventPriceLabel() }}</strong>
+      </div>
+    }
+
+    <div class="event-standard-plan-actions">
+      @if (standardFreeEventsRemaining() > 0) {
+        <p-button
+          label="Crear evento"
+          icon="pi pi-check"
+          type="button"
+          (onClick)="createEventWithFreeSlot()"
+        />
+      } @else {
+        <p-button
+          label="Pagar"
+          icon="pi pi-credit-card"
+          type="button"
+          (onClick)="payForStandardEvent()"
+        />
+      }
+      <button type="button" class="event-standard-plan-cancel" (click)="cancelStandardPlanDialog()">
+        Cancelar
+      </button>
+    </div>
+  }
+</p-dialog>

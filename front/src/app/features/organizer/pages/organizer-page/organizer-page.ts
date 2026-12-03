@@ -1,9 +1,11 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { EventCard } from '../../../events/components/event-card/event-card';
 import type { EventStatus } from '../../../events/models/event.model';
 import type { GroupStatus } from '../../../groups/models/group.model';
+
+type OrganizerEventsTab = 'upcoming' | 'past';
 
 @Component({
   selector: 'app-organizer-page',
@@ -16,6 +18,22 @@ export class OrganizerPage implements OnInit {
   private readonly router = inject(Router);
   readonly scheduledCancellations = computed(() =>
     this.vm.myGroups().filter((group) => Boolean(group.subscriptionCancelAt)),
+  );
+  readonly eventsTab = signal<OrganizerEventsTab>('upcoming');
+  readonly upcomingEvents = computed(() => {
+    const now = Date.now();
+    return this.vm.myEvents()
+      .filter((event) => Date.parse(event.endsAt) >= now)
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  });
+  readonly pastEvents = computed(() => {
+    const now = Date.now();
+    return this.vm.myEvents()
+      .filter((event) => Date.parse(event.endsAt) < now)
+      .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
+  });
+  readonly visibleEvents = computed(() =>
+    this.eventsTab() === 'upcoming' ? this.upcomingEvents() : this.pastEvents(),
   );
 
   async ngOnInit(): Promise<void> {

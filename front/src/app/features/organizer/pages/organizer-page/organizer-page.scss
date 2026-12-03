@@ -24,9 +24,14 @@
 .organizer-status { display: inline-flex; width: fit-content; padding: 5px 9px; border-radius: 999px; background: #e7f0ec; color: var(--sea); font-size: 10px; font-weight: 800; }
 .organizer-status.cancelled { background: #fce9e5; color: #a4412b; }
 .organizer-status.pending { background: #fff1d9; color: #91601b; }
+.organizer-status.rejected { background: #fde8e7; color: #a52a2a; }
 .organizer-manage-link { margin-top: 4px; color: var(--sea); font-size: 12px; font-weight: 800; }
 .organizer-event { display: grid; align-content: start; justify-items: start; gap: 9px; }
 .organizer-event app-event-card { display: block; width: 100%; }
+.organizer-event-tabs { display: flex; gap: 8px; margin: 0 0 18px; border-bottom: 1px solid var(--line); }
+.organizer-event-tabs button { display: flex; align-items: center; gap: 8px; padding: 12px 15px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font: 700 12px Fraunces, sans-serif; }
+.organizer-event-tabs button.active { border-bottom-color: var(--sea); color: var(--sea); }
+.organizer-event-tabs button span { display: grid; min-width: 21px; height: 21px; place-items: center; padding: 0 6px; border-radius: 999px; background: #e7f0ec; color: var(--sea); font: 700 10px sans-serif; }
 .organizer-empty { display: grid; justify-items: center; padding: 36px 20px; border: 1px dashed var(--line); border-radius: 18px; background: #fbfcfa; text-align: center; }
 .organizer-empty > i { color: var(--sea); font-size: 27px; }
 .organizer-empty h3 { margin: 12px 0 4px; font: 800 19px Fraunces, sans-serif; }
@@ -46,4 +51,5 @@
   .organizer-section-heading { align-items: flex-start; }
   .organizer-section-heading h2 { font-size: 25px; }
   .organizer-group-grid, .organizer-event-grid { grid-template-columns: 1fr; }
+  .organizer-event-tabs button { padding: 11px 12px; }
 }

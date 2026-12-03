@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "node --import tsx --test --test-concurrency=1 test/account.test.ts test/public-profile.test.ts test/subscriptions.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/account.test.ts test/favorites.test.ts test/public-profile.test.ts test/subscriptions.test.ts",
     "seed:admin": "tsx src/scripts/create-admin.ts",
     "seed:events": "tsx src/scripts/seed-random-events.ts",
     "seed:organizers": "tsx src/scripts/seed-organizers.ts"

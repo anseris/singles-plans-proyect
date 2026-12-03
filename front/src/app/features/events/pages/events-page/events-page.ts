@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiButton } from '../../../../shared/design-system';
+import { UiButton, UiDialog } from '../../../../shared/design-system';
 import type { EventListView } from '../../../../core/application/singles-plans.facade';
 import type { EventItem } from '../../models/event.model';
 import type { GroupItem } from '../../../groups/models/group.model';
@@ -12,7 +12,7 @@ import { groupEventsByDay } from '../../utils/group-events-by-day';
 
 @Component({
   selector: 'app-events-page',
-  imports: [UiButton, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink],
+  imports: [UiButton, UiDialog, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink],
   templateUrl: './events-page.html',
   styleUrl: './events-page.scss'
 })
@@ -39,6 +39,8 @@ export class EventsPage {
   readonly myPublishedCount = input(0);
   readonly myPendingCount = input(0);
   readonly myJoinedEventsCount = input(0);
+  readonly favoriteEvents = input<EventItem[]>([]);
+  readonly savingFavoriteEventId = input<string | null>(null);
   readonly eventListView = input<EventListView>('groups');
   readonly unenrollingEventId = input<string | null>(null);
   readonly nearbyEvents = input<EventItem[]>([]);
@@ -47,18 +49,27 @@ export class EventsPage {
   readonly locationLoading = input(false);
   readonly locationError = input('');
   readonly eventsLoading = input(false);
+  readonly shareEventItem = signal<EventItem | null>(null);
+  readonly shareNotice = signal('');
+  readonly shareError = signal('');
+  readonly nativeShareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
   readonly showEventViewTabs = computed(
     () =>
+      this.authenticated() ||
       this.joinedEventsCount() > 0 ||
       this.myJoinedEventsCount() > 0 ||
-      (this.authenticated() && this.suggestedEventsCount() > 0),
+      this.suggestedEventsCount() > 0,
   );
   readonly emptyTitle = computed(() => {
+    if (this.eventListView() === 'saved') return 'No tienes eventos guardados';
     if (this.eventListView() === 'suggested') return 'No hay eventos sugeridos para tu perfil';
     return this.activeSection() === 'events' ? 'No hay eventos en esta vista' : 'Estamos preparando nuevos viajes';
   });
   readonly emptyMessage = computed(() => {
+    if (this.eventListView() === 'saved') {
+      return 'Pulsa el icono del corazón en un evento para guardarlo aquí.';
+    }
     if (this.eventListView() === 'suggested') {
       return 'Actualiza tus intereses, tu ubicación o tu fecha de nacimiento para descubrir planes que encajen contigo.';
     }
@@ -79,10 +90,74 @@ export class EventsPage {
   readonly searchCleared = output<void>();
   readonly plansRequested = output<void>();
   readonly eventListViewSelected = output<EventListView>();
+  readonly favoriteToggleRequested = output<EventItem>();
   readonly unenrollRequested = output<EventItem>();
   readonly locationRetryRequested = output<void>();
 
   ownsEvent(event: EventItem): boolean {
     return this.myEvents().some((ownedEvent) => ownedEvent._id === event._id);
+  }
+
+  isFavorite(event: EventItem): boolean {
+    return this.favoriteEvents().some((favorite) => favorite._id === event._id);
+  }
+
+  openShareDialog(event: EventItem): void {
+    this.shareNotice.set('');
+    this.shareError.set('');
+    this.shareEventItem.set(event);
+  }
+
+  closeShareDialog(): void {
+    this.shareEventItem.set(null);
+  }
+
+  shareUrl(): string {
+    const event = this.shareEventItem();
+    if (!event) return '';
+    const path = `/eventos/detalles/${encodeURIComponent(event._id)}`;
+    return typeof window === 'undefined' ? path : new URL(path, window.location.origin).toString();
+  }
+
+  shareTarget(target: 'whatsapp' | 'telegram' | 'email'): string {
+    const title = this.shareEventItem()?.title ?? 'Evento de Plandeando';
+    const url = this.shareUrl();
+    if (target === 'whatsapp') {
+      return `https://wa.me/?text=${encodeURIComponent(`${title} - ${url}`)}`;
+    }
+    if (target === 'telegram') {
+      return `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
+    }
+    return `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
+  }
+
+  async copyShareLink(): Promise<void> {
+    if (!this.shareUrl()) return;
+    if (typeof navigator === 'undefined' || !navigator.clipboard) {
+      this.shareError.set('No se pudo copiar automáticamente. Selecciona y copia el enlace.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(this.shareUrl());
+      this.shareError.set('');
+      this.shareNotice.set('Enlace copiado.');
+    } catch {
+      this.shareError.set('No se pudo copiar automáticamente. Selecciona y copia el enlace.');
+    }
+  }
+
+  async shareWithDevice(): Promise<void> {
+    const event = this.shareEventItem();
+    if (!event || !this.nativeShareSupported) return;
+    try {
+      await navigator.share({
+        title: event.title,
+        text: `Descubre este evento en Plandeando: ${event.title}`,
+        url: this.shareUrl(),
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      this.shareError.set('No se pudo abrir el menú para compartir. Usa otra opción o copia el enlace.');
+    }
   }
 }

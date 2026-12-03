@@ -95,6 +95,126 @@ export async function listMine(req: AuthenticatedRequest, res: Response, next: N
   }
 }
 
+export async function listFavoriteEvents(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.auth?.userId;
+    if (!userId) {
+      res.status(401).json({ message: 'No autenticado.' });
+      return;
+    }
+
+    const user = await User.findById(userId).select('favoriteEvents').lean();
+    if (!user) {
+      res.status(404).json({ message: 'Usuario no encontrado.' });
+      return;
+    }
+    const favoriteEventIds = user.favoriteEvents ?? [];
+    if (!favoriteEventIds.length) {
+      res.json([]);
+      return;
+    }
+
+    const events = await Event.find({
+      _id: { $in: favoriteEventIds },
+      type: 'event',
+      status: { $in: ['published', 'cancelled'] },
+    })
+      .populate('group', 'name city status')
+      .sort({ startsAt: 1 })
+      .lean();
+    const eventIds = events.map((event) => event._id);
+    const hiddenIds = await getHiddenUserIdsForViewer(userId);
+    const [counts, hiddenCounts, enrolledEventIds] = await Promise.all([
+      Enrollment.aggregate([
+        { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
+        { $group: { _id: '$event', count: { $sum: 1 } } },
+      ]),
+      hiddenIds.size
+        ? Enrollment.aggregate([
+            {
+              $match: {
+                event: { $in: eventIds },
+                status: { $ne: 'cancelled' },
+                user: { $in: [...hiddenIds].map((id) => new mongoose.Types.ObjectId(id)) },
+              },
+            },
+            { $group: { _id: '$event', count: { $sum: 1 } } },
+          ])
+        : Promise.resolve([]),
+      Enrollment.find({ user: userId, event: { $in: eventIds }, status: { $ne: 'cancelled' } }).distinct('event'),
+    ]);
+    const countByEvent = new Map(counts.map((entry) => [String(entry._id), entry.count as number]));
+    const hiddenByEvent = new Map(
+      (hiddenCounts as Array<{ _id: unknown; count: number }>).map((entry) => [String(entry._id), entry.count]),
+    );
+    const enrolledEventSet = new Set(enrolledEventIds.map(String));
+    res.json(events.map((event) => ({
+      ...event,
+      enrolledCount: Math.max(0, (countByEvent.get(String(event._id)) ?? 0) - (hiddenByEvent.get(String(event._id)) ?? 0)),
+      isEnrolled: enrolledEventSet.has(String(event._id)),
+    })));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function addFavoriteEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.auth?.userId;
+    const id = req.params['id'];
+    if (!userId) {
+      res.status(401).json({ message: 'No autenticado.' });
+      return;
+    }
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+
+    const event = await Event.findOne({
+      _id: id,
+      type: 'event',
+      status: { $in: ['published', 'cancelled'] },
+    }).select('_id').lean();
+    if (!event) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+
+    const result = await User.updateOne(
+      { _id: userId, deactivatedAt: null },
+      { $addToSet: { favoriteEvents: event._id } },
+    );
+    if (!result.matchedCount) {
+      res.status(404).json({ message: 'Usuario no encontrado.' });
+      return;
+    }
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function removeFavoriteEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.auth?.userId;
+    const id = typeof req.params['id'] === 'string' ? req.params['id'] : '';
+    if (!userId) {
+      res.status(401).json({ message: 'No autenticado.' });
+      return;
+    }
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+
+    await User.updateOne({ _id: userId }, { $pull: { favoriteEvents: new mongoose.Types.ObjectId(id) } });
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getEventDetails(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];

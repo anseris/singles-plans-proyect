@@ -19,8 +19,17 @@ export class PublicEventsHome {
   readonly locationLoading = input.required<boolean>();
   readonly locationError = input.required<string>();
   readonly eventsLoading = input.required<boolean>();
+  readonly favoriteEvents = input<EventItem[]>([]);
+  readonly savingFavoriteEventId = input<string | null>(null);
+  readonly favoriteError = input('');
   readonly registerRequested = output<void>();
   readonly locationRetryRequested = output<void>();
+  readonly favoriteToggleRequested = output<EventItem>();
+  readonly shareRequested = output<EventItem>();
+
+  isFavorite(event: EventItem): boolean {
+    return this.favoriteEvents().some((favorite) => favorite._id === event._id);
+  }
 
   scrollCarousel(carousel: 'nearby' | 'featured', direction: -1 | 1): void {
     const element =

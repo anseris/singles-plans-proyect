@@ -12,8 +12,14 @@ export class EventCard {
   readonly event = input.required<EventItem>();
   readonly adminView = input(false);
   readonly isOwner = input(false);
+  readonly large = input(false);
+  readonly showActions = input(false);
+  readonly isFavorite = input(false);
+  readonly favoriteDisabled = input(false);
   readonly unenrolling = input(false);
   readonly unenrollDisabled = input(false);
+  readonly favoriteToggleRequested = output<EventItem>();
+  readonly shareRequested = output<EventItem>();
   readonly unenrollRequested = output<EventItem>();
 
   eventInitial(title: string): string {

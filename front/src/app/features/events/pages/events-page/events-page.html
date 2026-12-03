@@ -6,8 +6,13 @@
     [locationLoading]="locationLoading()"
     [locationError]="locationError()"
     [eventsLoading]="eventsLoading()"
+    [favoriteEvents]="favoriteEvents()"
+    [savingFavoriteEventId]="savingFavoriteEventId()"
+    [favoriteError]="error()"
     (registerRequested)="loginRequested.emit()"
     (locationRetryRequested)="locationRetryRequested.emit()"
+    (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
+    (shareRequested)="openShareDialog($event)"
   />
 } @else {
 <section class="hero">
@@ -94,6 +99,17 @@
               Eventos sugeridos <span>{{ suggestedEventsCount() }}</span>
             </button>
           }
+          @if (authenticated()) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="eventListView() === 'saved'"
+              [class.active]="eventListView() === 'saved'"
+              (click)="eventListViewSelected.emit('saved')"
+            >
+              Eventos guardados <span>{{ favoriteEvents().length }}</span>
+            </button>
+          }
           @if (myJoinedEventsCount() > 0) {
             <button
               type="button"
@@ -116,7 +132,7 @@
     <div class="alert info"><i class="pi pi-sparkles"></i>Planes según tu perfil, los eventos de prueba destacados y los de tus grupos, incluso de grupos a los que no perteneces.</div>
   }
   <div class="discovery-toolbar">
-    <span class="result-context">{{ filteredEvents().length }} {{ eventListView() === 'suggested' ? 'sugerencias para ti' : activeSection() === 'events' ? 'eventos en esta vista' : 'viajes disponibles' }}</span>
+    <span class="result-context">{{ filteredEvents().length }} {{ eventListView() === 'suggested' ? 'sugerencias para ti' : eventListView() === 'saved' ? 'eventos guardados' : activeSection() === 'events' ? 'eventos en esta vista' : 'viajes disponibles' }}</span>
     <label class="search-box"><i class="pi pi-search"></i><input type="search" [placeholder]="activeSection() === 'events' ? 'Buscar eventos o lugares' : 'Buscar viajes o destinos'" [value]="searchTerm()" (input)="searchChanged.emit($event)" /></label>
   </div>
   @if (error()) { <div class="alert error"><i class="pi pi-exclamation-circle"></i>{{ error() }}</div> }
@@ -135,9 +151,15 @@
           @for (event of day.events; track event._id) {
             <app-event-card
               [event]="event"
+              [large]="true"
+              [showActions]="authenticated()"
+              [isFavorite]="isFavorite(event)"
+              [favoriteDisabled]="savingFavoriteEventId() !== null"
               [isOwner]="isSuperusuario() && ownsEvent(event)"
               [unenrolling]="unenrollingEventId() === event._id"
               [unenrollDisabled]="unenrollingEventId() !== null"
+              (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
+              (shareRequested)="openShareDialog($event)"
               (unenrollRequested)="unenrollRequested.emit($event)"
             />
           }
@@ -150,9 +172,15 @@
         <app-event-card
           [event]="event"
           [adminView]="adminView()"
+          [large]="activeSection() === 'events' && !adminView()"
+          [showActions]="activeSection() === 'events' && !adminView() && authenticated()"
+          [isFavorite]="isFavorite(event)"
+          [favoriteDisabled]="savingFavoriteEventId() !== null"
           [isOwner]="isSuperusuario() && ownsEvent(event)"
           [unenrolling]="unenrollingEventId() === event._id"
           [unenrollDisabled]="unenrollingEventId() !== null"
+          (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
+          (shareRequested)="openShareDialog($event)"
           (unenrollRequested)="unenrollRequested.emit($event)"
         />
       }
@@ -175,3 +203,49 @@
   <span class="cta-decoration"><i class="pi pi-sparkles"></i></span>
 </section>
 }
+
+<p-dialog
+  [visible]="shareEventItem() !== null"
+  (visibleChange)="closeShareDialog()"
+  header="Compartir evento"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  styleClass="event-share-dialog"
+>
+  @if (shareEventItem(); as event) {
+    <div class="event-share-content">
+      <p>Comparte <strong>{{ event.title }}</strong> con tus amistades.</p>
+      @if (nativeShareSupported) {
+        <button class="event-share-native" type="button" (click)="shareWithDevice()">
+          <i class="pi pi-share-alt" aria-hidden="true"></i> Compartir desde el dispositivo
+        </button>
+      }
+      <div class="event-share-options" aria-label="Opciones para compartir">
+        <a [href]="shareTarget('whatsapp')" target="_blank" rel="noopener noreferrer">
+          <i class="pi pi-whatsapp" aria-hidden="true"></i> WhatsApp
+        </a>
+        <a [href]="shareTarget('telegram')" target="_blank" rel="noopener noreferrer">
+          <i class="pi pi-send" aria-hidden="true"></i> Telegram
+        </a>
+        <a [href]="shareTarget('email')">
+          <i class="pi pi-envelope" aria-hidden="true"></i> Correo
+        </a>
+      </div>
+      <label class="event-share-link">
+        Enlace del evento
+        <input type="text" readonly [value]="shareUrl()" aria-label="Enlace del evento" />
+      </label>
+      <button class="event-share-copy" type="button" (click)="copyShareLink()">
+        <i class="pi pi-copy" aria-hidden="true"></i> Copiar enlace
+      </button>
+      @if (shareNotice()) {
+        <p class="event-share-notice" role="status">{{ shareNotice() }}</p>
+      }
+      @if (shareError()) {
+        <p class="event-share-error" role="alert">{{ shareError() }}</p>
+      }
+    </div>
+  }
+</p-dialog>

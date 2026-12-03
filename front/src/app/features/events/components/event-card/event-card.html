@@ -1,6 +1,7 @@
 <article
   class="plan-card event-card"
   [class.admin-card]="adminView()"
+  [class.event-card-large]="large()"
 >
   <button
     class="event-card-open"
@@ -43,6 +44,31 @@
       }
     </div>
   </button>
+  @if (showActions()) {
+    <div class="event-card-actions">
+      <button
+        class="event-card-action"
+        type="button"
+        [disabled]="favoriteDisabled()"
+        [class.active]="isFavorite()"
+        [attr.aria-pressed]="isFavorite()"
+        [attr.aria-label]="isFavorite() ? 'Quitar de eventos guardados' : 'Guardar en eventos guardados'"
+        [title]="isFavorite() ? 'Quitar de eventos guardados' : 'Guardar en eventos guardados'"
+        (click)="favoriteToggleRequested.emit(event())"
+      >
+        <i [class.pi-heart-fill]="isFavorite()" [class.pi-heart]="!isFavorite()" class="pi" aria-hidden="true"></i>
+      </button>
+      <button
+        class="event-card-action"
+        type="button"
+        [attr.aria-label]="'Compartir ' + event().title"
+        title="Compartir evento"
+        (click)="shareRequested.emit(event())"
+      >
+        <i class="pi pi-share-alt" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
   @if (event().isEnrolled) {
     <div class="event-card-attendance">
       <button

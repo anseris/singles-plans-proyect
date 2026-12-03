@@ -22,6 +22,8 @@
   [locationError]="ipLocation.error()"
   [eventsLoading]="vm.loading()"
   [myEvents]="vm.myEvents()"
+  [favoriteEvents]="vm.savedEvents()"
+  [savingFavoriteEventId]="vm.savingFavoriteEventId()"
   [suggestedEventsCount]="vm.suggestedEvents().length"
   [joinedEventsCount]="vm.joinedGroupEvents().length"
   [myPublishedCount]="vm.myPublishedEvents().length"
@@ -42,6 +44,7 @@
   (searchCleared)="vm.clearFilters()"
   (plansRequested)="vm.scrollToPlans()"
   (eventListViewSelected)="vm.setEventListView($event)"
+  (favoriteToggleRequested)="vm.toggleFavoriteEvent($event)"
   (unenrollRequested)="vm.unenroll($event)"
   (locationRetryRequested)="retryLocation()"
 />

@@ -20,6 +20,18 @@ export class EventsService {
     return this.http.get<{ created: EventItem[]; enrolled: EventItem[] }>('/api/events/mine');
   }
 
+  favoriteEvents(): Observable<EventItem[]> {
+    return this.http.get<EventItem[]>('/api/events/favorites');
+  }
+
+  addFavoriteEvent(id: string): Observable<void> {
+    return this.http.post<void>(`/api/events/${id}/favorite`, {});
+  }
+
+  removeFavoriteEvent(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/events/${id}/favorite`);
+  }
+
   eventDetails(id: string): Observable<EventDetails> {
     return this.http.get<EventDetails>(`/api/events/${id}/details`);
   }

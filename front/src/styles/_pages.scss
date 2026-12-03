@@ -1518,6 +1518,12 @@
   strong { color: var(--ocean); font-size: 16px; }
   small { color: var(--muted); font-size: 11px; font-weight: 400; }
 }
+.event-standard-plan-dialog .event-standard-plan-copy { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.event-standard-plan-dialog .event-standard-plan-price { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border-radius: 12px; background: var(--mist); }
+.event-standard-plan-dialog .event-standard-plan-price > span { color: var(--muted); font-size: 12px; }
+.event-standard-plan-dialog .event-standard-plan-price strong { color: var(--sea); font: 800 20px Fraunces, sans-serif; white-space: nowrap; }
+.event-standard-plan-dialog .event-standard-plan-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.event-standard-plan-dialog .event-standard-plan-cancel { margin-right: auto; padding: 10px 4px; border: 0; background: transparent; color: var(--sea); cursor: pointer; font-size: 12px; font-weight: 800; }
 .wizard-actions,
 .event-wizard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
 .wizard-text {
@@ -1715,7 +1721,7 @@
 .public-home-carousel-controls button:hover { border-color:var(--sea); background:#edf4f1; }
 .public-home-carousel-controls button:focus-visible { outline:2px solid #f7bd83; outline-offset:3px; }
 .public-home-event-carousel { display:flex; gap:16px; overflow-x:auto; padding:2px 2px 12px; scroll-snap-type:x mandatory; scrollbar-color:var(--line) transparent; scrollbar-width:thin; }
-.public-home-event-carousel app-event-card { flex:0 0 250px; min-width:0; scroll-snap-align:start; }
+.public-home-event-carousel app-event-card { flex:0 0 370px; min-width:0; scroll-snap-align:start; }
 .public-home-event-carousel::-webkit-scrollbar { height:7px; }
 .public-home-event-carousel::-webkit-scrollbar-thumb { border-radius:999px; background:var(--line); }
 .public-home-event-carousel::-webkit-scrollbar-track { background:transparent; }
@@ -1723,7 +1729,7 @@
 @media (max-width: 760px) {
   .public-home-section-tools { width:100%; justify-content:space-between; flex-wrap:wrap; gap:10px; }
   .public-home-location { width:100%; }
-  .public-home-event-carousel app-event-card { flex-basis:min(250px,82vw); }
+  .public-home-event-carousel app-event-card { flex-basis:min(370px,84vw); }
 }
 
 @media (max-width: 420px) {

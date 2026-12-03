@@ -116,6 +116,7 @@
   animation: sp-dialog-in 0.22s ease-out;
 
   &.auth-dialog { width: min(480px, 100%); }
+  &.event-share-dialog { width: min(540px, 100%); }
   &.user-info-dialog { width: min(580px, 100%); }
   &.attendance-dialog { width: min(520px, 100%); }
 }

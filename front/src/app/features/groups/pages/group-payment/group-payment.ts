@@ -1,9 +1,10 @@
 ﻿import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { UiButton } from '../../../../shared/design-system';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { getProBillingOptions, proBillingDiscount, type ProBillingPeriod } from '../../models/group.model';
+import type { EventItem } from '../../../events/models/event.model';
 
 @Component({
   selector: 'app-group-payment',
@@ -14,10 +15,18 @@ import { getProBillingOptions, proBillingDiscount, type ProBillingPeriod } from 
 export class GroupPaymentPage {
   readonly vm = inject(SinglesPlansFacade);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  readonly isEventPayment = this.route.snapshot.data['paymentMode'] === 'event';
 
   readonly paying = signal(false);
   readonly paid = signal(false);
   readonly createdGroupId = signal('');
+  readonly createdEvent = signal<EventItem | null>(null);
+  readonly paidEventGroupName = signal('');
+  readonly eventGroup = computed(
+    () => this.vm.groups().find((group) => group._id === this.vm.newEvent.groupId) ?? null,
+  );
+  readonly standardEventPrice = computed(() => this.vm.planSettings().standardPrice);
 
   readonly billingOptions = computed(() => getProBillingOptions(this.vm.planSettings()));
   readonly billingOption = computed(() => {
@@ -32,13 +41,29 @@ export class GroupPaymentPage {
       void this.router.navigate(['/eventos']);
       return;
     }
+    if (this.isEventPayment) {
+      if (
+        !this.vm.newEvent.title.trim() ||
+        this.eventGroup()?.plan !== 'standard' ||
+        this.vm.standardFreeEventsRemaining(this.vm.newEvent.groupId) > 0
+      ) {
+        void this.router.navigate(['/organizador']);
+      }
+      return;
+    }
     if (!this.vm.newGroup.name.trim() || this.vm.newGroup.plan !== 'pro') {
       void this.router.navigate(['/grupos/crear']);
     }
   }
 
   back(): void {
-    void this.router.navigate(['/grupos/crear']);
+    if (this.isEventPayment) {
+      void this.router.navigate(['/eventos/crear'], {
+        queryParams: { continuarPago: 'true' },
+      });
+    } else {
+      void this.router.navigate(['/grupos/crear']);
+    }
   }
 
   async pay(): Promise<void> {
@@ -47,6 +72,17 @@ export class GroupPaymentPage {
     this.vm.error.set('');
     // Simulación de pasarela de pago
     await new Promise((resolve) => setTimeout(resolve, 1200));
+    if (this.isEventPayment) {
+      const groupName = this.eventGroup()?.name ?? '';
+      const event = await this.vm.submitEvent();
+      this.paying.set(false);
+      if (event) {
+        this.createdEvent.set(event);
+        this.paidEventGroupName.set(groupName);
+        this.paid.set(true);
+      }
+      return;
+    }
     const group = await this.vm.submitGroup();
     this.paying.set(false);
     if (group) {

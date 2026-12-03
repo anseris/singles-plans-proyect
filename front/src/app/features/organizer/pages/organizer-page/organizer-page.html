@@ -95,21 +95,55 @@
       </div>
       <button type="button" (click)="createEvent()">Crear un evento <i class="pi pi-arrow-right" aria-hidden="true"></i></button>
     </div>
-    @if (vm.myEvents().length) {
+    <div class="organizer-event-tabs" role="tablist" aria-label="Filtrar eventos por fecha">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="eventsTab() === 'upcoming'"
+        [class.active]="eventsTab() === 'upcoming'"
+        (click)="eventsTab.set('upcoming')"
+      >
+        Próximos <span>{{ upcomingEvents().length }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="eventsTab() === 'past'"
+        [class.active]="eventsTab() === 'past'"
+        (click)="eventsTab.set('past')"
+      >
+        Pasados <span>{{ pastEvents().length }}</span>
+      </button>
+    </div>
+    @if (!vm.loading() && visibleEvents().length) {
       <div class="organizer-event-grid">
-        @for (event of vm.myEvents(); track event._id) {
+        @for (event of visibleEvents(); track event._id) {
           <article class="organizer-event">
-            <span class="organizer-status" [class.cancelled]="event.status === 'cancelled'" [class.pending]="event.status === 'pending' || event.status === 'rejected'">{{ eventStatus(event.status) }}</span>
+            <span
+              class="organizer-status"
+              [class.cancelled]="event.status === 'cancelled'"
+              [class.pending]="event.status === 'pending'"
+              [class.rejected]="event.status === 'rejected'"
+            >{{ eventStatus(event.status) }}</span>
             <app-event-card [event]="event" [isOwner]="true" />
           </article>
         }
       </div>
-    } @else {
+    } @else if (!vm.loading()) {
       <div class="organizer-empty">
         <i class="pi pi-calendar" aria-hidden="true"></i>
-        <h3>Todavía no tienes eventos</h3>
-        <p>Publica una experiencia para que la comunidad pueda descubrirla.</p>
-        <button type="button" (click)="createEvent()">Crear mi primer evento</button>
+        @if (eventsTab() === 'upcoming' && vm.myEvents().length === 0) {
+          <h3>Todavía no tienes eventos</h3>
+          <p>Publica una experiencia para que la comunidad pueda descubrirla.</p>
+          <button type="button" (click)="createEvent()">Crear mi primer evento</button>
+        } @else if (eventsTab() === 'upcoming') {
+          <h3>No tienes eventos próximos</h3>
+          <p>Aquí aparecerán los eventos que aún no han terminado.</p>
+          <button type="button" (click)="createEvent()">Crear un evento</button>
+        } @else {
+          <h3>No tienes eventos pasados</h3>
+          <p>Cuando terminen tus eventos, los encontrarás aquí.</p>
+        }
       </div>
     }
   </section>

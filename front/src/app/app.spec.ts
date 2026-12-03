@@ -119,6 +119,9 @@ describe('App', () => {
       },
       adminEvents: () => of([]),
       myEvents: () => of({ created: [], enrolled: [] }),
+      favoriteEvents: () => of([]),
+      addFavoriteEvent: () => of(undefined),
+      removeFavoriteEvent: () => of(undefined),
       eventDetails: () => of(eventDetailsResponse),
       eventAttendees: () => of([]),
       enroll: () => of({ message: 'ok', joinedGroup: false }),
@@ -222,7 +225,14 @@ describe('App', () => {
   });
 
   it('shows the first required step of the group creation wizard', async () => {
-    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    currentUser.set({
+      id: 'user-1',
+      name: 'Ana',
+      email: 'ana@example.com',
+      role: 'user',
+      location: 'Madrid',
+      interests: ['Senderismo'],
+    });
     const fixture = await renderApp('/grupos/crear');
     const app = fixture.componentInstance.vm;
 
@@ -235,7 +245,14 @@ describe('App', () => {
   });
 
   it('allows skipping optional group steps and selecting interests loaded from the API', async () => {
-    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    currentUser.set({
+      id: 'user-1',
+      name: 'Ana',
+      email: 'ana@example.com',
+      role: 'user',
+      location: 'Madrid',
+      interests: ['Senderismo'],
+    });
     const fixture = await renderApp('/grupos/crear');
     const app = fixture.componentInstance.vm;
     const nameInput = fixture.nativeElement.querySelector('[name="name"]') as HTMLInputElement;
@@ -700,7 +717,7 @@ describe('App', () => {
     expect(detail.textContent).toContain('Crear evento');
   });
 
-  it('shows suggested and joined group tabs and links to the all-groups view', async () => {
+  it('defaults to personal groups, supports suggested groups, and links to the catalog', async () => {
     const fixture = await renderApp();
 
     const app = fixture.componentInstance.vm;
@@ -737,9 +754,14 @@ describe('App', () => {
     fixture.detectChanges();
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Grupos sugeridos 1', 'Mis grupos']);
-    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Grupos sugeridos 1', 'Mis grupos 3']);
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
     expect((fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).getAttribute('href')).toBe('/grupos/todos');
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(3);
+    expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Mis rutas');
+
+    tabs[0].click();
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Grupo público');
 
@@ -747,16 +769,22 @@ describe('App', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(3);
     expect(fixture.nativeElement.querySelectorAll('.group-carousel-control').length).toBe(2);
-    expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Mis rutas');
 
-    currentUser.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
+    currentUser.set({
+      id: 'user-1',
+      name: 'Ana',
+      email: 'ana@example.com',
+      role: 'user',
+      location: 'Madrid',
+      interests: ['Senderismo'],
+    });
     app.interestGroups.set([]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.community-group-empty')?.textContent).toContain('Aún no te has unido');
+    expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(3);
     app.myGroups.set([]);
     fixture.detectChanges();
     const remainingTabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
-    expect(remainingTabs.map((tab) => tab.textContent?.trim())).toEqual([]);
+    expect(remainingTabs.map((tab) => tab.textContent?.trim())).toEqual(['Grupos sugeridos 4']);
 
     (fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).click();
     fixture.detectChanges();

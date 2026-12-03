@@ -21,7 +21,7 @@ import type {
 } from '../../features/groups/models/group.model';
 
 export type AuthStep = 'login' | 'register-choice' | 'register-form' | 'forgot-password';
-export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined';
+export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined' | 'saved';
 
 interface LoginFormState {
   email: string;
@@ -56,6 +56,7 @@ interface UserEventData {
   adminGroups: GroupItem[];
   created: EventItem[];
   enrolled: EventItem[];
+  favoriteEvents: EventItem[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -73,19 +74,21 @@ export class SinglesPlansFacade {
   readonly initialized = signal(false);
   readonly events = signal<EventItem[]>([]);
   readonly myEvents = signal<EventItem[]>([]);
+  readonly savedEvents = signal<EventItem[]>([]);
+  readonly savingFavoriteEventId = signal<string | null>(null);
   readonly eventListView = signal<EventListView>('groups');
   readonly joinedGroupEvents = computed(() => {
-    const joinedGroupIds = new Set(this.interestGroups().map((group) => group._id));
+    const myGroupIds = this.userGroupIds();
     return this.events().filter((event) =>
-      joinedGroupIds.has(event.group?._id ?? event.groupId ?? ''),
+      myGroupIds.has(event.group?._id ?? event.groupId ?? ''),
     );
   });
   readonly suggestedEvents = computed(() => {
     const matched = suggestEvents(this.events(), this.user());
-    const joinedGroupIds = new Set(this.interestGroups().map((item) => item._id));
+    const myGroupIds = this.userGroupIds();
     const alwaysIncluded = this.events().filter(
       (event) =>
-        event.featured === true || joinedGroupIds.has(event.group?._id ?? event.groupId ?? ''),
+        event.featured === true || myGroupIds.has(event.group?._id ?? event.groupId ?? ''),
     );
     const unique = new Map<string, EventItem>();
     for (const event of [...matched, ...alwaysIncluded]) unique.set(event._id, event);
@@ -111,6 +114,8 @@ export class SinglesPlansFacade {
         return this.myPendingEvents();
       case 'joined':
         return this.myEnrolledEvents();
+      case 'saved':
+        return this.savedEvents();
       default:
         return this.joinedGroupEvents();
     }
@@ -584,6 +589,7 @@ export class SinglesPlansFacade {
 
   async logout(): Promise<void> {
     this.auth.logout();
+    this.savedEvents.set([]);
     this.adminViewRequested = false;
     this.organizerViewRequested = false;
     this.adminView.set(false);
@@ -623,12 +629,14 @@ export class SinglesPlansFacade {
         this.groups.set(this.isAdmin ? userData.adminGroups : userData.myGroups);
         this.myEvents.set(userData.created);
         this.enrolledEvents.set(userData.enrolled);
+        this.savedEvents.set(userData.favoriteEvents);
       } else {
         this.myGroups.set([]);
         this.interestGroups.set([]);
         this.groups.set([]);
         this.myEvents.set([]);
         this.enrolledEvents.set([]);
+        this.savedEvents.set([]);
       }
       this.groupsNeedRefresh.set(false);
       this.normalizeEventListView();
@@ -640,13 +648,14 @@ export class SinglesPlansFacade {
   }
 
   private async loadUserEventData(): Promise<UserEventData> {
-    const [myGroups, interestGroups, adminGroups, myEvents] = await Promise.all([
+    const [myGroups, interestGroups, adminGroups, myEvents, favoriteEvents] = await Promise.all([
       firstValueFrom(this.groupsApi.myGroups()),
       firstValueFrom(this.groupsApi.interestGroups()),
       this.isAdmin
         ? firstValueFrom(this.groupsApi.adminGroups())
         : Promise.resolve<GroupItem[]>([]),
       firstValueFrom(this.eventsApi.myEvents()),
+      firstValueFrom(this.eventsApi.favoriteEvents()),
     ]);
     return {
       myGroups,
@@ -654,20 +663,39 @@ export class SinglesPlansFacade {
       adminGroups,
       created: myEvents.created,
       enrolled: myEvents.enrolled,
+      favoriteEvents,
     };
   }
 
-  private normalizeEventListView(): void {
+  private userGroupIds(): Set<string> {
+    return new Set([...this.myGroups(), ...this.interestGroups()].map((group) => group._id));
+  }
+
+  normalizeEventListView(): void {
+    if (this.activeSection() !== 'events' || (this.isAdmin && this.adminView())) return;
     const view = this.eventListView();
-    if (view === 'groups') return;
+    if (view === 'groups') {
+      if (this.joinedGroupEvents().length === 0 && this.suggestedEvents().length > 0) {
+        this.eventListView.set('suggested');
+      }
+      return;
+    }
     const hasItems = this.hasEventListViewItems(view);
-    if (!hasItems) this.eventListView.set('groups');
+    if (!hasItems) {
+      this.eventListView.set(
+        this.joinedGroupEvents().length > 0
+          ? 'groups'
+          : this.suggestedEvents().length > 0
+            ? 'suggested'
+            : 'groups',
+      );
+    }
   }
 
   private hasEventListViewItems(view: EventListView): boolean {
     switch (view) {
       case 'groups':
-        return true;
+        return this.joinedGroupEvents().length > 0;
       case 'suggested':
         return this.suggestedEvents().length > 0;
       case 'published':
@@ -676,6 +704,8 @@ export class SinglesPlansFacade {
         return this.myPendingEvents().length > 0;
       case 'joined':
         return this.myEnrolledEvents().length > 0;
+      case 'saved':
+        return true;
     }
   }
 
@@ -786,6 +816,46 @@ export class SinglesPlansFacade {
   setEventListView(view: EventListView): void {
     this.eventListView.set(view);
     this.searchTerm.set('');
+    this.normalizeEventListView();
+  }
+
+  async toggleFavoriteEvent(event: EventItem): Promise<void> {
+    if (!this.user()) {
+      this.openAuth('login');
+      return;
+    }
+    if (this.savingFavoriteEventId()) return;
+
+    const isSaved = this.savedEvents().some((savedEvent) => savedEvent._id === event._id);
+    this.savingFavoriteEventId.set(event._id);
+    this.error.set('');
+    try {
+      if (isSaved) {
+        await firstValueFrom(this.eventsApi.removeFavoriteEvent(event._id));
+        this.savedEvents.update((events) => events.filter((savedEvent) => savedEvent._id !== event._id));
+      } else {
+        await firstValueFrom(this.eventsApi.addFavoriteEvent(event._id));
+        this.savedEvents.update((events) =>
+          [...events.filter((savedEvent) => savedEvent._id !== event._id), event].sort(
+            (first, second) => first.startsAt.localeCompare(second.startsAt),
+          ),
+        );
+      }
+    } catch (error) {
+      this.error.set(this.errorMessage(error));
+    } finally {
+      this.savingFavoriteEventId.set(null);
+    }
+  }
+
+  standardFreeEventsRemaining(groupId: string): number {
+    const group = this.groups().find((item) => item._id === groupId);
+    if (group?.plan !== 'standard') return 0;
+
+    const eventCount = this.myEvents().filter(
+      (event) => (event.group?._id ?? event.groupId) === groupId,
+    ).length;
+    return Math.max(0, this.planSettings().standardFreeEvents - eventCount);
   }
 
   async submitEvent(): Promise<EventItem | null> {

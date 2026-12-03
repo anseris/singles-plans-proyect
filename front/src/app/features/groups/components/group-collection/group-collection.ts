@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  effect,
   ElementRef,
   HostListener,
   input,
@@ -38,21 +37,19 @@ export class GroupCollection {
   readonly activeSection = input<'events' | 'trips'>('events');
   readonly interestGroups = input<GroupItem[]>([]);
   readonly suggestedGroups = input<GroupItem[]>([]);
-  readonly selectedTab = signal<'suggested' | 'mine'>('suggested');
-  readonly visibleTab = computed(() => {
-    if (this.selectedTab() === 'suggested' && this.suggestedGroups().length > 0) return 'suggested';
-    if (this.selectedTab() === 'mine' && this.interestGroups().length > 0) return 'mine';
-    if (this.suggestedGroups().length > 0) return 'suggested';
-    return 'mine';
+  readonly selectedTab = signal<'suggested' | 'mine' | null>(null);
+  readonly personalGroups = computed(() => {
+    const groups = new Map(
+      [...this.myGroups(), ...this.interestGroups()].map((group) => [group._id, group]),
+    );
+    return [...groups.values()];
   });
-
-  constructor() {
-    effect(() => {
-      if (this.displayMode() === 'carousel' && this.activeSection() === 'events') {
-        this.selectedTab.set('suggested');
-      }
-    });
-  }
+  readonly visibleTab = computed(() => {
+    const selected = this.selectedTab();
+    if (selected === 'suggested' && this.suggestedGroups().length > 0) return 'suggested';
+    if (selected === 'mine' && this.personalGroups().length > 0) return 'mine';
+    return this.personalGroups().length > 0 ? 'mine' : 'suggested';
+  });
 
   readonly filtersOpen = signal(false);
   readonly filters = signal<GroupFilters>(emptyGroupFilters());
@@ -74,7 +71,7 @@ export class GroupCollection {
   private readonly sourceGroups = computed(() => {
     if (this.displayMode() === 'all') return this.allGroups();
     if (!this.authenticated()) return [];
-    return this.visibleTab() === 'suggested' ? this.suggestedGroups() : this.interestGroups();
+    return this.visibleTab() === 'suggested' ? this.suggestedGroups() : this.personalGroups();
   });
   readonly visibleGroups = computed(() =>
     this.displayMode() === 'all'
