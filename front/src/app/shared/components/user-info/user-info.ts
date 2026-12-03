@@ -8,6 +8,7 @@ import { SinglesPlansFacade } from '../../../core/application/singles-plans.faca
 import { UsersService } from '../../../features/account/data-access/users.service';
 import { MessagesService } from '../../../features/messages/data-access/messages.service';
 import type { PublicUserProfile } from '../../../features/account/models/public-user.model';
+import { OCCUPATIONS, optionLabel } from '../../../features/account/models/profile-options';
 import { UserAvatar } from '../user-avatar/user-avatar';
 
 @Component({
@@ -46,6 +47,17 @@ export class UserInfo {
     const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
     return `${months[date.getMonth()]} ${date.getFullYear()}`;
   });
+  readonly occupationLabel = computed(() => optionLabel(OCCUPATIONS, this.profile()?.occupation));
+  readonly socialLinks = computed(() => {
+    const links = this.profile()?.socialLinks;
+    if (!links) return [];
+    return [
+      { label: 'Facebook', icon: 'pi pi-facebook', url: links.facebook ?? '' },
+      { label: 'Instagram', icon: 'pi pi-instagram', url: links.instagram ?? '' },
+      { label: 'Twitter', icon: 'pi pi-twitter', url: links.twitter ?? '' },
+      { label: 'LinkedIn', icon: 'pi pi-linkedin', url: links.linkedin ?? '' },
+    ].filter((link) => link.url.trim().length > 0);
+  });
 
   constructor() {
     effect(() => {
@@ -75,8 +87,17 @@ export class UserInfo {
                   avatarUrl: user.avatarUrl ?? '',
                   location: user.location ?? '',
                   aboutMe: user.aboutMe ?? '',
-                  interests: [...(user.interests ?? [])],
-                  maritalStatus: user.showMaritalStatus ? user.maritalStatus : '',
+                  interests: user.showInterests === false ? [] : [...(user.interests ?? [])],
+                  maritalStatus: user.showMaritalStatus ? (user.maritalStatus ?? '') : '',
+                  occupation: user.showOccupation ? (user.occupation ?? '') : '',
+                  socialLinks: user.showSocialLinks
+                    ? {
+                        facebook: user.facebookUrl ?? '',
+                        instagram: user.instagramUrl ?? '',
+                        twitter: user.twitterUrl ?? '',
+                        linkedin: user.linkedinUrl ?? '',
+                      }
+                    : undefined,
                 }
               : profile,
           );
@@ -100,6 +121,11 @@ export class UserInfo {
 
   expandAvatar(url: string): void {
     this.expandedAvatarUrl.set(url);
+  }
+
+  socialHref(url: string): string {
+    const trimmed = url.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   }
 
   closeAvatar(): void {

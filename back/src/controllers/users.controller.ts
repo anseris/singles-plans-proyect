@@ -13,6 +13,13 @@ interface PublicGroup {
   status: 'active' | 'cancelled';
 }
 
+interface PublicSocialLinks {
+  facebook?: string;
+  instagram?: string;
+  twitter?: string;
+  linkedin?: string;
+}
+
 interface PublicUser {
   id: string;
   name: string;
@@ -23,6 +30,8 @@ interface PublicUser {
   memberSince: string;
   canContact: boolean;
   maritalStatus?: string;
+  occupation?: string;
+  socialLinks?: PublicSocialLinks;
   groups: PublicGroup[];
 }
 
@@ -34,8 +43,10 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
       return;
     }
 
-    const user = await User.findById(id)
-      .select('name avatarUrl location aboutMe interests showGroups showMaritalStatus maritalStatus createdAt contactPermission')
+    const user = await User.findOne({ _id: id, deactivatedAt: null })
+      .select(
+        'name avatarUrl location aboutMe interests showGroups showMaritalStatus showSocialLinks showOccupation showInterests maritalStatus occupation createdAt contactPermission facebookUrl instagramUrl twitterUrl linkedinUrl',
+      )
       .lean();
     if (!user) {
       res.status(404).json({ message: 'Usuario no encontrado.' });
@@ -48,7 +59,7 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
       avatarUrl: user.avatarUrl ?? '',
       location: user.location ?? '',
       aboutMe: user.aboutMe ?? '',
-      interests: user.interests ?? [],
+      interests: user.showInterests === false ? [] : (user.interests ?? []),
       memberSince: user.createdAt ? new Date(user.createdAt).toISOString() : '',
       canContact: false,
       groups: [],
@@ -61,6 +72,22 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
 
     if (user.showMaritalStatus && user.maritalStatus && user.maritalStatus !== 'prefiero-no-decirlo') {
       result.maritalStatus = user.maritalStatus;
+    }
+
+    if (user.showOccupation && user.occupation && user.occupation !== 'prefiero-no-decirlo') {
+      result.occupation = user.occupation;
+    }
+
+    if (user.showSocialLinks) {
+      const socialLinks: PublicSocialLinks = {
+        facebook: user.facebookUrl ?? '',
+        instagram: user.instagramUrl ?? '',
+        twitter: user.twitterUrl ?? '',
+        linkedin: user.linkedinUrl ?? '',
+      };
+      if (Object.values(socialLinks).some((url) => url.length > 0)) {
+        result.socialLinks = socialLinks;
+      }
     }
 
     if (user.showGroups) {

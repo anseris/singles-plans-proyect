@@ -16,26 +16,45 @@ export interface AppUser {
   aboutMe?: string;
   showGroups?: boolean;
   showMaritalStatus?: boolean;
+  showSocialLinks?: boolean;
+  showOccupation?: boolean;
+  showInterests?: boolean;
   birthDate?: string;
   gender?: string;
   interests?: string[];
   maritalStatus?: string;
   occupation?: string;
   contactPermission?: ContactPermission;
+  language?: string;
+  timezone?: string;
+  facebookUrl?: string;
+  instagramUrl?: string;
+  twitterUrl?: string;
+  linkedinUrl?: string;
+  deactivatedAt?: string | null;
 }
 
 export interface ProfileInput {
+  language: string;
+  timezone: string;
   name: string;
   location: string;
   aboutMe: string;
   showGroups: boolean;
   showMaritalStatus: boolean;
+  showSocialLinks: boolean;
+  showOccupation: boolean;
+  showInterests: boolean;
   birthDate: string;
   gender: string;
   interests: string[];
   maritalStatus: string;
   occupation: string;
   contactPermission: ContactPermission;
+  facebookUrl: string;
+  instagramUrl: string;
+  twitterUrl: string;
+  linkedinUrl: string;
   avatar?: File | null;
   removeAvatar?: boolean;
 }
@@ -91,20 +110,59 @@ export class AuthService {
 
   async updateProfile(input: ProfileInput): Promise<void> {
     const body = new FormData();
+    body.append('language', input.language);
+    body.append('timezone', input.timezone);
     body.append('name', input.name);
     body.append('location', input.location);
     body.append('aboutMe', input.aboutMe);
     body.append('showGroups', String(input.showGroups));
     body.append('showMaritalStatus', String(input.showMaritalStatus));
+    body.append('showSocialLinks', String(input.showSocialLinks));
+    body.append('showOccupation', String(input.showOccupation));
+    body.append('showInterests', String(input.showInterests));
     body.append('birthDate', input.birthDate);
     body.append('gender', input.gender);
     body.append('interests', JSON.stringify(input.interests));
     body.append('maritalStatus', input.maritalStatus);
     body.append('occupation', input.occupation);
     body.append('contactPermission', input.contactPermission);
+    body.append('facebookUrl', input.facebookUrl);
+    body.append('instagramUrl', input.instagramUrl);
+    body.append('twitterUrl', input.twitterUrl);
+    body.append('linkedinUrl', input.linkedinUrl);
     if (input.avatar) body.append('avatar', input.avatar, input.avatar.name);
     if (input.removeAvatar) body.append('removeAvatar', 'true');
     this.user.set(await firstValueFrom(this.http.patch<AppUser>('/api/auth/me', body)));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Promise<{ message: string }> {
+    return firstValueFrom(
+      this.http.post<{ message: string }>('/api/auth/password/change', {
+        currentPassword,
+        newPassword,
+      }),
+    );
+  }
+
+  async deactivateAccount(): Promise<{ message: string }> {
+    const response = await firstValueFrom(
+      this.http.post<{ message: string }>('/api/auth/me/deactivate', {}),
+    );
+    this.logout();
+    return response;
+  }
+
+  async reactivateAccount(): Promise<{ message: string }> {
+    const response = await firstValueFrom(
+      this.http.post<{ message: string; user: AppUser }>('/api/auth/me/reactivate', {}),
+    );
+    this.user.set(response.user);
+    return { message: response.message };
+  }
+
+  async deleteAccount(): Promise<void> {
+    await firstValueFrom(this.http.delete<void>('/api/auth/me'));
+    this.logout();
   }
 
   async completeOAuth(token: string): Promise<void> {

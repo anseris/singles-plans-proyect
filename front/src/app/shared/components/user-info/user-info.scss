@@ -16,6 +16,10 @@
 .user-info-about { white-space: pre-wrap; overflow-wrap: anywhere; }
 .user-info-interests { display: flex; flex-wrap: wrap; gap: 6px; }
 .user-info-interests span { padding: 5px 9px; border-radius: 999px; background: #e7f0ec; color: var(--sea); font-size: 10px; font-weight: 700; }
+.user-info-socials { display: flex; flex-wrap: wrap; gap: 8px; }
+.user-info-socials a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--sea); font-size: 11px; font-weight: 700; text-decoration: none; }
+.user-info-socials a:hover { border-color: var(--sea); background: #edf4f1; }
+.user-info-socials .pi { font-size: 13px; }
 .user-info-groups h3 { margin: 0 0 10px; font: 800 14px Fraunces, sans-serif; }
 .user-info-groups ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .user-info-groups a { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); text-decoration: none; }

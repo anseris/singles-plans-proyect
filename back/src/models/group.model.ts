@@ -18,11 +18,14 @@ const groupSchema = new Schema(
     interests: { type: [{ type: String, trim: true, maxlength: 40 }], default: [] },
     plan: { type: String, enum: ['standard', 'pro'], default: 'standard', required: true },
     status: { type: String, enum: ['active', 'cancelled'], default: 'active', required: true },
+    cancelledByDeactivation: { type: Boolean, default: false },
+    subscriptionCancelAt: { type: Date, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true }
   },
   { timestamps: true }
 );
 
 groupSchema.index({ name: 1 }, { unique: true });
+groupSchema.index({ subscriptionCancelAt: 1 });
 
 export const Group = model('Group', groupSchema);

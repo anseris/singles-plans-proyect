@@ -20,10 +20,39 @@
 .settings-field { display: grid; gap: 7px; min-width: 0; }
 .settings-field.full { grid-column: 1/-1; }
 .settings-field > span { font-size: 12px; font-weight: 700; }
+.settings-field > .field-label { display: inline-flex; align-items: center; gap: 7px; }
 .settings-field input, .settings-field select, .settings-field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
 .settings-field textarea { resize: vertical; }
 .settings-field input:focus, .settings-field select:focus, .settings-field textarea:focus { border-color: var(--sea); outline: 2px solid rgb(70 129 137 / 16%); }
+.settings-field input:disabled { background: #f3f4f2; color: var(--muted); cursor: not-allowed; }
 .settings-field small { color: var(--muted); font-size: 11px; }
+.settings-switches { display: grid; gap: 10px; }
+.settings-subheading-spaced { margin-top: 24px; }
+.social-input { position: relative; display: flex; align-items: center; }
+.social-input > i { position: absolute; left: 12px; color: var(--sea); font-size: 15px; pointer-events: none; }
+.social-input input { padding-left: 38px; }
+.settings-help { margin: 18px 0 0; padding: 12px 14px; border-radius: 10px; background: #f3f7f4; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #e6cf9d; border-radius: 12px; background: #fdf8ec; color: #7a5415; }
+.account-status strong { display: block; font-size: 13px; }
+.account-status p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; }
+.account-button { display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.account-button:hover { border-color: var(--sea); color: var(--sea); }
+.account-button:disabled { opacity: .6; cursor: not-allowed; }
+.account-button.activate { border-color: #9dc7b6; background: #edf7f1; color: #24634a; }
+.account-button.activate:hover:not(:disabled) { border-color: #5d9c7d; background: #e0f0e7; }
+.account-button.warning { border-color: #e6cf9d; background: #fdf8ec; color: #7a5415; }
+.account-button.warning:hover { border-color: #c89b3d; background: #faf0d7; }
+.account-button.danger { border-color: #e7bdbd; background: #fdf2f2; color: #8d3939; }
+.account-button.danger:hover { border-color: #c46b6b; background: #fbe5e5; }
+.dialog-form { display: grid; gap: 16px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.dialog-cancel { padding: 11px 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dialog-cancel:hover { border-color: var(--sea); color: var(--sea); }
+.dialog-copy { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.dialog-warning { margin: 0 0 16px; color: #8d3939; font-size: 12px; font-weight: 700; }
+.settings-submit.danger { background: #a63434; }
+.settings-submit.danger:hover:not(:disabled) { background: #862828; }
 .interest-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .interest-tag { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
 .interest-tag.selected { border-color: var(--sea); background: #edf4f1; color: var(--sea); }

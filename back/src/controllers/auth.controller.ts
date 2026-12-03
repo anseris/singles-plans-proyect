@@ -1,12 +1,24 @@
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import type { Request, Response, NextFunction } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { avatarFileName } from '../middleware/upload.middleware.js';
+import { ChatConversation } from '../models/chat-conversation.model.js';
+import { ChatMessage } from '../models/chat-message.model.js';
+import { Enrollment } from '../models/enrollment.model.js';
+import { Event } from '../models/event.model.js';
+import { Group } from '../models/group.model.js';
+import { GroupMembership } from '../models/group-membership.model.js';
 import { User, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
+import {
+  cancelOwnedPlansForDeactivation,
+  notifyOwnedEventAttendeesBeforeDeletion,
+  restoreOwnedPlansForReactivation,
+} from '../services/account-lifecycle.js';
 import {
   isPasswordResetEmailConfigured,
   sendPasswordResetEmail,
@@ -69,8 +81,20 @@ const ALLOWED_INTERESTS = [
   'Mascotas',
   'Cocina',
 ];
+const ALLOWED_LANGUAGES: ReadonlySet<string> = new Set([
+  'es',
+  'ca',
+  'gl',
+  'eu',
+  'en',
+  'fr',
+  'de',
+  'pt',
+  'it',
+]);
 const MAX_ABOUT_ME = 1000;
 const MAX_INTERESTS = 10;
+const MAX_SOCIAL_URL = 300;
 
 function readString(body: Record<string, unknown>, key: string): string | undefined {
   const value = body[key];
@@ -152,12 +176,22 @@ interface PublicUserData {
   aboutMe?: string;
   showGroups?: boolean;
   showMaritalStatus?: boolean;
+  showSocialLinks?: boolean;
+  showOccupation?: boolean;
+  showInterests?: boolean;
+  deactivatedAt?: Date | string | null;
   birthDate?: Date | string | null;
   gender?: string;
   interests?: string[];
   maritalStatus?: string;
   occupation?: string;
   contactPermission?: string;
+  language?: string;
+  timezone?: string;
+  facebookUrl?: string;
+  instagramUrl?: string;
+  twitterUrl?: string;
+  linkedinUrl?: string;
 }
 
 function publicUser(user: PublicUserData) {
@@ -172,12 +206,22 @@ function publicUser(user: PublicUserData) {
     aboutMe: user.aboutMe ?? '',
     showGroups: user.showGroups ?? false,
     showMaritalStatus: user.showMaritalStatus ?? false,
+    showSocialLinks: user.showSocialLinks ?? false,
+    showOccupation: user.showOccupation ?? false,
+    showInterests: user.showInterests ?? true,
+    deactivatedAt: user.deactivatedAt ? new Date(user.deactivatedAt).toISOString() : null,
     birthDate: formatBirthDate(user.birthDate),
     gender: user.gender ?? '',
     interests: user.interests ?? [],
     maritalStatus: user.maritalStatus ?? '',
     occupation: user.occupation ?? '',
     contactPermission: user.contactPermission ?? 'organizadores',
+    language: user.language ?? 'es',
+    timezone: user.timezone ?? 'Europe/Madrid',
+    facebookUrl: user.facebookUrl ?? '',
+    instagramUrl: user.instagramUrl ?? '',
+    twitterUrl: user.twitterUrl ?? '',
+    linkedinUrl: user.linkedinUrl ?? '',
     createdAt: user.createdAt ? new Date(user.createdAt).toISOString() : undefined
   };
 }
@@ -358,7 +402,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 export async function currentUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const user = await User.findById(req.auth?.userId).select(
-      'name email role superusuario location avatarUrl aboutMe showGroups showMaritalStatus birthDate gender interests maritalStatus occupation contactPermission createdAt'
+      'name email role superusuario location avatarUrl aboutMe showGroups showMaritalStatus showSocialLinks showOccupation showInterests birthDate gender interests maritalStatus occupation contactPermission language timezone facebookUrl instagramUrl twitterUrl linkedinUrl deactivatedAt createdAt'
     );
     if (!user) {
       res.status(401).json({ message: 'La cuenta ya no existe.' });
@@ -438,9 +482,37 @@ export async function updateProfile(
       return;
     }
 
+    const language = readString(body, 'language');
+    if (language !== undefined && !ALLOWED_LANGUAGES.has(language)) {
+      res.status(400).json({ message: 'Revisa el idioma seleccionado.' });
+      return;
+    }
+
+    const timezone = readString(body, 'timezone');
+    if (timezone !== undefined && (!timezone || timezone.length > 80)) {
+      res.status(400).json({ message: 'Revisa la zona horaria seleccionada.' });
+      return;
+    }
+
+    const facebookUrl = readString(body, 'facebookUrl');
+    const instagramUrl = readString(body, 'instagramUrl');
+    const twitterUrl = readString(body, 'twitterUrl');
+    const linkedinUrl = readString(body, 'linkedinUrl');
+    if (
+      [facebookUrl, instagramUrl, twitterUrl, linkedinUrl].some(
+        (url) => url !== undefined && url.length > MAX_SOCIAL_URL,
+      )
+    ) {
+      res.status(400).json({ message: 'Los enlaces a redes sociales no pueden superar los 300 caracteres.' });
+      return;
+    }
+
     const interests = parseInterests(body['interests']);
     const showGroups = readBoolean(body, 'showGroups');
     const showMaritalStatus = readBoolean(body, 'showMaritalStatus');
+    const showSocialLinks = readBoolean(body, 'showSocialLinks');
+    const showOccupation = readBoolean(body, 'showOccupation');
+    const showInterests = readBoolean(body, 'showInterests');
     const removeAvatar = body['removeAvatar'] === true || body['removeAvatar'] === 'true';
 
     const previousAvatarUrl = user.avatarUrl ?? '';
@@ -459,17 +531,237 @@ export async function updateProfile(
     if (aboutMe !== undefined) user.aboutMe = aboutMe;
     if (showGroups !== undefined) user.showGroups = showGroups;
     if (showMaritalStatus !== undefined) user.showMaritalStatus = showMaritalStatus;
+    if (showSocialLinks !== undefined) user.showSocialLinks = showSocialLinks;
+    if (showOccupation !== undefined) user.showOccupation = showOccupation;
+    if (showInterests !== undefined) user.showInterests = showInterests;
     if (parsedBirthDate !== undefined) user.birthDate = parsedBirthDate;
     if (gender !== undefined) user.gender = gender;
     if (interests !== undefined) user.interests = interests;
     if (maritalStatus !== undefined) user.maritalStatus = maritalStatus;
     if (occupation !== undefined) user.occupation = occupation;
     if (contactPermission !== undefined) user.contactPermission = contactPermission;
+    if (language !== undefined) user.language = language;
+    if (timezone !== undefined) user.timezone = timezone;
+    if (facebookUrl !== undefined) user.facebookUrl = facebookUrl;
+    if (instagramUrl !== undefined) user.instagramUrl = instagramUrl;
+    if (twitterUrl !== undefined) user.twitterUrl = twitterUrl;
+    if (linkedinUrl !== undefined) user.linkedinUrl = linkedinUrl;
 
     await user.save();
 
     if (req.file || removeAvatar) await deleteStoredAvatar(previousAvatarUrl);
     res.json(publicUser(user));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function changePassword(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const currentPassword = typeof req.body['currentPassword'] === 'string' ? req.body['currentPassword'] : '';
+    const newPassword = typeof req.body['newPassword'] === 'string' ? req.body['newPassword'] : '';
+    if (!currentPassword || newPassword.length < 8 || newPassword.length > 72) {
+      res.status(400).json({
+        message: 'Indica tu contraseña actual y una nueva de entre 8 y 72 caracteres.',
+      });
+      return;
+    }
+
+    const user = await User.findById(req.auth?.userId).select('+passwordHash');
+    if (!user?.passwordHash) {
+      res.status(401).json({ message: 'La cuenta ya no existe.' });
+      return;
+    }
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      res.status(400).json({ message: 'La contraseña actual no es correcta.' });
+      return;
+    }
+    if (await bcrypt.compare(newPassword, user.passwordHash)) {
+      res.status(400).json({ message: 'La nueva contraseña debe ser distinta de la actual.' });
+      return;
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpiresAt = undefined;
+    await user.save();
+    res.json({ message: 'Tu contraseña se ha actualizado correctamente.' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deactivateAccount(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const userId = req.auth?.userId;
+    if (!userId) {
+      res.status(401).json({ message: 'La cuenta ya no existe.' });
+      return;
+    }
+    const user = await User.findOneAndUpdate(
+      { _id: userId, deactivatedAt: null },
+      { $set: { deactivatedAt: new Date() } },
+      { returnDocument: 'after' },
+    );
+    if (!user) {
+      const existing = await User.findById(userId).select('_id');
+      if (!existing) {
+        res.status(401).json({ message: 'La cuenta ya no existe.' });
+        return;
+      }
+      res.json({ message: 'Tu cuenta ya estaba desactivada.' });
+      return;
+    }
+
+    await cancelOwnedPlansForDeactivation(user.id);
+    res.json({
+      message: 'Tu cuenta se ha desactivado. Ya no será visible para el resto de usuarios.',
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reactivateAccount(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const userId = req.auth?.userId;
+    if (!userId) {
+      res.status(401).json({ message: 'La cuenta ya no existe.' });
+      return;
+    }
+    const user = await User.findOneAndUpdate(
+      { _id: userId, deactivatedAt: { $ne: null } },
+      { $set: { deactivatedAt: null } },
+      { returnDocument: 'after' },
+    );
+    if (!user) {
+      const existing = await User.findById(userId);
+      if (!existing) {
+        res.status(401).json({ message: 'La cuenta ya no existe.' });
+        return;
+      }
+      res.json({
+        message: 'Tu cuenta ya estaba activa.',
+        user: publicUser(existing),
+      });
+      return;
+    }
+
+    await restoreOwnedPlansForReactivation(user.id);
+    res.json({
+      message: 'Tu cuenta se ha activado de nuevo. Ya eres visible para el resto de usuarios.',
+      user: publicUser(user),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteAccount(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const user = await User.findById(req.auth?.userId);
+    if (!user) {
+      res.status(401).json({ message: 'La cuenta ya no existe.' });
+      return;
+    }
+
+    // Avisa a las personas apuntadas antes de borrar los eventos y la cuenta.
+    await notifyOwnedEventAttendeesBeforeDeletion(user.id);
+
+    const groups = await Group.find({ createdBy: user._id }).select('_id').lean();
+    const groupIds = groups.map((group) => group._id);
+    const eventFilter = groupIds.length
+      ? { $or: [{ createdBy: user._id }, { group: { $in: groupIds } }] }
+      : { createdBy: user._id };
+    const events = await Event.find(eventFilter).select('_id').lean();
+    const eventIds = events.map((event) => event._id);
+    const conversations = await ChatConversation.find({ participants: user._id })
+      .select('_id')
+      .lean();
+    const conversationIds = conversations.map((conversation) => conversation._id);
+
+    // Se eliminan los mensajes normales, pero se conservan los avisos de
+    // cancelación para que las personas apuntadas puedan seguir viéndolos.
+    await ChatMessage.deleteMany({
+      $and: [
+        {
+          $or: [
+            { sender: user._id },
+            { recipient: user._id },
+            ...(conversationIds.length ? [{ conversation: { $in: conversationIds } }] : []),
+          ],
+        },
+        { kind: { $nin: ['event-cancelled', 'event-reactivated', 'event-deleted'] } },
+      ],
+    });
+
+    if (conversationIds.length) {
+      const remaining = await ChatMessage.aggregate<{
+        _id: mongoose.Types.ObjectId;
+        messageId: mongoose.Types.ObjectId;
+        lastMessageAt: Date;
+      }>([
+        { $match: { conversation: { $in: conversationIds } } },
+        { $sort: { createdAt: -1, _id: -1 } },
+        {
+          $group: {
+            _id: '$conversation',
+            messageId: { $first: '$_id' },
+            lastMessageAt: { $first: '$createdAt' },
+          },
+        },
+      ]);
+      const keptConversationIds = new Set(remaining.map((item) => String(item._id)));
+      const emptyConversationIds = conversationIds.filter(
+        (id) => !keptConversationIds.has(String(id)),
+      );
+      if (emptyConversationIds.length) {
+        await ChatConversation.deleteMany({ _id: { $in: emptyConversationIds } });
+      }
+      await Promise.all(
+        remaining.map((item) =>
+          ChatConversation.updateOne(
+            { _id: item._id },
+            { $set: { lastMessage: item.messageId, lastMessageAt: item.lastMessageAt } },
+          ),
+        ),
+      );
+    }
+
+    await Enrollment.deleteMany({
+      $or: [
+        { user: user._id },
+        ...(eventIds.length ? [{ event: { $in: eventIds } }] : []),
+      ],
+    });
+    await GroupMembership.deleteMany({
+      $or: [
+        { user: user._id },
+        ...(groupIds.length ? [{ group: { $in: groupIds } }] : []),
+      ],
+    });
+    if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
+    if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
+    await deleteStoredAvatar(user.avatarUrl ?? '');
+    await User.deleteOne({ _id: user._id });
+
+    res.status(204).end();
   } catch (error) {
     next(error);
   }

@@ -1297,6 +1297,47 @@
   font-weight: 700;
   &:disabled { opacity: 0.5; }
 }
+.settings-card .billing-retry { margin-left: 10px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.settings-card .billing-loading, .settings-card .billing-empty { display: flex; min-height: 120px; align-items: center; justify-content: center; gap: 10px; color: var(--muted); text-align: center; }
+.settings-card .billing-empty { flex-direction: column; padding: 20px; border: 1px dashed var(--line); border-radius: 12px; }
+.settings-card .billing-empty p { margin: 0; }
+.settings-card .billing-empty > i { color: var(--sea); font-size: 24px; }
+.settings-card .subscription-list, .settings-card .payment-method-list, .settings-card .payment-record-list { display: grid; gap: 12px; }
+.settings-card .subscription-card, .settings-card .payment-method-card, .settings-card .payment-record { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.settings-card .subscription-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.settings-card .subscription-card-header .eyebrow { margin-bottom: 4px; font-size: 9px; }
+.settings-card .subscription-card-header h3 { margin: 0; font: 800 17px Fraunces, sans-serif; }
+.settings-card .subscription-status, .settings-card .payment-simulated, .settings-card .payment-method-default { display: inline-flex; width: fit-content; padding: 5px 9px; border-radius: 999px; background: #e8f4ed; color: #24634a; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.settings-card .subscription-status.cancelling { background: #fff1d9; color: #91601b; }
+.settings-card .subscription-plan-summary { display: flex; align-items: baseline; gap: 8px; margin-top: 16px; }
+.settings-card .subscription-plan-summary strong { color: var(--sea); font: 800 21px Fraunces, sans-serif; }
+.settings-card .subscription-plan-summary span, .settings-card .subscription-description, .settings-card .subscription-detail { color: var(--muted); font-size: 12px; }
+.settings-card .subscription-description { margin: 4px 0 0; }
+.settings-card .subscription-detail { margin: 10px 0 0; }
+.settings-card .subscription-cancellation { margin-top: 14px; padding: 12px; border: 1px solid #e6cf9d; border-radius: 10px; background: #fdf8ec; color: #7a5415; font-size: 12px; line-height: 1.5; }
+.settings-card .subscription-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+.settings-card .payment-method-card { display: flex; align-items: center; gap: 12px; }
+.settings-card .payment-method-icon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: #edf4f1; color: var(--sea); font-size: 18px; }
+.settings-card .payment-method-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.settings-card .payment-method-copy strong, .settings-card .payment-record > div:first-child strong { font-size: 12px; }
+.settings-card .payment-method-copy small, .settings-card .payment-record > div:first-child small { color: var(--muted); font-size: 11px; }
+.settings-card .payment-method-default { background: #edf4f1; color: var(--sea); }
+.settings-card .payment-record { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.settings-card .payment-record > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.settings-card .payment-record-amount { display: grid; justify-items: end; gap: 5px; white-space: nowrap; }
+.settings-card .payment-record-amount > strong { color: var(--ink); font-size: 14px; }
+.settings-card .payment-record-amount.received > strong { color: #24634a; }
+.subscription-dialog .group-plan-card { min-height: 190px; padding: 22px; border-radius: 16px; }
+.subscription-dialog .group-plan-card.selected { border: 2px solid var(--sea); background: var(--mist); box-shadow: 0 12px 30px rgb(27 58 52 / 8%); }
+.subscription-dialog .group-plan-card input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--sea); }
+.subscription-dialog .group-plan-card .plan-name { font: 800 21px Fraunces, sans-serif; }
+.subscription-dialog .group-plan-card strong { color: var(--sea); font-size: 18px; }
+.subscription-dialog .group-plan-card small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.organizer-page .organizer-subscription-notice { display: flex; align-items: flex-start; gap: 14px; margin: 22px 0 34px; padding: 18px; border: 1px solid #e6cf9d; border-radius: 16px; background: #fdf8ec; color: #654b20; }
+.organizer-page .organizer-subscription-notice > i { flex: 0 0 auto; margin-top: 2px; color: #91601b; font-size: 19px; }
+.organizer-page .organizer-subscription-notice > div { min-width: 0; }
+.organizer-page .organizer-subscription-notice ul { display: grid; gap: 8px; margin: 10px 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.organizer-page .organizer-subscription-notice a { color: #654b20; font-size: 12px; font-weight: 800; text-underline-offset: 3px; }
 
 .reset-page { display: grid; place-items: center; }
 .reset-card {
@@ -1655,6 +1696,10 @@
   .profile-layout { grid-template-columns: 1fr; }
   .settings-card { padding: 20px; }
   .settings-grid, .plan-settings-grid, .group-plan-options { grid-template-columns: 1fr; }
+  .settings-card .payment-method-card, .settings-card .payment-record { align-items: flex-start; flex-wrap: wrap; }
+  .settings-card .payment-record-amount { margin-left: auto; }
+  .settings-card .payment-method-default, .settings-card .payment-simulated { margin-left: 54px; }
+  .settings-card .subscription-actions > * { flex: 1 1 auto; justify-content: center; }
   .admin-heading { align-items: flex-start; flex-direction: column; }
   .admin-summary { grid-template-columns: 1fr; }
   .admin-list { padding: 16px; }

@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import {
+  changePassword,
   currentUser,
+  deactivateAccount,
+  deleteAccount,
   login,
+  reactivateAccount,
   register,
   requestPasswordReset,
   resetPassword,
@@ -22,5 +26,9 @@ router.get('/oauth/:provider/callback', oauthCallback);
 router.post('/oauth/:provider/callback', oauthCallback);
 router.get('/me', requireAuth, currentUser);
 router.patch('/me', requireAuth, uploadAvatar, updateProfile);
+router.post('/me/deactivate', requireAuth, deactivateAccount);
+router.post('/me/reactivate', requireAuth, reactivateAccount);
+router.delete('/me', requireAuth, deleteAccount);
+router.post('/password/change', requireAuth, changePassword);
 
 export default router;

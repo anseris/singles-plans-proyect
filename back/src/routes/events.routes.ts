@@ -1,8 +1,19 @@
 import { Router } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { processDueSubscriptionCancellations } from '../services/subscriptions.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
 import { cancelCommunityEvent, createCommunityEvent, deleteCommunityEvent, enroll, getEventDetails, listEventAttendees, listMine, listPublic, unenroll, updateCommunityEvent } from '../controllers/events.controller.js';
 
 const router = Router();
+
+router.use(async (_req: Request, _res: Response, next: NextFunction) => {
+  try {
+    await processDueSubscriptionCancellations();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get('/', optionalAuth, listPublic);
 router.get('/mine', requireAuth, listMine);

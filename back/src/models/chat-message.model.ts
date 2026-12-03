@@ -6,6 +6,12 @@ const chatMessageSchema = new Schema(
     sender: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     recipient: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     content: { type: String, required: true, trim: true, maxlength: 2000 },
+    kind: {
+      type: String,
+      enum: ['user', 'event-cancelled', 'event-reactivated', 'event-deleted'],
+      default: 'user',
+      required: true,
+    },
     readAt: { type: Date, default: null },
   },
   { timestamps: true },

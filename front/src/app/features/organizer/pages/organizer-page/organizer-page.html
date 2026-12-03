@@ -32,6 +32,25 @@
     <p class="organizer-state error" role="alert">{{ vm.error() }}</p>
   }
 
+  @if (scheduledCancellations().length) {
+    <aside class="organizer-subscription-notice" role="status" aria-live="polite">
+      <i class="pi pi-calendar" aria-hidden="true"></i>
+      <div>
+        <strong>Tienes suscripciones con cancelación programada</strong>
+        <ul>
+          @for (group of scheduledCancellations(); track group._id) {
+            <li>
+              <strong>{{ group.name }}</strong> y todos sus eventos se eliminarán el
+              <strong>{{ formatCancellationDate(group.subscriptionCancelAt) }}</strong>.
+              El grupo seguirá disponible hasta esa fecha.
+            </li>
+          }
+        </ul>
+        <a routerLink="/cuenta/configuracion">Gestionar suscripciones</a>
+      </div>
+    </aside>
+  }
+
   <section class="organizer-section" aria-labelledby="organizer-groups-heading">
     <div class="organizer-section-heading">
       <div>

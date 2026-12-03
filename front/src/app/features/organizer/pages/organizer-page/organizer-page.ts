@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { EventCard } from '../../../events/components/event-card/event-card';
@@ -14,6 +14,9 @@ import type { GroupStatus } from '../../../groups/models/group.model';
 export class OrganizerPage implements OnInit {
   readonly vm = inject(SinglesPlansFacade);
   private readonly router = inject(Router);
+  readonly scheduledCancellations = computed(() =>
+    this.vm.myGroups().filter((group) => Boolean(group.subscriptionCancelAt)),
+  );
 
   async ngOnInit(): Promise<void> {
     if (!(await this.vm.enterOrganizerView())) {
@@ -32,6 +35,17 @@ export class OrganizerPage implements OnInit {
 
   groupStatus(status?: GroupStatus): string {
     return status === 'cancelled' ? 'Cancelado' : 'Activo';
+  }
+
+  formatCancellationDate(value: string | null | undefined): string {
+    const date = new Date(value ?? '');
+    if (Number.isNaN(date.getTime())) return 'fecha no disponible';
+    return new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(date);
   }
 
   eventStatus(status: EventStatus): string {

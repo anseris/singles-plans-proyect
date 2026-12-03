@@ -32,7 +32,9 @@ export async function startConversation(
       return;
     }
 
-    const recipient = await User.findById(recipientId).select('contactPermission').lean();
+    const recipient = await User.findOne({ _id: recipientId, deactivatedAt: null })
+      .select('contactPermission')
+      .lean();
     if (!recipient) {
       res.status(404).json({ message: 'Usuario no encontrado.' });
       return;
@@ -88,7 +90,9 @@ export async function listConversations(
       .map((conversation) => conversation.lastMessage)
       .filter((id): id is mongoose.Types.ObjectId => id !== null);
     const [users, messages, unread] = await Promise.all([
-      User.find({ _id: { $in: otherIds } }).select('name avatarUrl contactPermission').lean(),
+      User.find({ _id: { $in: otherIds } })
+        .select('name avatarUrl contactPermission deactivatedAt')
+        .lean(),
       ChatMessage.find({ _id: { $in: lastMessageIds } }).select('sender content createdAt').lean(),
       ChatMessage.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
         { $match: { recipient: new mongoose.Types.ObjectId(userId), readAt: null } },
@@ -103,11 +107,36 @@ export async function listConversations(
       conversations.map(async (conversation) => {
         const otherId = otherParticipantId(conversation, userId);
         const otherUser = usersById.get(otherId);
-        if (!otherUser) return null;
         const lastMessage = conversation.lastMessage
           ? messagesById.get(String(conversation.lastMessage))
           : undefined;
-        const decision = await getContactDecision(userId, otherUser);
+        const lastMessagePayload = lastMessage
+          ? {
+              content: lastMessage.content,
+              senderId: String(lastMessage.sender),
+              createdAt: lastMessage.createdAt?.toISOString() ?? '',
+            }
+          : null;
+        const unreadCount = unreadByConversation.get(String(conversation._id)) ?? 0;
+
+        if (!otherUser) {
+          return {
+            id: String(conversation._id),
+            otherUser: {
+              id: otherId,
+              name: 'Usuario eliminado',
+              avatarUrl: '',
+            },
+            lastMessage: lastMessagePayload,
+            unreadCount,
+            canSend: false,
+            blockedReason: 'Esta cuenta ya no existe.',
+          };
+        }
+
+        const decision = otherUser.deactivatedAt
+          ? { allowed: false, reason: 'Esta persona ha desactivado su cuenta.' }
+          : await getContactDecision(userId, otherUser);
         return {
           id: String(conversation._id),
           otherUser: {
@@ -115,14 +144,8 @@ export async function listConversations(
             name: otherUser.name,
             avatarUrl: otherUser.avatarUrl ?? '',
           },
-          lastMessage: lastMessage
-            ? {
-                content: lastMessage.content,
-                senderId: String(lastMessage.sender),
-                createdAt: lastMessage.createdAt?.toISOString() ?? '',
-              }
-            : null,
-          unreadCount: unreadByConversation.get(String(conversation._id)) ?? 0,
+          lastMessage: lastMessagePayload,
+          unreadCount,
           canSend: decision.allowed,
           blockedReason: decision.allowed ? '' : decision.reason,
         };
@@ -156,18 +179,40 @@ export async function getConversation(
 
     const recipientId = otherParticipantId(conversation, userId);
     const [otherUser, messages] = await Promise.all([
-      User.findById(recipientId).select('name avatarUrl contactPermission').lean(),
+      User.findOne({ _id: recipientId })
+        .select('name avatarUrl contactPermission deactivatedAt')
+        .lean(),
       ChatMessage.find({ conversation: conversation._id })
         .sort({ createdAt: -1, _id: -1 })
         .limit(100)
         .lean(),
     ]);
+    const messagePayload = messages.reverse().map((message) => ({
+      id: String(message._id),
+      senderId: String(message.sender),
+      content: message.content,
+      createdAt: message.createdAt.toISOString(),
+      readAt: message.readAt?.toISOString() ?? null,
+    }));
+
     if (!otherUser) {
-      res.status(404).json({ message: 'Usuario no encontrado.' });
+      res.json({
+        id: String(conversation._id),
+        otherUser: {
+          id: recipientId,
+          name: 'Usuario eliminado',
+          avatarUrl: '',
+        },
+        canSend: false,
+        blockedReason: 'Esta cuenta ya no existe.',
+        messages: messagePayload,
+      });
       return;
     }
 
-    const decision = await getContactDecision(userId, otherUser);
+    const decision = otherUser.deactivatedAt
+      ? { allowed: false, reason: 'Esta persona ha desactivado su cuenta.' }
+      : await getContactDecision(userId, otherUser);
     res.json({
       id: String(conversation._id),
       otherUser: {
@@ -177,13 +222,7 @@ export async function getConversation(
       },
       canSend: decision.allowed,
       blockedReason: decision.allowed ? '' : decision.reason,
-      messages: messages.reverse().map((message) => ({
-        id: String(message._id),
-        senderId: String(message.sender),
-        content: message.content,
-        createdAt: message.createdAt.toISOString(),
-        readAt: message.readAt?.toISOString() ?? null,
-      })),
+      messages: messagePayload,
     });
   } catch (error) {
     next(error);
@@ -244,9 +283,17 @@ export async function sendMessage(
     }
 
     const recipientId = otherParticipantId(conversation, senderId);
-    const recipient = await User.findById(recipientId).select('contactPermission').lean();
+    const recipient = await User.findById(recipientId)
+      .select('contactPermission deactivatedAt')
+      .lean();
     if (!recipient) {
       res.status(404).json({ message: 'Usuario no encontrado.' });
+      return;
+    }
+    if (recipient.deactivatedAt) {
+      res.status(403).json({
+        message: 'Esta persona ha desactivado su cuenta y no puede recibir mensajes.',
+      });
       return;
     }
     const decision = await getContactDecision(senderId, recipient);

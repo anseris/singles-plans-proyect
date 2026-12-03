@@ -115,7 +115,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
     }
 
     const enrollments = await Enrollment.find({ event: event._id })
-      .populate('user', 'name avatarUrl')
+      .populate({ path: 'user', select: 'name avatarUrl', match: { deactivatedAt: null } })
       .sort({ createdAt: 1 })
       .lean();
     const attendees = enrollments.flatMap((enrollment) => {

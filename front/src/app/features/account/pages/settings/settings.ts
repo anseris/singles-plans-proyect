@@ -1,51 +1,48 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService, type ContactPermission } from '../../../../core/auth/auth.service';
+import { UiDialog, UiPassword } from '../../../../shared/design-system';
 import { GroupsService } from '../../../groups/data-access/groups.service';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
+import { SubscriptionsService } from '../../data-access/subscriptions.service';
+import type {
+  OrganizerPlan,
+  OrganizerSubscription,
+  SubscriptionOverview,
+} from '../../models/subscription.model';
+import {
+  GENDERS,
+  LANGUAGES,
+  MARITAL_STATUSES,
+  OCCUPATIONS,
+  TIMEZONES,
+} from '../../models/profile-options';
 
-type SettingsTab = 'profile' | 'personal' | 'privacy';
+type SettingsTab =
+  | 'profile'
+  | 'personal'
+  | 'security'
+  | 'account'
+  | 'social'
+  | 'interests'
+  | 'subscriptions'
+  | 'payment-methods'
+  | 'payments-made'
+  | 'payments-received';
+type AccountAction = 'delete' | 'deactivate';
+const BILLING_TABS: ReadonlySet<SettingsTab> = new Set([
+  'subscriptions',
+  'payment-methods',
+  'payments-made',
+  'payments-received',
+]);
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 2 * 1024 * 1024;
 const MAX_INTERESTS = 10;
-
-const GENDERS = [
-  { value: '', label: 'Selecciona una opción' },
-  { value: 'mujer', label: 'Mujer' },
-  { value: 'hombre', label: 'Hombre' },
-  { value: 'no-binario', label: 'No binario' },
-  { value: 'otro', label: 'Otro' },
-  { value: 'prefiero-no-decirlo', label: 'Prefiero no decirlo' },
-];
-
-const MARITAL_STATUSES = [
-  { value: '', label: 'Selecciona una opción' },
-  { value: 'soltero', label: 'Soltero/a' },
-  { value: 'en-pareja', label: 'En pareja' },
-  { value: 'casado', label: 'Casado/a' },
-  { value: 'divorciado', label: 'Divorciado/a' },
-  { value: 'viudo', label: 'Viudo/a' },
-  { value: 'prefiero-no-decirlo', label: 'Prefiero no decirlo' },
-];
-
-const OCCUPATIONS = [
-  { value: '', label: 'Selecciona una opción' },
-  { value: 'tecnologia', label: 'Tecnología' },
-  { value: 'sanidad', label: 'Sanidad' },
-  { value: 'educacion', label: 'Educación' },
-  { value: 'marketing', label: 'Marketing' },
-  { value: 'finanzas', label: 'Finanzas' },
-  { value: 'hosteleria', label: 'Hostelería' },
-  { value: 'arte-diseno', label: 'Arte y diseño' },
-  { value: 'deporte', label: 'Deporte' },
-  { value: 'estudiante', label: 'Estudiante' },
-  { value: 'jubilado', label: 'Jubilado/a' },
-  { value: 'otro', label: 'Otro' },
-  { value: 'prefiero-no-decirlo', label: 'Prefiero no decirlo' },
-];
 
 const CONTACT_OPTIONS: { value: ContactPermission; label: string }[] = [
   { value: 'organizadores', label: 'Solo organizadores' },
@@ -61,13 +58,15 @@ function isContactPermission(value: string): value is ContactPermission {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, UserAvatar],
+  imports: [FormsModule, UserAvatar, UiDialog, UiPassword],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
 export class SettingsPage implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly groupsApi = inject(GroupsService);
+  private readonly subscriptionsApi = inject(SubscriptionsService);
+  private readonly router = inject(Router);
   private initialized = false;
   private objectUrl = '';
 
@@ -85,14 +84,32 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly genderOptions = GENDERS;
   readonly maritalStatusOptions = MARITAL_STATUSES;
   readonly occupationOptions = OCCUPATIONS;
+  readonly languageOptions = LANGUAGES;
+  readonly timezoneOptions = TIMEZONES;
   readonly contactOptions = CONTACT_OPTIONS;
 
   readonly activeTab = signal<SettingsTab>('profile');
+  readonly isOrganizer = computed(() => this.user()?.superusuario === true);
+  readonly isBillingTab = computed(() => BILLING_TABS.has(this.activeTab()));
+  readonly billingOverview = signal<SubscriptionOverview | null>(null);
+  readonly billingLoading = signal(false);
+  readonly billingError = signal('');
+  readonly billingNotice = signal('');
+  readonly billingActionBusy = signal(false);
+  readonly cancelSubscriptionTarget = signal<OrganizerSubscription | null>(null);
+  readonly changePlanTarget = signal<OrganizerSubscription | null>(null);
+  readonly selectedPlan = signal<OrganizerPlan>('pro');
+  readonly email = signal('');
+  readonly language = signal('es');
+  readonly timezone = signal('Europe/Madrid');
   readonly name = signal('');
   readonly location = signal('');
   readonly aboutMe = signal('');
   readonly showGroups = signal(false);
   readonly showMaritalStatus = signal(false);
+  readonly showSocialLinks = signal(false);
+  readonly showOccupation = signal(false);
+  readonly showInterests = signal(true);
   readonly birthDate = signal('');
   readonly gender = signal('');
   readonly interests = signal<string[]>([]);
@@ -100,12 +117,33 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly maritalStatus = signal('');
   readonly occupation = signal('');
   readonly contactPermission = signal<ContactPermission>('organizadores');
+  readonly facebookUrl = signal('');
+  readonly instagramUrl = signal('');
+  readonly twitterUrl = signal('');
+  readonly linkedinUrl = signal('');
   readonly previewUrl = signal('');
   readonly selectedFile = signal<File | null>(null);
   readonly removeAvatar = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
+
+  readonly passwordDialogOpen = signal(false);
+  readonly currentPassword = signal('');
+  readonly newPassword = signal('');
+  readonly confirmPassword = signal('');
+  readonly changingPassword = signal(false);
+  readonly passwordError = signal('');
+  readonly passwordNotice = signal('');
+
+  readonly accountAction = signal<AccountAction | null>(null);
+  readonly accountActionBusy = signal(false);
+  readonly accountActionError = signal('');
+  readonly reactivating = signal(false);
+  readonly isDeactivated = computed(() => Boolean(this.user()?.deactivatedAt));
+  readonly accountActionTitle = computed(() =>
+    this.accountAction() === 'delete' ? 'Eliminar tu cuenta' : 'Desactivar tu cuenta',
+  );
 
   readonly roleLabel = computed(() => (this.user()?.superusuario ? 'Organizador' : 'Miembro'));
   readonly canSave = computed(
@@ -115,24 +153,48 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.location().trim().length <= 120 &&
       this.aboutMe().length <= 1000 &&
       this.contactPermission().length > 0 &&
+      this.language().length > 0 &&
+      this.timezone().length > 0 &&
+      [this.facebookUrl(), this.instagramUrl(), this.twitterUrl(), this.linkedinUrl()].every(
+        (url) => url.trim().length <= 300,
+      ) &&
       !this.saving(),
+  );
+  readonly canChangePassword = computed(
+    () =>
+      this.currentPassword().length > 0 &&
+      this.newPassword().length >= 8 &&
+      this.newPassword().length <= 72 &&
+      this.newPassword() === this.confirmPassword() &&
+      this.newPassword() !== this.currentPassword() &&
+      !this.changingPassword(),
   );
 
   constructor() {
     effect(() => {
       const current = this.user();
       if (!current || this.initialized) return;
+      this.email.set(current.email);
+      this.language.set(current.language ?? 'es');
+      this.timezone.set(current.timezone ?? 'Europe/Madrid');
       this.name.set(current.name);
       this.location.set(current.location ?? '');
       this.aboutMe.set(current.aboutMe ?? '');
       this.showGroups.set(current.showGroups ?? false);
       this.showMaritalStatus.set(current.showMaritalStatus ?? false);
+      this.showSocialLinks.set(current.showSocialLinks ?? false);
+      this.showOccupation.set(current.showOccupation ?? false);
+      this.showInterests.set(current.showInterests ?? true);
       this.birthDate.set(current.birthDate ?? '');
       this.gender.set(current.gender ?? '');
       this.interests.set(current.interests ?? []);
       this.maritalStatus.set(current.maritalStatus ?? '');
       this.occupation.set(current.occupation ?? '');
       this.contactPermission.set(current.contactPermission ?? 'organizadores');
+      this.facebookUrl.set(current.facebookUrl ?? '');
+      this.instagramUrl.set(current.instagramUrl ?? '');
+      this.twitterUrl.set(current.twitterUrl ?? '');
+      this.linkedinUrl.set(current.linkedinUrl ?? '');
       this.previewUrl.set(current.avatarUrl ?? '');
       this.initialized = true;
     });
@@ -145,6 +207,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     } catch {
       this.error.set('No se ha podido cargar el catálogo de intereses.');
     }
+    if (this.isOrganizer()) await this.loadBillingOverview();
   }
 
   ngOnDestroy(): void {
@@ -153,6 +216,102 @@ export class SettingsPage implements OnInit, OnDestroy {
 
   selectTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
+  }
+
+  async loadBillingOverview(): Promise<void> {
+    if (!this.isOrganizer() || this.billingLoading()) return;
+    this.billingLoading.set(true);
+    this.billingError.set('');
+    try {
+      this.billingOverview.set(await firstValueFrom(this.subscriptionsApi.overview()));
+    } catch (error) {
+      this.billingError.set(
+        this.readErrorMessage(error, 'No se pudieron cargar tus suscripciones y pagos.'),
+      );
+    } finally {
+      this.billingLoading.set(false);
+    }
+  }
+
+  openCancelSubscription(subscription: OrganizerSubscription): void {
+    if (subscription.status !== 'active') return;
+    this.billingError.set('');
+    this.cancelSubscriptionTarget.set(subscription);
+  }
+
+  closeCancelSubscription(): void {
+    if (!this.billingActionBusy()) this.cancelSubscriptionTarget.set(null);
+  }
+
+  async confirmCancelSubscription(): Promise<void> {
+    const subscription = this.cancelSubscriptionTarget();
+    if (!subscription || this.billingActionBusy()) return;
+    this.billingActionBusy.set(true);
+    this.billingError.set('');
+    this.billingNotice.set('');
+    try {
+      const response = await firstValueFrom(this.subscriptionsApi.cancel(subscription.groupId));
+      this.cancelSubscriptionTarget.set(null);
+      this.billingNotice.set(response.message);
+      await this.loadBillingOverview();
+    } catch (error) {
+      this.billingError.set(
+        this.readErrorMessage(error, 'No se pudo programar la cancelación. Inténtalo de nuevo.'),
+      );
+    } finally {
+      this.billingActionBusy.set(false);
+    }
+  }
+
+  openChangePlan(subscription: OrganizerSubscription): void {
+    this.billingError.set('');
+    this.selectedPlan.set(subscription.plan === 'pro' ? 'standard' : 'pro');
+    this.changePlanTarget.set(subscription);
+  }
+
+  closeChangePlan(): void {
+    if (!this.billingActionBusy()) this.changePlanTarget.set(null);
+  }
+
+  async confirmChangePlan(): Promise<void> {
+    const subscription = this.changePlanTarget();
+    const plan = this.selectedPlan();
+    if (!subscription || plan === subscription.plan || this.billingActionBusy()) return;
+    this.billingActionBusy.set(true);
+    this.billingError.set('');
+    this.billingNotice.set('');
+    try {
+      const response = await firstValueFrom(
+        this.subscriptionsApi.changePlan(subscription.groupId, plan),
+      );
+      this.changePlanTarget.set(null);
+      this.billingNotice.set(response.message);
+      await this.loadBillingOverview();
+    } catch (error) {
+      this.billingError.set(
+        this.readErrorMessage(error, 'No se pudo cambiar el plan. Inténtalo de nuevo.'),
+      );
+    } finally {
+      this.billingActionBusy.set(false);
+    }
+  }
+
+  formatBillingDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Fecha no disponible';
+    return new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(date);
+  }
+
+  formatBillingAmount(value: number): string {
+    return new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(value);
   }
 
   setContactPermission(value: string): void {
@@ -189,6 +348,92 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.interests.update((current) => [...current, name]);
     this.customInterestDraft.set('');
     this.error.set('');
+  }
+
+  openPasswordDialog(): void {
+    this.currentPassword.set('');
+    this.newPassword.set('');
+    this.confirmPassword.set('');
+    this.passwordError.set('');
+    this.passwordNotice.set('');
+    this.passwordDialogOpen.set(true);
+  }
+
+  closePasswordDialog(): void {
+    if (!this.changingPassword()) this.passwordDialogOpen.set(false);
+  }
+
+  async changePassword(): Promise<void> {
+    if (!this.canChangePassword()) return;
+    this.changingPassword.set(true);
+    this.passwordError.set('');
+    this.passwordNotice.set('');
+    try {
+      const response = await this.auth.changePassword(this.currentPassword(), this.newPassword());
+      this.currentPassword.set('');
+      this.newPassword.set('');
+      this.confirmPassword.set('');
+      this.passwordNotice.set(response.message);
+    } catch (error) {
+      this.passwordError.set(
+        this.readErrorMessage(error, 'No se pudo cambiar la contraseña. Inténtalo de nuevo.'),
+      );
+    } finally {
+      this.changingPassword.set(false);
+    }
+  }
+
+  openAccountAction(action: AccountAction): void {
+    this.accountActionError.set('');
+    this.accountAction.set(action);
+  }
+
+  closeAccountAction(): void {
+    if (!this.accountActionBusy()) this.accountAction.set(null);
+  }
+
+  async reactivateAccount(): Promise<void> {
+    if (this.reactivating()) return;
+    this.reactivating.set(true);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      const response = await this.auth.reactivateAccount();
+      this.notice.set(response.message);
+    } catch (error) {
+      this.error.set(
+        this.readErrorMessage(error, 'No se pudo activar la cuenta. Inténtalo de nuevo.'),
+      );
+    } finally {
+      this.reactivating.set(false);
+    }
+  }
+
+  async confirmAccountAction(): Promise<void> {
+    const action = this.accountAction();
+    if (!action) return;
+    this.accountActionBusy.set(true);
+    this.accountActionError.set('');
+    try {
+      if (action === 'delete') {
+        await this.auth.deleteAccount();
+      } else {
+        await this.auth.deactivateAccount();
+      }
+      this.accountAction.set(null);
+      await this.router.navigate(['/eventos']);
+    } catch (error) {
+      this.accountActionError.set(
+        this.readErrorMessage(
+          error,
+          action === 'delete'
+            ? 'No se pudo eliminar la cuenta. Inténtalo de nuevo.'
+            : 'No se pudo desactivar la cuenta. Inténtalo de nuevo.',
+        ),
+      );
+    } finally {
+      this.accountActionBusy.set(false);
+    }
   }
 
   onFileSelected(event: Event): void {
@@ -232,17 +477,26 @@ export class SettingsPage implements OnInit, OnDestroy {
 
     try {
       await this.auth.updateProfile({
+        language: this.language(),
+        timezone: this.timezone(),
         name: this.name().trim(),
         location: this.location().trim(),
         aboutMe: this.aboutMe().trim(),
         showGroups: this.showGroups(),
         showMaritalStatus: this.showMaritalStatus(),
+        showSocialLinks: this.showSocialLinks(),
+        showOccupation: this.showOccupation(),
+        showInterests: this.showInterests(),
         birthDate: this.birthDate(),
         gender: this.gender(),
         interests: this.interests(),
         maritalStatus: this.maritalStatus(),
         occupation: this.occupation(),
         contactPermission: this.contactPermission(),
+        facebookUrl: this.facebookUrl().trim(),
+        instagramUrl: this.instagramUrl().trim(),
+        twitterUrl: this.twitterUrl().trim(),
+        linkedinUrl: this.linkedinUrl().trim(),
         avatar: this.selectedFile(),
         removeAvatar: this.removeAvatar(),
       });
@@ -253,16 +507,20 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.notice.set('Tu configuración se ha guardado.');
     } catch (error) {
       this.error.set(
-        error instanceof HttpErrorResponse &&
-          typeof error.error === 'object' &&
-          error.error !== null &&
-          typeof (error.error as { message?: unknown }).message === 'string'
-          ? (error.error as { message: string }).message
-          : 'No se pudo guardar la configuración. Inténtalo de nuevo.',
+        this.readErrorMessage(error, 'No se pudo guardar la configuración. Inténtalo de nuevo.'),
       );
     } finally {
       this.saving.set(false);
     }
+  }
+
+  private readErrorMessage(error: unknown, fallback: string): string {
+    return error instanceof HttpErrorResponse &&
+      typeof error.error === 'object' &&
+      error.error !== null &&
+      typeof (error.error as { message?: unknown }).message === 'string'
+      ? (error.error as { message: string }).message
+      : fallback;
   }
 
   private revokeObjectUrl(): void {

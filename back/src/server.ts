@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import app from './app.js';
 import { connectDatabase } from './config/database.js';
+import { processDueSubscriptionCancellations } from './services/subscriptions.js';
 
 async function startServer(): Promise<void> {
   const secret = process.env['JWT_SECRET'];
@@ -8,6 +9,13 @@ async function startServer(): Promise<void> {
     throw new Error('Configura JWT_SECRET con al menos 32 caracteres antes de iniciar.');
   }
   await connectDatabase();
+
+  const cleanupTimer = setInterval(() => {
+    processDueSubscriptionCancellations().catch((error: unknown) => {
+      console.error('No se pudieron procesar las bajas de suscripción:', error);
+    });
+  }, 60 * 60 * 1000);
+  cleanupTimer.unref();
 
   const port = Number(process.env['PORT'] ?? 3000);
   app.listen(port, '0.0.0.0', () => console.log(`Singles Plans API listening on port ${port}.`));

@@ -8,6 +8,13 @@ export interface PublicUserGroup {
   status?: GroupStatus;
 }
 
+export interface PublicSocialLinks {
+  facebook?: string;
+  instagram?: string;
+  twitter?: string;
+  linkedin?: string;
+}
+
 export interface PublicUserProfile {
   id: string;
   name: string;
@@ -18,5 +25,7 @@ export interface PublicUserProfile {
   memberSince: string;
   canContact: boolean;
   maritalStatus?: string;
+  occupation?: string;
+  socialLinks?: PublicSocialLinks;
   groups: PublicUserGroup[];
 }

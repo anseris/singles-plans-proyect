@@ -17,6 +17,7 @@ export interface GroupItem {
   interests?: string[];
   plan?: 'standard' | 'pro';
   status?: GroupStatus;
+  subscriptionCancelAt?: string | null;
 }
 
 export interface CreateGroupInput extends Omit<GroupItem, '_id' | 'ageRange' | 'imageUrl' | 'interests' | 'status'> {

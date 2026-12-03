@@ -60,15 +60,97 @@
           <button
             type="button"
             role="tab"
-            [class.active]="activeTab() === 'privacy'"
-            [attr.aria-selected]="activeTab() === 'privacy'"
-            (click)="selectTab('privacy')"
+            [class.active]="activeTab() === 'security'"
+            [attr.aria-selected]="activeTab() === 'security'"
+            (click)="selectTab('security')"
           >
-            Privacidad
+            Seguridad
           </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="activeTab() === 'account'"
+            [attr.aria-selected]="activeTab() === 'account'"
+            (click)="selectTab('account')"
+          >
+            Gestión de cuentas
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="activeTab() === 'social'"
+            [attr.aria-selected]="activeTab() === 'social'"
+            (click)="selectTab('social')"
+          >
+            Redes sociales
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="activeTab() === 'interests'"
+            [attr.aria-selected]="activeTab() === 'interests'"
+            (click)="selectTab('interests')"
+          >
+            Intereses
+          </button>
+          @if (currentUser.superusuario) {
+            <button
+              type="button"
+              role="tab"
+              [class.active]="activeTab() === 'subscriptions'"
+              [attr.aria-selected]="activeTab() === 'subscriptions'"
+              (click)="selectTab('subscriptions')"
+            >
+              Suscripciones de organizador
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [class.active]="activeTab() === 'payment-methods'"
+              [attr.aria-selected]="activeTab() === 'payment-methods'"
+              (click)="selectTab('payment-methods')"
+            >
+              Métodos de pago
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [class.active]="activeTab() === 'payments-made'"
+              [attr.aria-selected]="activeTab() === 'payments-made'"
+              (click)="selectTab('payments-made')"
+            >
+              Pagos realizados
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [class.active]="activeTab() === 'payments-received'"
+              [attr.aria-selected]="activeTab() === 'payments-received'"
+              (click)="selectTab('payments-received')"
+            >
+              Pagos recibidos
+            </button>
+          }
         </nav>
 
         <div class="settings-panel" role="tabpanel">
+          @if (isBillingTab() && billingNotice()) {
+            <div class="alert success" role="status">{{ billingNotice() }}</div>
+          }
+          @if (isBillingTab() && billingError()) {
+            <div class="alert error" role="alert">
+              {{ billingError() }}
+              <button type="button" class="billing-retry" (click)="loadBillingOverview()">
+                Reintentar
+              </button>
+            </div>
+          }
+          @if (isBillingTab() && billingLoading()) {
+            <div class="billing-loading" role="status">
+              <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+              Cargando información de pagos…
+            </div>
+          }
           @switch (activeTab()) {
             @case ('profile') {
               <div class="settings-section-heading">
@@ -115,56 +197,6 @@
                   <small>{{ aboutMe().length }}/1000</small>
                 </label>
               </div>
-
-              <div class="settings-switch">
-                <span>
-                  <span class="switch-label">
-                    Mostrar grupos de Plandeando
-                    <span
-                      class="info-icon"
-                      tabindex="0"
-                      role="img"
-                      aria-label="Todos los usuarios podrán ver tus grupos"
-                      data-tooltip="Todos los usuarios podrán ver tus grupos"
-                    >
-                      <i class="pi pi-info-circle"></i>
-                    </span>
-                  </span>
-                  <small>Controla si tus comunidades son visibles.</small>
-                </span>
-                <input
-                  type="checkbox"
-                  name="showGroups"
-                  aria-label="Mostrar grupos de Plandeando"
-                  [ngModel]="showGroups()"
-                  (ngModelChange)="showGroups.set($event)"
-                />
-              </div>
-
-              <div class="settings-switch">
-                <span>
-                  <span class="switch-label">
-                    Mostrar estado civil
-                    <span
-                      class="info-icon"
-                      tabindex="0"
-                      role="img"
-                      aria-label="Todos los usuarios podrán ver tu estado civil"
-                      data-tooltip="Todos los usuarios podrán ver tu estado civil"
-                    >
-                      <i class="pi pi-info-circle"></i>
-                    </span>
-                  </span>
-                  <small>Controla si se muestra en tu perfil.</small>
-                </span>
-                <input
-                  type="checkbox"
-                  name="showMaritalStatus"
-                  aria-label="Mostrar estado civil"
-                  [ngModel]="showMaritalStatus()"
-                  (ngModelChange)="showMaritalStatus.set($event)"
-                />
-              </div>
             }
             @case ('personal') {
               <div class="settings-section-heading">
@@ -173,7 +205,18 @@
               </div>
               <div class="settings-grid">
                 <label class="settings-field" for="settings-birthdate">
-                  <span>Fecha de nacimiento</span>
+                  <span class="field-label">
+                    Fecha de nacimiento
+                    <span
+                      class="info-icon"
+                      tabindex="0"
+                      role="img"
+                      aria-label="La edad solo es visible para administración."
+                      data-tooltip="La edad solo es visible para administración."
+                    >
+                      <i class="pi pi-info-circle"></i>
+                    </span>
+                  </span>
                   <input
                     id="settings-birthdate"
                     name="birthDate"
@@ -196,35 +239,6 @@
                     }
                   </select>
                 </label>
-                <div class="settings-field full">
-                  <span id="settings-interests">Intereses</span>
-                  <div class="interest-tags" aria-labelledby="settings-interests">
-                    @for (interest of availableInterests(); track interest) {
-                      <button
-                        type="button"
-                        class="interest-tag"
-                        [class.selected]="interests().includes(interest)"
-                        [attr.aria-pressed]="interests().includes(interest)"
-                        (click)="toggleInterest(interest)"
-                      >
-                        {{ interest }}
-                      </button>
-                    }
-                  </div>
-                  <div class="custom-interest-add">
-                    <input
-                      type="text"
-                      name="customInterest"
-                      maxlength="40"
-                      placeholder="Añadir otro interés"
-                      aria-label="Añadir otro interés"
-                      [value]="customInterestDraft()"
-                      (input)="customInterestDraft.set($any($event.target).value)"
-                    />
-                    <button type="button" (click)="addCustomInterest()">Añadir</button>
-                  </div>
-                  <small>Elige hasta 10 intereses. {{ interests().length }}/10 seleccionados. Los intereses que añadas aquí se guardarán solo en tu perfil.</small>
-                </div>
                 <label class="settings-field" for="settings-marital">
                   <span>Estado civil</span>
                   <select
@@ -253,12 +267,141 @@
                 </label>
               </div>
             }
-            @case ('privacy') {
+            @case ('security') {
               <div class="settings-section-heading">
-                <h2>Privacidad</h2>
-                <p>Decide quién puede contactarte dentro de la plataforma.</p>
+                <h2>Seguridad</h2>
+                <p>Decide qué información de tu perfil es visible para los demás.</p>
               </div>
-              <h3 class="settings-subheading">Contactos</h3>
+
+              <h3 class="settings-subheading">Visibilidad del perfil</h3>
+              <div class="settings-switches">
+                <div class="settings-switch">
+                  <span>
+                    <span class="switch-label">
+                      Mostrar grupos de Plandeando
+                      <span
+                        class="info-icon"
+                        tabindex="0"
+                        role="img"
+                        aria-label="Todos los usuarios podrán ver tus grupos"
+                        data-tooltip="Todos los usuarios podrán ver tus grupos"
+                      >
+                        <i class="pi pi-info-circle"></i>
+                      </span>
+                    </span>
+                    <small>Controla si tus comunidades son visibles.</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    name="showGroups"
+                    aria-label="Mostrar grupos de Plandeando"
+                    [ngModel]="showGroups()"
+                    (ngModelChange)="showGroups.set($event)"
+                  />
+                </div>
+
+                <div class="settings-switch">
+                  <span>
+                    <span class="switch-label">
+                      Mostrar estado civil
+                      <span
+                        class="info-icon"
+                        tabindex="0"
+                        role="img"
+                        aria-label="Todos los usuarios podrán ver tu estado civil"
+                        data-tooltip="Todos los usuarios podrán ver tu estado civil"
+                      >
+                        <i class="pi pi-info-circle"></i>
+                      </span>
+                    </span>
+                    <small>Controla si se muestra en tu perfil.</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    name="showMaritalStatus"
+                    aria-label="Mostrar estado civil"
+                    [ngModel]="showMaritalStatus()"
+                    (ngModelChange)="showMaritalStatus.set($event)"
+                  />
+                </div>
+
+                <div class="settings-switch">
+                  <span>
+                    <span class="switch-label">
+                      Mostrar redes sociales
+                      <span
+                        class="info-icon"
+                        tabindex="0"
+                        role="img"
+                        aria-label="Todos los usuarios podrán ver tus redes sociales"
+                        data-tooltip="Todos los usuarios podrán ver tus redes sociales"
+                      >
+                        <i class="pi pi-info-circle"></i>
+                      </span>
+                    </span>
+                    <small>Controla si tus perfiles sociales son visibles.</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    name="showSocialLinks"
+                    aria-label="Mostrar redes sociales"
+                    [ngModel]="showSocialLinks()"
+                    (ngModelChange)="showSocialLinks.set($event)"
+                  />
+                </div>
+
+                <div class="settings-switch">
+                  <span>
+                    <span class="switch-label">
+                      Mostrar trabajo
+                      <span
+                        class="info-icon"
+                        tabindex="0"
+                        role="img"
+                        aria-label="Todos los usuarios podrán ver tu profesión"
+                        data-tooltip="Todos los usuarios podrán ver tu profesión"
+                      >
+                        <i class="pi pi-info-circle"></i>
+                      </span>
+                    </span>
+                    <small>Controla si se muestra tu sector profesional.</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    name="showOccupation"
+                    aria-label="Mostrar trabajo"
+                    [ngModel]="showOccupation()"
+                    (ngModelChange)="showOccupation.set($event)"
+                  />
+                </div>
+
+                <div class="settings-switch">
+                  <span>
+                    <span class="switch-label">
+                      Mostrar intereses
+                      <span
+                        class="info-icon"
+                        tabindex="0"
+                        role="img"
+                        aria-label="Todos los usuarios podrán ver tus intereses"
+                        data-tooltip="Todos los usuarios podrán ver tus intereses"
+                      >
+                        <i class="pi pi-info-circle"></i>
+                      </span>
+                    </span>
+                    <small>Controla si tus intereses son visibles.</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    name="showInterests"
+                    aria-label="Mostrar intereses"
+                    [ngModel]="showInterests()"
+                    (ngModelChange)="showInterests.set($event)"
+                  />
+                </div>
+              </div>
+
+              <h3 class="settings-subheading settings-subheading-spaced">Contactos</h3>
               <div class="settings-grid">
                 <label class="settings-field full" for="settings-contact">
                   <span>Quien puede contactar contigo en Plandeando</span>
@@ -275,17 +418,584 @@
                 </label>
               </div>
             }
+            @case ('account') {
+              <div class="settings-section-heading">
+                <h2>Gestión de cuentas</h2>
+                <p>Administra los datos de acceso y el estado de tu cuenta.</p>
+              </div>
+              <div class="settings-grid">
+                <label class="settings-field" for="settings-email">
+                  <span>Email</span>
+                  <input
+                    id="settings-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    [value]="email()"
+                    disabled
+                  />
+                </label>
+                <label class="settings-field" for="settings-language">
+                  <span>Idioma</span>
+                  <select
+                    id="settings-language"
+                    name="language"
+                    [ngModel]="language()"
+                    (ngModelChange)="language.set($event)"
+                  >
+                    @for (option of languageOptions; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="settings-field full" for="settings-timezone">
+                  <span>Zona horaria</span>
+                  <select
+                    id="settings-timezone"
+                    name="timezone"
+                    [ngModel]="timezone()"
+                    (ngModelChange)="timezone.set($event)"
+                  >
+                    @for (option of timezoneOptions; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+
+              <h3 class="settings-subheading settings-subheading-spaced">Acciones de la cuenta</h3>
+              @if (isDeactivated()) {
+                <div class="account-status" role="status">
+                  <div>
+                    <strong>Tu cuenta está desactivada</strong>
+                    <p>
+                      No eres visible para el resto de usuarios. Actívala para volver a aparecer en
+                      Plandeando.
+                    </p>
+                  </div>
+                  <button
+                    class="account-button activate"
+                    type="button"
+                    [disabled]="reactivating()"
+                    (click)="reactivateAccount()"
+                  >
+                    <i class="pi pi-check-circle"></i>
+                    {{ reactivating() ? 'Activando…' : 'Activar cuenta' }}
+                  </button>
+                </div>
+              }
+              <div class="account-actions">
+                <button class="account-button" type="button" (click)="openPasswordDialog()">
+                  <i class="pi pi-lock"></i>
+                  Cambiar de contraseña
+                </button>
+                @if (!isDeactivated()) {
+                  <button class="account-button warning" type="button" (click)="openAccountAction('deactivate')">
+                    <i class="pi pi-ban"></i>
+                    Desactivar cuenta
+                  </button>
+                }
+                <button class="account-button danger" type="button" (click)="openAccountAction('delete')">
+                  <i class="pi pi-trash"></i>
+                  Eliminar cuenta
+                </button>
+              </div>
+            }
+            @case ('social') {
+              <div class="settings-section-heading">
+                <h2>Redes sociales</h2>
+                <p>Añade tus perfiles para que otros miembros puedan conocerte mejor.</p>
+              </div>
+              <div class="settings-grid">
+                <label class="settings-field" for="settings-facebook">
+                  <span>Facebook</span>
+                  <div class="social-input">
+                    <i class="pi pi-facebook" aria-hidden="true"></i>
+                    <input
+                      id="settings-facebook"
+                      name="facebookUrl"
+                      type="url"
+                      maxlength="300"
+                      placeholder="https://facebook.com/tu-perfil"
+                      [ngModel]="facebookUrl()"
+                      (ngModelChange)="facebookUrl.set($event)"
+                    />
+                  </div>
+                </label>
+                <label class="settings-field" for="settings-instagram">
+                  <span>Instagram</span>
+                  <div class="social-input">
+                    <i class="pi pi-instagram" aria-hidden="true"></i>
+                    <input
+                      id="settings-instagram"
+                      name="instagramUrl"
+                      type="url"
+                      maxlength="300"
+                      placeholder="https://instagram.com/tu-usuario"
+                      [ngModel]="instagramUrl()"
+                      (ngModelChange)="instagramUrl.set($event)"
+                    />
+                  </div>
+                </label>
+                <label class="settings-field" for="settings-twitter">
+                  <span>Twitter</span>
+                  <div class="social-input">
+                    <i class="pi pi-twitter" aria-hidden="true"></i>
+                    <input
+                      id="settings-twitter"
+                      name="twitterUrl"
+                      type="url"
+                      maxlength="300"
+                      placeholder="https://twitter.com/tu-usuario"
+                      [ngModel]="twitterUrl()"
+                      (ngModelChange)="twitterUrl.set($event)"
+                    />
+                  </div>
+                </label>
+                <label class="settings-field" for="settings-linkedin">
+                  <span>LinkedIn</span>
+                  <div class="social-input">
+                    <i class="pi pi-linkedin" aria-hidden="true"></i>
+                    <input
+                      id="settings-linkedin"
+                      name="linkedinUrl"
+                      type="url"
+                      maxlength="300"
+                      placeholder="https://linkedin.com/in/tu-perfil"
+                      [ngModel]="linkedinUrl()"
+                      (ngModelChange)="linkedinUrl.set($event)"
+                    />
+                  </div>
+                </label>
+              </div>
+              <p class="settings-help">
+                Recuerda activar «Mostrar redes sociales» en la pestaña Seguridad para que sean visibles en tu perfil.
+              </p>
+            }
+            @case ('interests') {
+              <div class="settings-section-heading">
+                <h2>Intereses</h2>
+                <p>Elige los intereses que mejor te representan.</p>
+              </div>
+              <div class="settings-field full">
+                <span id="settings-interests">Tus intereses</span>
+                <div class="interest-tags" aria-labelledby="settings-interests">
+                  @for (interest of availableInterests(); track interest) {
+                    <button
+                      type="button"
+                      class="interest-tag"
+                      [class.selected]="interests().includes(interest)"
+                      [attr.aria-pressed]="interests().includes(interest)"
+                      (click)="toggleInterest(interest)"
+                    >
+                      {{ interest }}
+                    </button>
+                  }
+                </div>
+                <div class="custom-interest-add">
+                  <input
+                    type="text"
+                    name="customInterest"
+                    maxlength="40"
+                    placeholder="Añadir otro interés"
+                    aria-label="Añadir otro interés"
+                    [value]="customInterestDraft()"
+                    (input)="customInterestDraft.set($any($event.target).value)"
+                  />
+                  <button type="button" (click)="addCustomInterest()">Añadir</button>
+                </div>
+                <small>Elige hasta 10 intereses. {{ interests().length }}/10 seleccionados. Los intereses que añadas aquí se guardarán solo en tu perfil.</small>
+              </div>
+            }
+            @case ('subscriptions') {
+              <div class="settings-section-heading">
+                <h2>Suscripciones de organizador</h2>
+                <p>Consulta el plan asociado a cada grupo y gestiona su renovación.</p>
+              </div>
+              @if (billingOverview(); as overview) {
+                @if (overview.subscriptions.length) {
+                  <div class="subscription-list">
+                    @for (subscription of overview.subscriptions; track subscription.groupId) {
+                      <article class="subscription-card">
+                        <header class="subscription-card-header">
+                          <div>
+                            <p class="eyebrow">GRUPO</p>
+                            <h3>{{ subscription.groupName }}</h3>
+                          </div>
+                          <span
+                            class="subscription-status"
+                            [class.cancelling]="subscription.status === 'cancelling'"
+                          >
+                            {{ subscription.status === 'cancelling' ? 'Baja programada' : 'Activa' }}
+                          </span>
+                        </header>
+                        <div class="subscription-plan-summary">
+                          <strong>{{ subscription.planLabel }}</strong>
+                          <span>
+                            {{ formatBillingAmount(subscription.price) }} /
+                            {{ subscription.billingCycle === 'month' ? 'mes' : 'evento' }}
+                          </span>
+                        </div>
+                        @if (subscription.plan === 'standard') {
+                          <p class="subscription-description">
+                            Los primeros {{ subscription.freeEvents }} eventos del grupo son gratis.
+                          </p>
+                        } @else {
+                          <p class="subscription-description">Publicación ilimitada de eventos.</p>
+                        }
+                        <p class="subscription-detail">
+                          {{ subscription.eventsCount }} eventos · Desde
+                          {{ formatBillingDate(subscription.startedAt) }}
+                        </p>
+                        @if (subscription.cancelAt; as cancelAt) {
+                          <div class="subscription-cancellation" role="status">
+                            El grupo y todos sus eventos se eliminarán el
+                            <strong>{{ formatBillingDate(cancelAt) }}</strong>.
+                          </div>
+                        }
+                        <div class="subscription-actions">
+                          <button
+                            class="account-button"
+                            type="button"
+                            [disabled]="billingActionBusy()"
+                            (click)="openChangePlan(subscription)"
+                          >
+                            <i class="pi pi-pencil" aria-hidden="true"></i>
+                            Cambiar
+                          </button>
+                          @if (subscription.status === 'cancelling') {
+                            <button class="account-button warning" type="button" disabled>
+                              <i class="pi pi-calendar" aria-hidden="true"></i>
+                              Cancelación programada
+                            </button>
+                          } @else {
+                            <button
+                              class="account-button danger"
+                              type="button"
+                              [disabled]="billingActionBusy()"
+                              (click)="openCancelSubscription(subscription)"
+                            >
+                              <i class="pi pi-times-circle" aria-hidden="true"></i>
+                              Cancelar suscripción
+                            </button>
+                          }
+                        </div>
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <div class="billing-empty">
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                    <p>Aún no tienes grupos con una suscripción de organizador.</p>
+                  </div>
+                }
+              }
+            }
+            @case ('payment-methods') {
+              <div class="settings-section-heading">
+                <h2>Métodos de pago</h2>
+                <p>Métodos de demostración para tus suscripciones de organizador.</p>
+              </div>
+              @if (billingOverview(); as overview) {
+                @if (overview.paymentMethods.length) {
+                  <div class="payment-method-list">
+                    @for (method of overview.paymentMethods; track method.id) {
+                      <article class="payment-method-card">
+                        <span class="payment-method-icon"><i class="pi pi-credit-card" aria-hidden="true"></i></span>
+                        <div class="payment-method-copy">
+                          <strong>{{ method.brand }} terminada en {{ method.last4 }}</strong>
+                          <small>{{ method.holder }} · Caduca {{ method.expiry }}</small>
+                        </div>
+                        @if (method.isDefault) {
+                          <span class="payment-method-default">Principal</span>
+                        }
+                        @if (method.simulated) {
+                          <span class="payment-simulated">Simulado</span>
+                        }
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <div class="billing-empty">
+                    <i class="pi pi-credit-card" aria-hidden="true"></i>
+                    <p>No hay métodos de pago guardados.</p>
+                  </div>
+                }
+              }
+              <p class="settings-help">
+                Esta información es ficticia. No se guardan tarjetas ni se realiza ningún cargo real.
+              </p>
+            }
+            @case ('payments-made') {
+              <div class="settings-section-heading">
+                <h2>Pagos realizados</h2>
+                <p>Historial simulado de los cargos de tus grupos.</p>
+              </div>
+              @if (billingOverview(); as overview) {
+                @if (overview.paymentsMade.length) {
+                  <div class="payment-record-list">
+                    @for (payment of overview.paymentsMade; track payment.id) {
+                      <article class="payment-record">
+                        <div>
+                          <strong>{{ payment.concept }}</strong>
+                          <small>{{ payment.groupName }} · {{ formatBillingDate(payment.date) }}</small>
+                        </div>
+                        <div class="payment-record-amount">
+                          <strong>{{ formatBillingAmount(payment.amount) }}</strong>
+                          <span class="payment-simulated">Simulado</span>
+                        </div>
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <div class="billing-empty">
+                    <i class="pi pi-euro" aria-hidden="true"></i>
+                    <p>Todavía no hay pagos realizados.</p>
+                  </div>
+                }
+              }
+              <p class="settings-help">Los cargos mostrados son simulados; no se ha procesado ningún pago real.</p>
+            }
+            @case ('payments-received') {
+              <div class="settings-section-heading">
+                <h2>Pagos recibidos</h2>
+                <p>Ingresos simulados de las reservas de tus eventos de pago.</p>
+              </div>
+              @if (billingOverview(); as overview) {
+                @if (overview.paymentsReceived.length) {
+                  <div class="payment-record-list">
+                    @for (payment of overview.paymentsReceived; track payment.id) {
+                      <article class="payment-record">
+                        <div>
+                          <strong>{{ payment.concept }}</strong>
+                          <small>{{ payment.groupName }} · {{ formatBillingDate(payment.date) }}</small>
+                        </div>
+                        <div class="payment-record-amount received">
+                          <strong>+{{ formatBillingAmount(payment.amount) }}</strong>
+                          <span class="payment-simulated">Simulado</span>
+                        </div>
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <div class="billing-empty">
+                    <i class="pi pi-arrow-down" aria-hidden="true"></i>
+                    <p>Todavía no hay pagos recibidos.</p>
+                  </div>
+                }
+              }
+              <p class="settings-help">Los ingresos mostrados son simulados; no se ha recibido dinero real.</p>
+            }
           }
         </div>
 
-        <footer class="settings-footer">
-          <button class="settings-submit" type="submit" [disabled]="!canSave()">
-            {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
-          </button>
-        </footer>
+        @if (!isBillingTab()) {
+          <footer class="settings-footer">
+            <button class="settings-submit" type="submit" [disabled]="!canSave()">
+              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          </footer>
+        }
       </form>
     } @else {
       <div class="alert info" role="status">Inicia sesión para cambiar tu configuración.</div>
     }
   </div>
+
+  <p-dialog
+    [visible]="passwordDialogOpen()"
+    header="Cambiar de contraseña"
+    [closeOnEscape]="!changingPassword()"
+    (visibleChange)="!$event && closePasswordDialog()"
+    styleClass="settings-dialog"
+  >
+    <form class="dialog-form" (ngSubmit)="changePassword()">
+      @if (passwordError()) {
+        <div class="alert error" role="alert">{{ passwordError() }}</div>
+      }
+      @if (passwordNotice()) {
+        <div class="alert success" role="status">{{ passwordNotice() }}</div>
+      }
+      <label class="settings-field" for="current-password">
+        <span>Contraseña actual</span>
+        <p-password
+          inputId="current-password"
+          name="currentPassword"
+          autocomplete="current-password"
+          [toggleMask]="true"
+          [ngModel]="currentPassword()"
+          (ngModelChange)="currentPassword.set($event)"
+        />
+      </label>
+      <label class="settings-field" for="new-password">
+        <span>Nueva contraseña</span>
+        <p-password
+          inputId="new-password"
+          name="newPassword"
+          autocomplete="new-password"
+          [toggleMask]="true"
+          [ngModel]="newPassword()"
+          (ngModelChange)="newPassword.set($event)"
+        />
+        <small>Entre 8 y 72 caracteres.</small>
+      </label>
+      <label class="settings-field" for="confirm-password">
+        <span>Repite la nueva contraseña</span>
+        <p-password
+          inputId="confirm-password"
+          name="confirmPassword"
+          autocomplete="new-password"
+          [toggleMask]="true"
+          [ngModel]="confirmPassword()"
+          (ngModelChange)="confirmPassword.set($event)"
+        />
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-cancel" (click)="closePasswordDialog()">Cancelar</button>
+        <button type="submit" class="settings-submit" [disabled]="!canChangePassword()">
+          {{ changingPassword() ? 'Guardando…' : 'Cambiar contraseña' }}
+        </button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <p-dialog
+    [visible]="accountAction() !== null"
+    [header]="accountActionTitle()"
+    [closeOnEscape]="!accountActionBusy()"
+    (visibleChange)="!$event && closeAccountAction()"
+    styleClass="settings-dialog account-action-dialog"
+  >
+    @if (accountActionError()) {
+      <div class="alert error" role="alert">{{ accountActionError() }}</div>
+    }
+    @if (accountAction() === 'delete') {
+      <p class="dialog-copy">
+        Esta acción eliminará tu cuenta y todos los datos asociados de forma permanente, incluidos
+        tus intereses, tus redes sociales, los eventos y los grupos que hayas creado.
+      </p>
+      <p class="dialog-warning">Esta acción no se puede deshacer.</p>
+    } @else {
+      <p class="dialog-copy">
+        Tu cuenta dejará de ser visible para el resto de usuarios, pero tus datos se conservarán en
+        la base de datos. Podrás volver a activarla cuando quieras iniciando sesión y pulsando
+        «Activar cuenta».
+      </p>
+    }
+    <div class="dialog-actions">
+      <button type="button" class="dialog-cancel" (click)="closeAccountAction()">Cancelar</button>
+      <button
+        type="button"
+        class="settings-submit danger"
+        [disabled]="accountActionBusy()"
+        (click)="confirmAccountAction()"
+      >
+        {{
+          accountActionBusy()
+            ? 'Procesando…'
+            : accountAction() === 'delete'
+              ? 'Sí, eliminar mi cuenta'
+              : 'Sí, desactivar mi cuenta'
+        }}
+      </button>
+    </div>
+  </p-dialog>
+
+  <p-dialog
+    [visible]="cancelSubscriptionTarget() !== null"
+    header="Cancelar suscripción"
+    [closeOnEscape]="!billingActionBusy()"
+    (visibleChange)="!$event && closeCancelSubscription()"
+    styleClass="settings-dialog subscription-dialog"
+  >
+    @if (cancelSubscriptionTarget(); as subscription) {
+      <p class="dialog-copy">
+        Al confirmar, la suscripción del grupo <strong>{{ subscription.groupName }}</strong> se
+        cancelará el último día de este mes. Podrás seguir usando el grupo hasta entonces.
+      </p>
+      <p class="dialog-warning">
+        Ese día se eliminarán el grupo y todos sus eventos.
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-cancel" (click)="closeCancelSubscription()">
+          Volver
+        </button>
+        <button
+          type="button"
+          class="settings-submit danger"
+          [disabled]="billingActionBusy()"
+          (click)="confirmCancelSubscription()"
+        >
+          {{ billingActionBusy() ? 'Programando…' : 'Confirmar cancelación' }}
+        </button>
+      </div>
+    }
+  </p-dialog>
+
+  <p-dialog
+    [visible]="changePlanTarget() !== null"
+    header="Cambiar plan"
+    [closeOnEscape]="!billingActionBusy()"
+    (visibleChange)="!$event && closeChangePlan()"
+    styleClass="settings-dialog subscription-dialog"
+  >
+    @if (changePlanTarget(); as subscription) {
+      <p class="dialog-copy">
+        Elige el nuevo plan para <strong>{{ subscription.groupName }}</strong>.
+      </p>
+      <fieldset class="group-plan-options">
+        <legend>Planes disponibles</legend>
+        <label
+          class="group-plan-card"
+          [class.selected]="selectedPlan() === 'standard'"
+        >
+          <input
+            type="radio"
+            name="changeSubscriptionPlan"
+            value="standard"
+            [checked]="selectedPlan() === 'standard'"
+            [disabled]="billingActionBusy()"
+            (change)="selectedPlan.set('standard')"
+          />
+          <span class="plan-name">Estándar</span>
+          <strong>{{ formatBillingAmount(billingOverview()?.planSettings?.standardPrice ?? 0) }}/evento</strong>
+          <small>Número de eventos ilimitado</small>
+          <small>
+            Los {{ billingOverview()?.planSettings?.standardFreeEvents ?? 0 }} primeros eventos por
+            grupo son gratis
+          </small>
+        </label>
+        <label class="group-plan-card" [class.selected]="selectedPlan() === 'pro'">
+          <input
+            type="radio"
+            name="changeSubscriptionPlan"
+            value="pro"
+            [checked]="selectedPlan() === 'pro'"
+            [disabled]="billingActionBusy()"
+            (change)="selectedPlan.set('pro')"
+          />
+          <span class="plan-name">Pro</span>
+          <strong>{{ formatBillingAmount(billingOverview()?.planSettings?.proMonthlyPrice ?? 0) }}/mes</strong>
+          <small>Número de eventos ilimitado</small>
+          <small>Publicación ilimitada de eventos</small>
+        </label>
+      </fieldset>
+      @if (subscription.status === 'cancelling') {
+        <p class="settings-help">
+          Cambiar de plan también anulará la baja programada del grupo.
+        </p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="dialog-cancel" (click)="closeChangePlan()">Volver</button>
+        <button
+          type="button"
+          class="settings-submit"
+          [disabled]="billingActionBusy() || selectedPlan() === subscription.plan"
+          (click)="confirmChangePlan()"
+        >
+          {{ billingActionBusy() ? 'Cambiando…' : 'Confirmar cambio' }}
+        </button>
+      </div>
+    }
+  </p-dialog>
 </section>

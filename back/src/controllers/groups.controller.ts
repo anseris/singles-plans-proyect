@@ -46,7 +46,7 @@ export async function getGroupDetails(req: Request, res: Response, next: NextFun
     }
 
     const now = new Date();
-    const [organizer, upcomingEvents, pastEvents, members, memberCount] = await Promise.all([
+    const [organizer, upcomingEvents, pastEvents, members] = await Promise.all([
       User.findById(group.createdBy).select('name avatarUrl').lean(),
       Event.find({ group: group._id, status: { $in: ['published', 'cancelled'] }, endsAt: { $gte: now } })
         .populate('group', 'name city status')
@@ -57,10 +57,9 @@ export async function getGroupDetails(req: Request, res: Response, next: NextFun
         .sort({ startsAt: -1 })
         .lean(),
       GroupMembership.find({ group: group._id })
-        .populate('user', 'name avatarUrl')
+        .populate({ path: 'user', select: 'name avatarUrl', match: { deactivatedAt: null } })
         .sort({ createdAt: 1 })
         .lean(),
-      GroupMembership.countDocuments({ group: group._id })
     ]);
 
     res.json({
@@ -76,7 +75,7 @@ export async function getGroupDetails(req: Request, res: Response, next: NextFun
           ? [{ id: String(user._id), name: user.name ?? '', avatarUrl: user.avatarUrl ?? '' }]
           : [];
       }),
-      memberCount
+      memberCount: members.filter((membership) => membership.user).length
     });
   } catch (error) {
     next(error);

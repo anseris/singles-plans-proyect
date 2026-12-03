@@ -7,6 +7,7 @@ import eventsRoutes from './routes/events.routes.js';
 import groupsRoutes from './routes/groups.routes.js';
 import interestsRoutes from './routes/interests.routes.js';
 import messagesRoutes from './routes/messages.routes.js';
+import subscriptionsRoutes from './routes/subscriptions.routes.js';
 import usersRoutes from './routes/users.routes.js';
 
 const app = express();
@@ -32,6 +33,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/interests', interestsRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/subscriptions', subscriptionsRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/messages', messagesRoutes);
 app.use('/api/admin', adminRoutes);

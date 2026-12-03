@@ -46,6 +46,8 @@ const eventSchema = new Schema(
       default: 'pending',
       required: true
     },
+    cancelledByDeactivation: { type: Boolean, default: false },
+    statusBeforeDeactivation: { type: String, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true }
   },
   { timestamps: true }

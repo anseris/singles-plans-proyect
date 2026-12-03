@@ -13,6 +13,10 @@ API REST con Express, TypeScript y MongoDB/Mongoose.
 
 `npm run seed:events` crea 50 eventos publicados (25 en `Grupo 1` de `super@prueba.com` y 25 en `Grupo 3` de `super1@prueba.com`) repartidos a lo largo del mes siguiente, con intereses, ciudades, puntos de encuentro, edades, precios y franjas horarias variados. Los títulos empiezan por `[Filtros] ` y se marcan como `featured` para que aparezcan siempre en la pestaña «Eventos sugeridos»; volver a ejecutar el script sustituye solo esos eventos, sin tocar los demás. Para elegir otro mes, define `SEED_MONTH=YYYY-MM` (por ejemplo, `$env:SEED_MONTH = "2026-12"` en PowerShell).
 
+## Pruebas
+
+`npm test` ejecuta la suite de integración de la API con el runner de Node y `tsx`. Levanta un MongoDB en memoria con `mongodb-memory-server`, así que no necesita la base de datos configurada en `.env`. Cubre el cambio de contraseña, la desactivación y eliminación de cuentas (incluido el borrado en cascada de grupos, eventos, reservas, membresías y chats) y la visibilidad del perfil público. La primera ejecución descarga el binario de MongoDB si no está en caché.
+
 ## Colecciones
 
 - `users`: perfil, email único, hash bcrypt de contraseña y rol (`user` o `admin`).
@@ -26,7 +30,8 @@ API REST con Express, TypeScript y MongoDB/Mongoose.
 ## Endpoints principales
 
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `PATCH /api/auth/me`
-- `POST /api/auth/password/forgot`, `POST /api/auth/password/reset`
+- `POST /api/auth/password/forgot`, `POST /api/auth/password/reset`, `POST /api/auth/password/change`
+- `POST /api/auth/me/deactivate`, `POST /api/auth/me/reactivate`, `DELETE /api/auth/me`
 - `GET /api/groups` (público), `GET /api/groups/mine`, `GET /api/groups/interests`, `POST /api/groups/:id/join` y `POST /api/groups` (requieren sesión salvo el listado público)
 - `GET /api/interests` (catálogo público para el formulario de grupos)
 - `GET /api/events?section=events|trips`, `GET /api/events/mine`, `POST /api/events`, `POST /api/events/:id/enroll`
@@ -75,6 +80,10 @@ Puedes sobrescribir la URI de retorno de cualquier proveedor con `GOOGLE_REDIREC
 
 Los perfiles públicos (`GET /api/users/:id`) incluyen `canContact`, calculado para la sesión que consulta el perfil, sin revelar la opción de privacidad elegida. Los mensajes requieren autenticación; cada creación de conversación y envío vuelve a comprobar la privacidad del destinatario. `GET /api/messages` devuelve las conversaciones, últimos mensajes y no leídos; `POST /api/messages/conversations` recibe `{ "recipientId": "..." }`; `GET /api/messages/:id` devuelve hasta los 100 mensajes más recientes; `POST /api/messages/:id/read` marca como leídos los mensajes recibidos; `POST /api/messages/:id` recibe `{ "content": "..." }` (máximo 2000 caracteres). Solo las personas participantes pueden consultar o modificar sus conversaciones.
 
+Una cuenta desactivada deja de aparecer en perfiles públicos, grupos y asistentes a eventos. Al desactivarse, sus grupos y sus eventos futuros pasan a estado cancelado y las personas apuntadas reciben un aviso por chat; ese aviso sigue siendo visible aunque el organizador esté desactivado, pero no se le pueden enviar mensajes nuevos. Al entrar, `GET /api/auth/me` indica la fecha de desactivación en `deactivatedAt` y la persona puede reactivarla con `POST /api/auth/me/reactivate`. Al reactivarse, se restauran los grupos y los eventos que siguen en plazo, desaparece el sello de cancelado y se envía un nuevo aviso a las personas apuntadas; los eventos que ya han pasado permanecen cancelados.
+
+Al eliminar la cuenta, sus grupos y eventos se borran definitivamente y dejan de aparecer en la aplicación. Antes del borrado se envía a las personas apuntadas el mismo tipo de aviso por chat; estos avisos se conservan para que puedan leerlos, aunque la cuenta aparezca como «Usuario eliminado» y no admita respuestas.
+
 El registro y la recuperación de contraseña exigen un token de Cloudflare Turnstile en `captchaToken`; el inicio de sesión no lo exige. La verificación se inicia solo después de que el usuario marque la casilla «Soy humano». Configura la clave secreta con `TURNSTILE_SECRET_KEY` en `.env`; la clave del sitio va en `front/public/singlesplans-config.js`. Para enviar los correos de restablecimiento con Resend, usa `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587` y `SMTP_USER=resend`; define `SMTP_PASSWORD` con la API key de Resend (`re_...`). En local puedes usar `SMTP_FROM=onboarding@resend.dev`, pero Resend solo entrega esos correos a la dirección asociada a tu cuenta; para otros destinatarios necesitas un dominio verificado. Sin SMTP configurado la API responde 503 y no genera enlaces; el enlace enviado caduca en una hora.
 
 Las vistas públicas de eventos (`section=events`) y viajes (`section=trips`) solo devuelven planes publicados; la segunda incluye viajes y excursiones. Los usuarios registrados pueden crear grupos y proponer eventos sociales (`type: "event"`) dentro de sus propios grupos; estas propuestas quedan pendientes de aprobación. Solo las rutas administrativas permiten crear viajes y excursiones (`type: "trip"` o `"excursion"`). Los eventos guardan la zona o ciudad y el punto de encuentro (nombre, dirección, ID de OpenStreetMap y coordenadas), intereses, edad mínima/máxima (o `null` para cualquier edad a partir de 18), franja horaria, fechas, aforo y precio. Los usuarios pueden reservar plazas iniciando sesión. Al desapuntarse, la reserva se marca como cancelada en lugar de borrarse: la API la excluye del aforo y de «Mis reservas», pero la conserva en la pestaña «Han cancelado» del evento; si la persona vuelve a apuntarse, se reactiva esa misma reserva. El script `seed:admin` puede promover una cuenta existente sin cambiar su contraseña.
@@ -88,3 +97,4 @@ Un usuario registrado crea un grupo indicando nombre y descripción; la ciudad, 
 - `services/`: concentra lógica reutilizable de dominio, como la validación común de experiencias.
 - `models/`: esquemas e índices de Mongoose.
 - `middleware/`, `config/` y `scripts/`: autenticación, configuración de infraestructura y tareas operativas.
+- `test/`: pruebas de integración de la API contra un MongoDB en memoria.
