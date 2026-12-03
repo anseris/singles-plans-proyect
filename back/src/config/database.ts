@@ -7,6 +7,8 @@ import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
 import { User } from '../models/user.model.js';
+import { UserBlock } from '../models/user-block.model.js';
+import { UserReport } from '../models/user-report.model.js';
 
 export async function connectDatabase(): Promise<void> {
   const uri = process.env['MONGODB_URI'];
@@ -32,6 +34,8 @@ export async function connectDatabase(): Promise<void> {
     'enrollments',
     'chatconversations',
     'chatmessages',
+    'userblocks',
+    'userreports',
   ]) {
     if (!existingCollections.has(collectionName)) {
       await database.createCollection(collectionName);
@@ -47,6 +51,8 @@ export async function connectDatabase(): Promise<void> {
     Enrollment.createIndexes(),
     ChatConversation.createIndexes(),
     ChatMessage.createIndexes(),
+    UserBlock.createIndexes(),
+    UserReport.createIndexes(),
   ]);
   // Las reservas y los grupos anteriores al estado de cancelación se consideran activos.
   await Promise.all([

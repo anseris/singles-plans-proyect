@@ -71,6 +71,7 @@
               <span class="attendee-name">
                 {{ attendee.name || 'Usuario de Plandeando' }}
                 @if (attendee.isOrganizer) { <span class="organizer-attendee">Organizador</span> }
+                @if (attendee.isBlockedByMe) { <span class="blocked-attendee">Bloqueado</span> }
               </span>
               @if (activeTab() === 'active') {
                 <i class="pi pi-check-circle" aria-label="Asistencia confirmada"></i>

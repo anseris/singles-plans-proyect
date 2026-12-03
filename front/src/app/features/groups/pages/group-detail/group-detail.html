@@ -221,7 +221,10 @@
                       [avatarUrl]="member.avatarUrl ?? ''"
                       size="small"
                     />
-                    <span>{{ member.name }}</span>
+                    <span class="group-member-name">
+                      {{ member.name }}
+                      @if (member.isBlockedByMe) { <span class="blocked-attendee">Bloqueado</span> }
+                    </span>
                     <i class="pi pi-arrow-up-right"></i>
                   </button>
                 </li>

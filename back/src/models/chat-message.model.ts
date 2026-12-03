@@ -8,7 +8,7 @@ const chatMessageSchema = new Schema(
     content: { type: String, required: true, trim: true, maxlength: 2000 },
     kind: {
       type: String,
-      enum: ['user', 'event-cancelled', 'event-reactivated', 'event-deleted'],
+      enum: ['user', 'event-cancelled', 'event-reactivated', 'event-deleted', 'block-notice'],
       default: 'user',
       required: true,
     },

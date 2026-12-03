@@ -1,4 +1,4 @@
-@if (!ready()) {
+﻿@if (!ready()) {
   <div class="empty-state"><i class="pi pi-spin pi-spinner"></i><p>Cargando administración...</p></div>
 } @else {
   <app-admin-dashboard
@@ -10,6 +10,8 @@
     [notice]="vm.notice()"
     [pendingCount]="vm.pendingCount()"
     [publishedCount]="vm.publishedCount()"
+    [reports]="reports()"
+    [reportsLoading]="reportsLoading()"
     (publicViewRequested)="showPublicView()"
     (groupCreationRequested)="createGroup()"
     (interestCreateRequested)="createInterest($event)"
@@ -17,5 +19,8 @@
     (statusChanged)="updateStatus($event.event, $event.status)"
     (editRequested)="editEvent($event)"
     (deleteRequested)="deleteEvent($event)"
+    (reportDismissed)="dismissReport($event)"
+    (reportMessageSent)="messageReport($event)"
+    (reportedUserDeleted)="deleteReportedUser($event)"
   />
 }

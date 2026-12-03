@@ -24,6 +24,8 @@ export interface PublicUserProfile {
   interests: string[];
   memberSince: string;
   canContact: boolean;
+  isBlockedByMe: boolean;
+  isReportedByMe: boolean;
   maritalStatus?: string;
   occupation?: string;
   socialLinks?: PublicSocialLinks;

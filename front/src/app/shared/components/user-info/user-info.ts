@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, HostListener, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UiDialog } from '../../design-system';
 import { firstValueFrom } from 'rxjs';
@@ -13,7 +14,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
 
 @Component({
   selector: 'app-user-info',
-  imports: [UiDialog, RouterLink, UserAvatar],
+  imports: [UiDialog, RouterLink, UserAvatar, FormsModule],
   templateUrl: './user-info.html',
   styleUrl: './user-info.scss',
 })
@@ -39,6 +40,14 @@ export class UserInfo {
   readonly chatError = signal('');
   readonly startingChat = signal(false);
   readonly expandedAvatarUrl = signal('');
+  readonly menuOpen = signal(false);
+  readonly reportOpen = signal(false);
+  readonly reportReason = signal('');
+  readonly reportSaving = signal(false);
+  readonly reportError = signal('');
+  readonly reportDone = signal('');
+  readonly blockSaving = signal(false);
+  readonly menuRoot = viewChild<ElementRef<HTMLElement>>('menuRoot');
   readonly memberSince = computed(() => {
     const value = this.profile()?.memberSince;
     if (!value) return '';
@@ -69,12 +78,22 @@ export class UserInfo {
         this.loading.set(false);
         this.error.set('');
         this.expandedAvatarUrl.set('');
+        this.menuOpen.set(false);
+        this.reportOpen.set(false);
+        this.reportReason.set('');
+        this.reportError.set('');
+        this.reportDone.set('');
         return;
       }
       this.profile.set(null);
       this.loading.set(true);
       this.error.set('');
       this.expandedAvatarUrl.set('');
+      this.menuOpen.set(false);
+      this.reportOpen.set(false);
+      this.reportReason.set('');
+      this.reportError.set('');
+      this.reportDone.set('');
       void firstValueFrom(this.usersApi.userById(id))
         .then((profile) => {
           if (currentRequest !== this.requestId) return;
@@ -111,11 +130,92 @@ export class UserInfo {
     });
   }
 
+  toggleMenu(event: Event): void {
+    event.stopPropagation();
+    this.menuOpen.update((open) => !open);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.menuOpen()) return;
+    const root = this.menuRoot()?.nativeElement;
+    if (root && !root.contains(event.target as Node)) this.menuOpen.set(false);
+  }
+
+  async toggleBlock(): Promise<void> {
+    const person = this.profile();
+    if (!person || this.blockSaving() || this.isSelf()) return;
+    this.blockSaving.set(true);
+    this.chatError.set('');
+    try {
+      if (person.isBlockedByMe) {
+        await firstValueFrom(this.usersApi.unblockUser(person.id));
+        this.profile.set({ ...person, isBlockedByMe: false });
+      } else {
+        await firstValueFrom(this.usersApi.blockUser(person.id));
+        this.profile.set({ ...person, isBlockedByMe: true, canContact: false });
+      }
+      this.menuOpen.set(false);
+    } catch (error) {
+      this.chatError.set(
+        error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo actualizar el bloqueo. Vuelve a intentarlo.',
+      );
+    } finally {
+      this.blockSaving.set(false);
+    }
+  }
+
+  openReport(): void {
+    this.menuOpen.set(false);
+    this.reportReason.set('');
+    this.reportError.set('');
+    this.reportDone.set('');
+    this.reportOpen.set(true);
+  }
+
+  closeReport(): void {
+    if (this.reportSaving()) return;
+    this.reportOpen.set(false);
+  }
+
+  async submitReport(): Promise<void> {
+    const person = this.profile();
+    const reason = this.reportReason().trim();
+    if (!person || this.reportSaving()) return;
+    if (!reason) {
+      this.reportError.set('Indica el motivo de la denuncia.');
+      return;
+    }
+    this.reportSaving.set(true);
+    this.reportError.set('');
+    try {
+      const response = await firstValueFrom(this.usersApi.reportUser(person.id, reason));
+      this.profile.set({ ...person, isReportedByMe: true, canContact: false });
+      this.reportDone.set(response.message || 'Denuncia enviada.');
+      this.reportReason.set('');
+    } catch (error) {
+      this.reportError.set(
+        error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo enviar la denuncia. Vuelve a intentarlo.',
+      );
+    } finally {
+      this.reportSaving.set(false);
+    }
+  }
+
   close(): void {
+    if (this.reportOpen()) {
+      this.closeReport();
+      return;
+    }
     if (this.expandedAvatarUrl()) {
       this.expandedAvatarUrl.set('');
       return;
     }
+    this.menuOpen.set(false);
     this.closed.emit();
   }
 
@@ -159,6 +259,14 @@ export class UserInfo {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.reportOpen()) {
+      this.closeReport();
+      return;
+    }
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+      return;
+    }
     this.closeAvatar();
   }
 }

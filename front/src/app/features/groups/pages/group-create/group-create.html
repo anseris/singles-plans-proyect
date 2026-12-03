@@ -56,13 +56,33 @@
             <small>Número de eventos ilimitado</small>
             <small>Los {{ vm.planSettings().standardFreeEvents }} primeros eventos por grupo son gratis</small>
           </label>
-          <label class="group-plan-card" [class.selected]="vm.newGroup.plan === 'pro'">
-            <input type="radio" name="groupPlan" value="pro" [checked]="vm.newGroup.plan === 'pro'" (change)="vm.newGroup.plan = 'pro'" />
-            <span class="plan-name">Pro</span>
-            <strong>{{ vm.planSettings().proMonthlyPrice | currency:'EUR':'symbol':'1.0-2':'es-ES' }}/mes</strong>
+
+          <div class="group-plan-card pro-plan-card" [class.selected]="vm.newGroup.plan === 'pro'">
+            <label class="pro-plan-header">
+              <input type="radio" name="groupPlan" value="pro" [checked]="vm.newGroup.plan === 'pro'" (change)="vm.newGroup.plan = 'pro'" />
+              <span class="plan-name">Pro</span>
+            </label>
             <small>Número de eventos ilimitado</small>
             <small>Publicación ilimitada de eventos</small>
-          </label>
+            <div class="pro-billing-options" role="radiogroup" aria-label="Periodo de facturación Pro">
+              @for (option of proBillingOptions(); track option.id) {
+                <button
+                  type="button"
+                  class="pro-billing-option"
+                  [class.selected]="vm.newGroup.proBillingPeriod === option.id"
+                  (click)="vm.newGroup.plan = 'pro'; selectProBilling(option.id)"
+                >
+                  <span class="pro-billing-option-main">
+                    <span class="pro-billing-label">{{ option.label }}</span>
+                    <strong>{{ option.pricePerMonth | currency:'EUR':'symbol':'1.0-0':'es-ES' }} <small>/grupo/mes</small></strong>
+                  </span>
+                  @if (option.id !== 'monthly') {
+                    <span class="pro-billing-discount">-{{ proDiscount(option.id) }}%</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
         </fieldset>
       } @else if (!createdGroup()) {
         <div class="group-preview-wrap">

@@ -8,7 +8,7 @@ import { CurrencyPipe } from '@angular/common';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { GroupDetailView } from '../../../../shared/components/group-detail-view/group-detail-view';
 import { RichTextEditor } from '../../../../shared/components/rich-text-editor/rich-text-editor';
-import type { GroupItem } from '../../models/group.model';
+import { getProBillingOptions, proBillingDiscount, type GroupItem, type ProBillingPeriod } from '../../models/group.model';
 import { GroupsService } from '../../data-access/groups.service';
 import { sanitizeRichText } from '../../../../shared/utils/rich-text';
 
@@ -30,14 +30,28 @@ export class GroupCreatePage {
   readonly createdGroup = signal<GroupItem | null>(null);
   readonly editingId = signal<string | null>(null);
   readonly loadingEdit = signal(false);
+  readonly proBillingOptions = computed(() => getProBillingOptions(this.vm.planSettings()));
   interestDraft = '';
+
+  proDiscount(period: ProBillingPeriod): number {
+    return proBillingDiscount(period, this.vm.planSettings());
+  }
+
+  selectProBilling(period: ProBillingPeriod): void {
+    this.vm.newGroup.proBillingPeriod = period;
+  }
 
   ngOnInit(): void {
     const editingId = this.route.snapshot.queryParamMap.get('editar');
     if (editingId) {
       void this.loadGroupForEdit(editingId);
-    } else {
+      return;
+    }
+    if (!this.vm.newGroup.name.trim()) {
       this.vm.openCreateGroup();
+    } else {
+      this.vm.groupOpen.set(true);
+      this.vm.error.set('');
     }
   }
 
@@ -75,6 +89,11 @@ export class GroupCreatePage {
       }
       return;
     }
+    if (this.vm.newGroup.plan === 'pro') {
+      this.vm.error.set('');
+      void this.router.navigate(['/grupos/crear/pago']);
+      return;
+    }
     const group = await this.vm.submitGroup();
     if (group) this.createdGroup.set(group);
   }
@@ -97,6 +116,7 @@ export class GroupCreatePage {
         imageUrl: details.group.imageUrl ?? '',
         interests: details.group.interests ?? [],
         plan: details.group.plan ?? 'standard',
+        proBillingPeriod: details.group.proBillingPeriod ?? 'monthly',
       };
       this.vm.availableGroupInterests.set(interests);
       this.vm.newGroupInterestOptions.set(

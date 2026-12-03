@@ -1,5 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { unlink } from 'node:fs/promises';
 import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Group } from '../models/group.model.js';
@@ -8,15 +11,28 @@ import { areValidInterests, eventFields, isValidEventInput } from '../services/e
 import { EVENT_DESCRIPTION_MAX, isValidDescription, sanitizeDescription } from '../services/description.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
+import { UserReport } from '../models/user-report.model.js';
+import { User } from '../models/user.model.js';
+import { UserBlock } from '../models/user-block.model.js';
+import { ChatConversation } from '../models/chat-conversation.model.js';
+import { ChatMessage } from '../models/chat-message.model.js';
+import { GroupMembership } from '../models/group-membership.model.js';
+import { notifyOwnedEventAttendeesBeforeDeletion } from '../services/account-lifecycle.js';
 
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const settings = await PlanSettings.findOneAndUpdate(
       { key: 'group-plans' },
-      { $setOnInsert: { standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15 } },
+      { $setOnInsert: { standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15, proSemiannualMonthlyPrice: 12, proAnnualMonthlyPrice: 10 } },
       { upsert: true, new: true }
     ).lean();
-    res.json(settings);
+    res.json({
+      standardPrice: settings?.standardPrice ?? 2,
+      standardFreeEvents: settings?.standardFreeEvents ?? 3,
+      proMonthlyPrice: settings?.proMonthlyPrice ?? 15,
+      proSemiannualMonthlyPrice: settings?.proSemiannualMonthlyPrice ?? 12,
+      proAnnualMonthlyPrice: settings?.proAnnualMonthlyPrice ?? 10,
+    });
   } catch (error) {
     next(error);
   }
@@ -27,15 +43,19 @@ export async function updatePlanSettings(req: Request, res: Response, next: Next
     const standardPrice = Number(req.body['standardPrice']);
     const standardFreeEvents = Number(req.body['standardFreeEvents']);
     const proMonthlyPrice = Number(req.body['proMonthlyPrice']);
+    const proSemiannualMonthlyPrice = Number(req.body['proSemiannualMonthlyPrice']);
+    const proAnnualMonthlyPrice = Number(req.body['proAnnualMonthlyPrice']);
     if (!Number.isFinite(standardPrice) || standardPrice < 0 ||
         !Number.isInteger(standardFreeEvents) || standardFreeEvents < 0 ||
-        !Number.isFinite(proMonthlyPrice) || proMonthlyPrice < 0) {
+        !Number.isFinite(proMonthlyPrice) || proMonthlyPrice < 0 ||
+        !Number.isFinite(proSemiannualMonthlyPrice) || proSemiannualMonthlyPrice < 0 ||
+        !Number.isFinite(proAnnualMonthlyPrice) || proAnnualMonthlyPrice < 0) {
       res.status(400).json({ message: 'Indica valores numéricos válidos para los planes.' });
       return;
     }
     const settings = await PlanSettings.findOneAndUpdate(
       { key: 'group-plans' },
-      { standardPrice, standardFreeEvents, proMonthlyPrice },
+      { standardPrice, standardFreeEvents, proMonthlyPrice, proSemiannualMonthlyPrice, proAnnualMonthlyPrice },
       { upsert: true, new: true, runValidators: true }
     ).lean();
     res.json(settings);
@@ -215,6 +235,246 @@ export async function deleteEvent(req: Request, res: Response, next: NextFunctio
       return;
     }
     await Enrollment.deleteMany({ event: event.id });
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
+function avatarDirectory(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), '../../uploads/avatars');
+}
+
+async function deleteStoredAvatar(url: string): Promise<void> {
+  const prefix = '/uploads/avatars/';
+  if (!url.startsWith(prefix)) return;
+  const filename = basename(url);
+  if (!filename || filename.includes('..') || filename === 'avatars') return;
+  try {
+    await unlink(join(avatarDirectory(), filename));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.error('No se pudo eliminar el avatar anterior:', error);
+    }
+  }
+}
+
+async function purgeUserAccount(userId: string): Promise<boolean> {
+  const user = await User.findById(userId);
+  if (!user) return false;
+
+  await notifyOwnedEventAttendeesBeforeDeletion(user.id);
+
+  const groups = await Group.find({ createdBy: user._id }).select('_id').lean();
+  const groupIds = groups.map((group) => group._id);
+  const eventFilter = groupIds.length
+    ? { $or: [{ createdBy: user._id }, { group: { $in: groupIds } }] }
+    : { createdBy: user._id };
+  const events = await Event.find(eventFilter).select('_id').lean();
+  const eventIds = events.map((event) => event._id);
+  const conversations = await ChatConversation.find({ participants: user._id }).select('_id').lean();
+  const conversationIds = conversations.map((conversation) => conversation._id);
+
+  await ChatMessage.deleteMany({
+    $and: [
+      {
+        $or: [
+          { sender: user._id },
+          { recipient: user._id },
+          ...(conversationIds.length ? [{ conversation: { $in: conversationIds } }] : []),
+        ],
+      },
+      { kind: { $nin: ['event-cancelled', 'event-reactivated', 'event-deleted'] } },
+    ],
+  });
+
+  if (conversationIds.length) {
+    const remaining = await ChatMessage.aggregate<{
+      _id: mongoose.Types.ObjectId;
+      messageId: mongoose.Types.ObjectId;
+      lastMessageAt: Date;
+    }>([
+      { $match: { conversation: { $in: conversationIds } } },
+      { $sort: { createdAt: -1, _id: -1 } },
+      {
+        $group: {
+          _id: '$conversation',
+          messageId: { $first: '$_id' },
+          lastMessageAt: { $first: '$createdAt' },
+        },
+      },
+    ]);
+    const keptConversationIds = new Set(remaining.map((item) => String(item._id)));
+    const emptyConversationIds = conversationIds.filter((id) => !keptConversationIds.has(String(id)));
+    if (emptyConversationIds.length) {
+      await ChatConversation.deleteMany({ _id: { $in: emptyConversationIds } });
+    }
+    await Promise.all(
+      remaining.map((item) =>
+        ChatConversation.updateOne(
+          { _id: item._id },
+          { $set: { lastMessage: item.messageId, lastMessageAt: item.lastMessageAt } },
+        ),
+      ),
+    );
+  }
+
+  await Enrollment.deleteMany({
+    $or: [{ user: user._id }, ...(eventIds.length ? [{ event: { $in: eventIds } }] : [])],
+  });
+  await GroupMembership.deleteMany({
+    $or: [{ user: user._id }, ...(groupIds.length ? [{ group: { $in: groupIds } }] : [])],
+  });
+  await UserBlock.deleteMany({ $or: [{ blocker: user._id }, { blocked: user._id }] });
+  await UserReport.deleteMany({ $or: [{ reporter: user._id }, { reported: user._id }] });
+  if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
+  if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
+  await deleteStoredAvatar(user.avatarUrl ?? '');
+  await User.deleteOne({ _id: user._id });
+  return true;
+}
+
+export async function listReports(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const reports = await UserReport.find()
+      .populate('reporter', 'name email avatarUrl')
+      .populate('reported', 'name email avatarUrl deactivatedAt')
+      .populate('resolvedBy', 'name')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+    res.json(reports);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function dismissReport(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!id || !mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró la denuncia.' });
+      return;
+    }
+    const adminNote = typeof req.body?.['adminNote'] === 'string' ? req.body['adminNote'].trim().slice(0, 2000) : '';
+    const report = await UserReport.findByIdAndUpdate(
+      id,
+      { $set: { status: 'dismissed', adminNote, resolvedAt: new Date(), resolvedBy: req.auth?.userId ?? null } },
+      { new: true },
+    )
+      .populate('reporter', 'name email avatarUrl')
+      .populate('reported', 'name email avatarUrl deactivatedAt')
+      .populate('resolvedBy', 'name')
+      .lean();
+    if (!report) {
+      res.status(404).json({ message: 'No se encontró la denuncia.' });
+      return;
+    }
+    res.json(report);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function messageReportedUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!id || !mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró la denuncia.' });
+      return;
+    }
+    const content = typeof req.body?.['message'] === 'string' ? req.body['message'].trim() : '';
+    if (!content) {
+      res.status(400).json({ message: 'Escribe un mensaje para el usuario denunciado.' });
+      return;
+    }
+    if (content.length > 2000) {
+      res.status(400).json({ message: 'El mensaje es demasiado largo.' });
+      return;
+    }
+    const report = await UserReport.findById(id).populate('reported', 'name email deactivatedAt').lean();
+    if (!report) {
+      res.status(404).json({ message: 'No se encontró la denuncia.' });
+      return;
+    }
+    const reported = report.reported as unknown as { _id?: mongoose.Types.ObjectId; deactivatedAt?: Date | null } | null;
+    const reportedId = reported?._id ? String(reported._id) : '';
+    if (!reportedId) {
+      res.status(404).json({ message: 'El usuario denunciado ya no existe.' });
+      return;
+    }
+    if (reported?.deactivatedAt) {
+      res.status(409).json({ message: 'El usuario denunciado tiene la cuenta desactivada.' });
+      return;
+    }
+
+    const adminId = req.auth!.userId;
+    const pairKey = [adminId, reportedId].sort().join(':');
+    let conversation = await ChatConversation.findOne({ pairKey });
+    if (!conversation) {
+      try {
+        conversation = await ChatConversation.create({ pairKey, participants: [adminId, reportedId] });
+      } catch (error) {
+        if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: number }).code === 11000) {
+          conversation = await ChatConversation.findOne({ pairKey });
+        } else {
+          throw error;
+        }
+      }
+    }
+    if (!conversation) {
+      res.status(500).json({ message: 'No se pudo crear la conversación.' });
+      return;
+    }
+    const message = await ChatMessage.create({
+      conversation: conversation._id,
+      sender: adminId,
+      recipient: reportedId,
+      content,
+      kind: 'user',
+    });
+    conversation.lastMessage = message._id;
+    conversation.lastMessageAt = message.createdAt;
+    await conversation.save();
+
+    const updated = await UserReport.findByIdAndUpdate(
+      id,
+      { $set: { status: 'reviewed', adminNote: content.slice(0, 2000), resolvedAt: new Date(), resolvedBy: adminId } },
+      { new: true },
+    )
+      .populate('reporter', 'name email avatarUrl')
+      .populate('reported', 'name email avatarUrl deactivatedAt')
+      .populate('resolvedBy', 'name')
+      .lean();
+    res.json(updated);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteReportedUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!id || !mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró la denuncia.' });
+      return;
+    }
+    const report = await UserReport.findById(id).lean();
+    if (!report) {
+      res.status(404).json({ message: 'No se encontró la denuncia.' });
+      return;
+    }
+    const reportedId = String(report.reported);
+    const deleted = await purgeUserAccount(reportedId);
+    if (!deleted) {
+      res.status(404).json({ message: 'El usuario denunciado ya no existe.' });
+      return;
+    }
+    // Marcar denuncias relacionadas como revisadas
+    await UserReport.updateMany(
+      { reported: reportedId, status: 'pending' },
+      { $set: { status: 'reviewed', resolvedAt: new Date(), resolvedBy: req.auth?.userId ?? null, adminNote: 'Usuario eliminado por administración.' } },
+    );
     res.status(204).end();
   } catch (error) {
     next(error);

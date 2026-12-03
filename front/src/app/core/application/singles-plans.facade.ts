@@ -129,6 +129,8 @@ export class SinglesPlansFacade {
     standardPrice: 2,
     standardFreeEvents: 3,
     proMonthlyPrice: 15,
+    proSemiannualMonthlyPrice: 12,
+    proAnnualMonthlyPrice: 10,
   });
   readonly user = this.auth.user;
   readonly loading = signal(true);
@@ -343,6 +345,12 @@ export class SinglesPlansFacade {
           ? settings.standardFreeEvents
           : 3,
         proMonthlyPrice: Number.isFinite(settings.proMonthlyPrice) ? settings.proMonthlyPrice : 15,
+        proSemiannualMonthlyPrice: Number.isFinite(settings.proSemiannualMonthlyPrice)
+          ? settings.proSemiannualMonthlyPrice
+          : 12,
+        proAnnualMonthlyPrice: Number.isFinite(settings.proAnnualMonthlyPrice)
+          ? settings.proAnnualMonthlyPrice
+          : 10,
       });
     } catch {
       // Los valores predeterminados se mantienen si el API no está disponible.
@@ -1268,7 +1276,7 @@ export class SinglesPlansFacade {
   }
 
   private emptyGroup(): CreateGroupInput {
-    return { name: '', description: '', city: '', imageUrl: '', interests: [], plan: 'standard' };
+    return { name: '', description: '', city: '', imageUrl: '', interests: [], plan: 'standard', proBillingPeriod: 'monthly' };
   }
 
   private toLocalInput(date: Date): string {

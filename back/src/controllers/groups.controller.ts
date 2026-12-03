@@ -8,15 +8,22 @@ import { GroupMembership } from '../models/group-membership.model.js';
 import { User } from '../models/user.model.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
 import { GROUP_DESCRIPTION_MAX, isValidDescription, sanitizeDescription } from '../services/description.js';
+import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
 
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const settings = await PlanSettings.findOneAndUpdate(
       { key: 'group-plans' },
-      { $setOnInsert: { standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15 } },
+      { $setOnInsert: { standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15, proSemiannualMonthlyPrice: 12, proAnnualMonthlyPrice: 10 } },
       { upsert: true, new: true }
     ).lean();
-    res.json(settings);
+    res.json({
+      standardPrice: settings?.standardPrice ?? 2,
+      standardFreeEvents: settings?.standardFreeEvents ?? 3,
+      proMonthlyPrice: settings?.proMonthlyPrice ?? 15,
+      proSemiannualMonthlyPrice: settings?.proSemiannualMonthlyPrice ?? 12,
+      proAnnualMonthlyPrice: settings?.proAnnualMonthlyPrice ?? 10,
+    });
   } catch (error) {
     next(error);
   }
@@ -31,7 +38,7 @@ export async function listAll(_req: Request, res: Response, next: NextFunction):
   }
 }
 
-export async function getGroupDetails(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getGroupDetails(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
@@ -46,6 +53,9 @@ export async function getGroupDetails(req: Request, res: Response, next: NextFun
     }
 
     const now = new Date();
+    const [hiddenIds, blockedByMeIds] = req.auth?.userId
+      ? await Promise.all([getHiddenUserIdsForViewer(req.auth.userId), getBlockedByViewerIds(req.auth.userId)])
+      : [new Set<string>(), new Set<string>()];
     const [organizer, upcomingEvents, pastEvents, members] = await Promise.all([
       User.findById(group.createdBy).select('name avatarUrl').lean(),
       Event.find({ group: group._id, status: { $in: ['published', 'cancelled'] }, endsAt: { $gte: now } })
@@ -62,20 +72,43 @@ export async function getGroupDetails(req: Request, res: Response, next: NextFun
         .lean(),
     ]);
 
+    const visibleMembers = members.flatMap((membership) => {
+      const user = membership.user as { _id?: unknown; name?: string; avatarUrl?: string } | null;
+      if (!user) return [];
+      const memberId = String(user._id);
+      if (hiddenIds.has(memberId)) return [];
+      return [{ id: memberId, name: user.name ?? '', avatarUrl: user.avatarUrl ?? '', isBlockedByMe: blockedByMeIds.has(memberId) }];
+    });
+
+    const hiddenArray = [...hiddenIds];
+    const allGroupEvents = [...upcomingEvents, ...pastEvents];
+    const hiddenEventCounts = hiddenArray.length && allGroupEvents.length
+      ? await Enrollment.aggregate([
+          {
+            $match: {
+              event: { $in: allGroupEvents.map((event) => event._id) },
+              status: { $ne: 'cancelled' },
+              user: { $in: hiddenArray.map((id) => new mongoose.Types.ObjectId(id)) },
+            },
+          },
+          { $group: { _id: '$event', count: { $sum: 1 } } },
+        ])
+      : [];
+    const hiddenByEvent = new Map(hiddenEventCounts.map((entry: { _id: unknown; count: number }) => [String(entry._id), entry.count]));
+    const adjustEvent = <T extends { _id: unknown; enrolledCount?: number }>(event: T) => ({
+      ...event,
+      enrolledCount: Math.max(0, (event.enrolledCount ?? 0) - (hiddenByEvent.get(String(event._id)) ?? 0)),
+    });
+
     res.json({
       group,
       createdById: String(group.createdBy),
       createdByName: organizer?.name ?? '',
       createdByAvatarUrl: organizer?.avatarUrl ?? '',
-      upcomingEvents,
-      pastEvents,
-      members: members.flatMap((membership) => {
-        const user = membership.user as { _id?: unknown; name?: string; avatarUrl?: string } | null;
-        return user
-          ? [{ id: String(user._id), name: user.name ?? '', avatarUrl: user.avatarUrl ?? '' }]
-          : [];
-      }),
-      memberCount: members.filter((membership) => membership.user).length
+      upcomingEvents: upcomingEvents.map(adjustEvent),
+      pastEvents: pastEvents.map(adjustEvent),
+      members: visibleMembers,
+      memberCount: visibleMembers.length
     });
   } catch (error) {
     next(error);
@@ -166,6 +199,10 @@ export async function createGroup(req: AuthenticatedRequest, res: Response, next
       return;
     }
 
+    const plan = req.body['plan'] === 'pro' ? 'pro' : 'standard';
+    const proBillingPeriod = ['monthly', 'semiannual', 'annual'].includes(req.body['proBillingPeriod'] as string)
+      ? req.body['proBillingPeriod']
+      : 'monthly';
     const group = await Group.create({
       name,
       description,
@@ -174,7 +211,8 @@ export async function createGroup(req: AuthenticatedRequest, res: Response, next
       imageUrl,
       interests: uniqueInterests,
       createdBy: req.auth?.userId,
-      plan: req.body['plan'] === 'pro' ? 'pro' : 'standard'
+      plan,
+      proBillingPeriod,
     });
     await User.updateOne(
       { _id: req.auth?.userId, superusuario: { $ne: true } },
@@ -246,6 +284,9 @@ export async function updateGroup(req: AuthenticatedRequest, res: Response, next
     group.imageUrl = imageUrl;
     group.interests = uniqueInterests;
     group.plan = req.body['plan'] === 'pro' ? 'pro' : 'standard';
+    if (['monthly', 'semiannual', 'annual'].includes(req.body['proBillingPeriod'] as string)) {
+      group.proBillingPeriod = req.body['proBillingPeriod'] as 'monthly' | 'semiannual' | 'annual';
+    }
     if (hasAgeRange) group.set('ageRange', ageRange ?? undefined);
     await group.save();
     res.json(group);

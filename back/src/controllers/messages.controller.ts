@@ -5,6 +5,7 @@ import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { User } from '../models/user.model.js';
 import { getContactDecision } from '../services/contact-permission.js';
+import { isBlockedBy } from '../services/user-blocks.js';
 
 function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
@@ -106,6 +107,7 @@ export async function listConversations(
     const result = await Promise.all(
       conversations.map(async (conversation) => {
         const otherId = otherParticipantId(conversation, userId);
+        if (await isBlockedBy(otherId, userId)) return null;
         const otherUser = usersById.get(otherId);
         const lastMessage = conversation.lastMessage
           ? messagesById.get(String(conversation.lastMessage))
@@ -178,6 +180,10 @@ export async function getConversation(
     }
 
     const recipientId = otherParticipantId(conversation, userId);
+    if (await isBlockedBy(recipientId, userId)) {
+      res.status(404).json({ message: 'Conversación no encontrada.' });
+      return;
+    }
     const [otherUser, messages] = await Promise.all([
       User.findOne({ _id: recipientId })
         .select('name avatarUrl contactPermission deactivatedAt')

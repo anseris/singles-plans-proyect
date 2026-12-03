@@ -86,8 +86,8 @@ describe('SinglesPlansFacade event views', () => {
       joinGroup: () => of({ message: 'ok' }),
       createGroup: () => of(group),
       createInterest: (name: string) => of({ _id: 'interest-1', name }),
-      planSettings: () => of({ standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15 }),
-      updatePlanSettings: () => of({ standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15 }),
+      planSettings: () => of({ standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15, proSemiannualMonthlyPrice: 12, proAnnualMonthlyPrice: 10 }),
+      updatePlanSettings: () => of({ standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15, proSemiannualMonthlyPrice: 12, proAnnualMonthlyPrice: 10 }),
     };
 
     await TestBed.configureTestingModule({

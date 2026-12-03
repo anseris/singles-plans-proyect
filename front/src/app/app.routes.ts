@@ -5,6 +5,7 @@ import { EventAttendeesPage } from './features/events/pages/event-attendees/even
 import { AllEventsPage } from './features/events/pages/all-events/all-events';
 import { EventCreatePage } from './features/events/pages/event-create/event-create';
 import { GroupCreatePage } from './features/groups/pages/group-create/group-create';
+import { GroupPaymentPage } from './features/groups/pages/group-payment/group-payment';
 import { GroupDetail } from './features/groups/pages/group-detail/group-detail';
 import { AllGroupsPage } from './features/groups/pages/all-groups/all-groups';
 import { AdminPage } from './features/admin/pages/admin-page/admin-page';
@@ -24,6 +25,7 @@ export const routes: Routes = [
   { path: 'eventos/detalles/:id', component: EventDetailPage },
   { path: 'eventos/crear', component: EventCreatePage },
   { path: 'grupos/crear', component: GroupCreatePage },
+  { path: 'grupos/crear/pago', component: GroupPaymentPage },
   { path: 'grupos/todos', component: AllGroupsPage },
   { path: 'grupos/:id', component: GroupDetail },
   { path: 'administracion', component: AdminPage },

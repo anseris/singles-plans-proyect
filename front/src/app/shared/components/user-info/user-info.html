@@ -3,7 +3,7 @@
   (visibleChange)="!$event && close()"
   [header]="isSelf() ? 'Mi información' : 'Información de la persona'"
   [modal]="true"
-  [closeOnEscape]="!expandedAvatarUrl()"
+  [closeOnEscape]="!expandedAvatarUrl() && !reportOpen() && !menuOpen()"
   [draggable]="false"
   [resizable]="false"
   styleClass="user-info-dialog"
@@ -22,10 +22,36 @@
           [zoomable]="true"
           (imageClick)="expandAvatar($event)"
         />
-        <div>
+        <div class="user-info-heading">
           <h2>{{ person.name }}</h2>
           @if (memberSince()) { <small>Miembro desde {{ memberSince() }}</small> }
         </div>
+        @if (!isSelf() && auth.user()) {
+          <div class="user-info-menu" #menuRoot>
+            <button
+              type="button"
+              class="user-info-menu-trigger"
+              aria-label="Opciones"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="menuOpen()"
+              (click)="toggleMenu($event)"
+            >
+              <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+            </button>
+            @if (menuOpen()) {
+              <div class="user-info-menu-panel" role="menu">
+                <button type="button" role="menuitem" [disabled]="blockSaving()" (click)="toggleBlock()">
+                  <i class="pi pi-ban" aria-hidden="true"></i>
+                  {{ person.isBlockedByMe ? 'Desbloquear' : 'Bloquear' }}
+                </button>
+                <button type="button" role="menuitem" [disabled]="person.isReportedByMe" (click)="openReport()">
+                  <i class="pi pi-flag" aria-hidden="true"></i>
+                  {{ person.isReportedByMe ? 'Denuncia pendiente' : 'Denunciar' }}
+                </button>
+              </div>
+            }
+          </div>
+        }
       </header>
 
       @if (!isSelf()) {
@@ -35,6 +61,8 @@
               <i class="pi pi-comments"></i>
               Inicia sesión para enviar un mensaje
             </button>
+          } @else if (person.isBlockedByMe) {
+            <p class="user-info-chat-blocked">Has bloqueado a esta persona. Desbloquéala desde las opciones para poder interactuar.</p>
           } @else if (person.canContact) {
             <button
               type="button"
@@ -123,6 +151,49 @@
             }
           </ul>
         </section>
+      }
+    </div>
+  }
+</p-dialog>
+
+<p-dialog
+  [visible]="reportOpen()"
+  (visibleChange)="!$event && closeReport()"
+  header="Denunciar usuario"
+  [modal]="true"
+  [closeOnEscape]="!reportSaving()"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="user-info-dialog"
+>
+  @if (profile(); as person) {
+    <div class="user-report-form">
+      <p>Cuéntanos por qué quieres denunciar a <strong>{{ person.name }}</strong>. El equipo de administración revisará tu denuncia.</p>
+      @if (reportDone()) {
+        <div class="alert success" role="status">{{ reportDone() }}</div>
+      } @else {
+        <label class="user-report-label" for="user-report-reason">Motivo de la denuncia</label>
+        <textarea
+          id="user-report-reason"
+          class="user-report-textarea"
+          rows="5"
+          maxlength="2000"
+          [ngModel]="reportReason()"
+          (ngModelChange)="reportReason.set($event)"
+          placeholder="Describe lo ocurrido..."
+        ></textarea>
+        @if (reportError()) { <p class="user-report-error" role="alert">{{ reportError() }}</p> }
+        <div class="user-report-actions">
+          <button type="button" class="user-report-cancel" [disabled]="reportSaving()" (click)="closeReport()">Cancelar</button>
+          <button type="button" class="user-report-submit" [disabled]="reportSaving()" (click)="submitReport()">
+            {{ reportSaving() ? 'Enviando…' : 'Enviar denuncia' }}
+          </button>
+        </div>
+      }
+      @if (reportDone()) {
+        <div class="user-report-actions">
+          <button type="button" class="user-report-submit" (click)="closeReport()">Cerrar</button>
+        </div>
       }
     </div>
   }

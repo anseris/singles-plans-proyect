@@ -77,6 +77,8 @@ $sp-icon-end: "%3C/svg%3E";
 .pi-trash { @include icon("%3Cpath d='M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3'/%3E"); }
 .pi-plus { @include icon("%3Cpath d='M12 5v14M5 12h14'/%3E"); }
 .pi-ban { @include icon("%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m5.6 5.6 12.8 12.8'/%3E"); }
+.pi-flag { @include icon("%3Cpath d='M5 3v18M5 4h11l-2 4 2 4H5'/%3E"); }
+.pi-ellipsis-v { @include icon("%3Ccircle cx='12' cy='5' r='1.8'/%3E%3Ccircle cx='12' cy='12' r='1.8'/%3E%3Ccircle cx='12' cy='19' r='1.8'/%3E", true); }
 .pi-save { @include icon("%3Cpath d='M5 4h11l3 3v13H5zM8 4v6h8V4M8 20v-6h8v6'/%3E"); }
 .pi-send { @include icon("%3Cpath d='m21 3-9 18-2.5-7.5L2 11zM21 3 9.5 13.5'/%3E"); }
 .pi-paperclip { @include icon("%3Cpath d='M20 11.5 12.5 19a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7.5-7.5'/%3E"); }

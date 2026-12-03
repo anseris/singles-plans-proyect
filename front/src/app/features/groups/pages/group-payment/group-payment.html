@@ -1,0 +1,62 @@
+﻿<section class="payment-page">
+  <div class="payment-heading">
+    <button type="button" class="payment-back" (click)="back()"><i class="pi pi-arrow-left"></i> Volver</button>
+    <p class="eyebrow">PASARELA DE PAGO</p>
+    <h1>Completa tu suscripción Pro</h1>
+    <p>Revisa los datos de tu plan y confirma el pago simulado para crear el grupo.</p>
+  </div>
+
+  <div class="payment-layout">
+    <article class="payment-card">
+      @if (vm.error()) { <div class="alert error">{{ vm.error() }}</div> }
+
+      @if (paid()) {
+        <div class="payment-success">
+          <div class="payment-success-icon"><i class="pi pi-check"></i></div>
+          <h2>Pago simulado completado</h2>
+          <p>Tu grupo <strong>{{ vm.newGroup.name }}</strong> se ha creado correctamente con el plan Pro {{ billingOption().label.toLowerCase() }}.</p>
+          <div class="payment-actions">
+            <p-button label="Ver grupo" icon="pi pi-arrow-right" iconPos="right" type="button" (onClick)="goToGroup()" />
+            <p-button [label]="vm.isSuperusuario ? 'Ir a página de organizador' : 'Volver a eventos'" icon="pi pi-home" severity="secondary" type="button" (onClick)="goToOrganizer()" />
+          </div>
+        </div>
+      } @else {
+        <div class="payment-summary">
+          <h2>Resumen del plan</h2>
+          <dl>
+            <div><dt>Grupo</dt><dd>{{ vm.newGroup.name }}</dd></div>
+            <div><dt>Plan</dt><dd>Pro</dd></div>
+            <div><dt>Periodo</dt><dd>{{ billingOption().label }}</dd></div>
+            <div><dt>Precio</dt><dd>{{ billingOption().pricePerMonth | currency:'EUR':'symbol':'1.0-0':'es-ES' }}/grupo/mes</dd></div>
+            @if (discount() > 0) {
+              <div><dt>Descuento</dt><dd class="payment-discount">-{{ discount() }}% respecto al mensual</dd></div>
+            }
+            <div class="payment-total"><dt>Total a pagar</dt><dd>{{ total() | currency:'EUR':'symbol':'1.0-2':'es-ES' }}<small> / {{ billingOption().label.toLowerCase() }}</small></dd></div>
+          </dl>
+        </div>
+
+        <div class="payment-simulated-form">
+          <h2>Datos de pago <span class="payment-sim-badge">Simulado</span></h2>
+          <p class="payment-sim-note">Esta es una pasarela de pago simulada. No se realizará ningún cargo real.</p>
+          <label>Nombre del titular<input type="text" value="Nombre de prueba" disabled /></label>
+          <label>Número de tarjeta<input type="text" value="4242 4242 4242 4242" disabled /></label>
+          <div class="payment-form-row">
+            <label>Caducidad<input type="text" value="12/28" disabled /></label>
+            <label>CVC<input type="text" value="123" disabled /></label>
+          </div>
+        </div>
+
+        <div class="payment-actions">
+          <button type="button" class="payment-cancel" [disabled]="paying()" (click)="back()">Volver</button>
+          <p-button
+            [label]="paying() ? 'Procesando pago...' : 'Confirmar pago y crear grupo'"
+            [icon]="paying() ? 'pi pi-spin pi-spinner' : 'pi pi-lock'"
+            type="button"
+            [disabled]="paying()"
+            (onClick)="pay()"
+          />
+        </div>
+      }
+    </article>
+  </div>
+</section>

@@ -11,7 +11,7 @@ describe('AdminDashboard interest form', () => {
         {
           provide: SinglesPlansFacade,
           useValue: {
-            planSettings: signal({ standardPrice: 0, standardFreeEvents: 0, proMonthlyPrice: 0 }),
+            planSettings: signal({ standardPrice: 0, standardFreeEvents: 0, proMonthlyPrice: 0, proSemiannualMonthlyPrice: 0, proAnnualMonthlyPrice: 0 }),
             updatePlanSettings: () => {},
           },
         },

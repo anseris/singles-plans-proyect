@@ -3,6 +3,7 @@ import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import type { ContactPermission } from '../models/user.model.js';
 import { User } from '../models/user.model.js';
+import { isBlockedBetween } from './user-blocks.js';
 
 interface ContactTarget {
   _id: mongoose.Types.ObjectId;
@@ -20,6 +21,10 @@ export async function getContactDecision(
 ): Promise<ContactDecision> {
   if (senderId === String(recipient._id)) {
     return { allowed: false, reason: 'No puedes enviarte mensajes a ti mismo.' };
+  }
+
+  if (await isBlockedBetween(senderId, String(recipient._id))) {
+    return { allowed: false, reason: 'No puedes contactar con esta persona.' };
   }
 
   const permission = recipient.contactPermission ?? 'organizadores';

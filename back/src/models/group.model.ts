@@ -17,6 +17,7 @@ const groupSchema = new Schema(
     imageUrl: { type: String, maxlength: 3_000_000, default: '' },
     interests: { type: [{ type: String, trim: true, maxlength: 40 }], default: [] },
     plan: { type: String, enum: ['standard', 'pro'], default: 'standard', required: true },
+    proBillingPeriod: { type: String, enum: ['monthly', 'semiannual', 'annual'], default: 'monthly' },
     status: { type: String, enum: ['active', 'cancelled'], default: 'active', required: true },
     cancelledByDeactivation: { type: Boolean, default: false },
     subscriptionCancelAt: { type: Date, default: null },

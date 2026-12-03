@@ -36,6 +36,8 @@ describe('SettingsPage', () => {
       standardPrice: 4.99,
       standardFreeEvents: 3,
       proMonthlyPrice: 19.99,
+      proSemiannualMonthlyPrice: 15.99,
+      proAnnualMonthlyPrice: 12.99,
     },
     paymentMethods: [
       {

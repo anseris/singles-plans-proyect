@@ -355,6 +355,84 @@
   font-weight: 500;
 }
 
+.pro-plan-header {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.pro-plan-header input {
+  width: 18px;
+  min-height: 18px;
+  margin: 0;
+  accent-color: var(--sea);
+}
+
+.pro-billing-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pro-billing-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.pro-billing-option.selected {
+  border-color: var(--sea);
+  background: #e7f0ec;
+}
+
+.pro-billing-option-main {
+  display: grid;
+  gap: 2px;
+}
+
+.pro-billing-label {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pro-billing-option strong {
+  color: var(--sea);
+  font-size: 15px;
+}
+
+.pro-billing-option strong small {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pro-billing-discount {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #dff0e6;
+  color: #1b6b4a;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 @media (max-width: 760px) {
   .wizard-page { padding: 40px 16px 70px; }
   .wizard-heading h1 { font-size: 34px; }

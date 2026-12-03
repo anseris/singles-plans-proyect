@@ -82,7 +82,7 @@ function formattedDate(date: Date): string {
 async function loadPlanSettings() {
   const settings = await PlanSettings.findOneAndUpdate(
     { key: 'group-plans' },
-    { $setOnInsert: { standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15 } },
+    { $setOnInsert: { standardPrice: 2, standardFreeEvents: 3, proMonthlyPrice: 15, proSemiannualMonthlyPrice: 12, proAnnualMonthlyPrice: 10 } },
     { upsert: true, returnDocument: 'after' },
   ).lean();
 
@@ -90,6 +90,8 @@ async function loadPlanSettings() {
     standardPrice: settings?.standardPrice ?? 2,
     standardFreeEvents: settings?.standardFreeEvents ?? 3,
     proMonthlyPrice: settings?.proMonthlyPrice ?? 15,
+    proSemiannualMonthlyPrice: settings?.proSemiannualMonthlyPrice ?? 12,
+    proAnnualMonthlyPrice: settings?.proAnnualMonthlyPrice ?? 10,
   };
 }
 

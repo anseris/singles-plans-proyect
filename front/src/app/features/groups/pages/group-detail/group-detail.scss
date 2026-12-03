@@ -33,6 +33,8 @@
 .person-button:hover { background:#f3f7f3; }
 .person-button:focus-visible { outline:2px solid var(--sea); outline-offset:-2px; }
 .person-button>i:last-child { margin-left:auto; color:var(--sea); font-size:11px; }
+.group-member-name { display:flex; align-items:center; gap:8px; min-width:0; flex:1; }
+.blocked-attendee { display:inline-flex; padding:3px 7px; border-radius:999px; background:#fdeaea; color:#b45858; font-size:9px; font-weight:700; white-space:nowrap; }
 .group-member-avatar { display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center; border-radius:50%; background:#e7f0ec; color:var(--sea); font-weight:800; }
 @media (max-width: 620px) {
   .group-detail-page { padding: 25px 20px 55px; }
