@@ -6,6 +6,9 @@ import { Event } from '../models/event.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
+import { Trip } from '../models/trip.model.js';
+import { TripCategory } from '../models/trip-category.model.js';
+import { TripInsurancePlan } from '../models/trip-insurance.model.js';
 import { User } from '../models/user.model.js';
 import { UserBlock } from '../models/user-block.model.js';
 import { UserReport } from '../models/user-report.model.js';
@@ -31,6 +34,9 @@ export async function connectDatabase(): Promise<void> {
     'groupmemberships',
     'groupinterests',
     'events',
+    'trips',
+    'tripcategories',
+    'tripinsuranceplans',
     'enrollments',
     'chatconversations',
     'chatmessages',
@@ -48,6 +54,9 @@ export async function connectDatabase(): Promise<void> {
     GroupInterest.createIndexes(),
     GroupMembership.createIndexes(),
     Event.createIndexes(),
+    Trip.createIndexes(),
+    TripCategory.createIndexes(),
+    TripInsurancePlan.createIndexes(),
     Enrollment.createIndexes(),
     ChatConversation.createIndexes(),
     ChatMessage.createIndexes(),

@@ -1,25 +1,178 @@
 ﻿<main class="admin-page">
   <div class="admin-heading">
     <div>
-      <p class="eyebrow">ESPACIO DE GESTIÃ“N</p>
-      <h1>Tu agenda Plandeando</h1>
-      <p>Organiza y publica los eventos y viajes que compartirÃ¡s con la comunidad.</p>
+      <p class="eyebrow">PANEL DE ADMINISTRACIÓN</p>
+      <h1>{{ pageTitle() }}</h1>
+      <p>Gestiona eventos y viajes de la comunidad desde un solo lugar.</p>
     </div>
-    <p-button label="Ver pÃ¡gina pÃºblica" icon="pi pi-arrow-up-right" severity="secondary" (onClick)="publicViewRequested.emit()" />
+    <div class="admin-heading-actions">
+      @if (page() !== 'home') {
+        <a class="admin-back-link" [routerLink]="backLink()"
+          ><i class="pi pi-arrow-left"></i> Volver</a
+        >
+      }
+      <p-button
+        label="Vista pública"
+        icon="pi pi-arrow-up-right"
+        severity="secondary"
+        (onClick)="publicViewRequested.emit()"
+      />
+    </div>
   </div>
-  <div class="admin-summary">
-    <div><span class="summary-icon pending"><i class="pi pi-clock"></i></span><strong>{{ pendingCount() }}</strong><span>Por revisar</span></div>
-    <div><span class="summary-icon published"><i class="pi pi-check"></i></span><strong>{{ publishedCount() }}</strong><span>Publicados</span></div>
-    <div><span class="summary-icon all-plans"><i class="pi pi-map"></i></span><strong>{{ events().length }}</strong><span>Planes totales</span></div>
-  </div>
-  @if (error()) { <div class="alert error"><i class="pi pi-exclamation-circle"></i>{{ error() }}</div> }
-  @if (notice()) { <div class="alert success"><i class="pi pi-check-circle"></i>{{ notice() }}</div> }
-  <section class="admin-list group-management">
+  @if (page() === 'home') {
+    <section class="admin-navigation-grid" aria-label="Áreas de administración">
+      <a class="admin-navigation-card" routerLink="/administracion/eventos">
+        <span class="admin-navigation-icon event"
+          ><i class="pi pi-ticket" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Gestionar Eventos</strong
+          ><small>Revisar eventos, grupos, intereses y planes.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/viajes">
+        <span class="admin-navigation-icon trip"
+          ><i class="pi pi-send" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Gestionar Viajes</strong
+          ><small>Añadir viajes y consultar los que ya has creado.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+    </section>
+  } @else if (page() === 'events-home') {
+    <section class="admin-navigation-grid" aria-label="Gestión de eventos">
+      <a class="admin-navigation-card" routerLink="/administracion/eventos/lista">
+        <span class="admin-navigation-icon event"
+          ><i class="pi pi-calendar" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Eventos</strong><small>Próximos, pasados, publicados y pendientes.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/eventos/intereses">
+        <span class="admin-navigation-icon interest"
+          ><i class="pi pi-sparkles" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Intereses</strong
+          ><small>Administrar las opciones para crear grupos.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/eventos/planes">
+        <span class="admin-navigation-icon plans"
+          ><i class="pi pi-credit-card" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Gestión de planes</strong
+          ><small>Configurar precios y condiciones comerciales.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/eventos/grupos">
+        <span class="admin-navigation-icon groups"
+          ><i class="pi pi-users" aria-hidden="true"></i
+        ></span>
+        <span><strong>Grupos</strong><small>Consultar y crear grupos de la comunidad.</small></span>
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/eventos/denuncias">
+        <span class="admin-navigation-icon reports"
+          ><i class="pi pi-flag" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Denuncias</strong><small>Revisar avisos enviados por la comunidad.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+    </section>
+  } @else if (page() === 'trips-home') {
+    <section class="admin-navigation-grid" aria-label="Gestión de viajes">
+      <article class="admin-navigation-card admin-travel-card">
+        <div class="admin-travel-card-heading">
+          <span class="admin-navigation-icon trip"><i class="pi pi-send" aria-hidden="true"></i></span>
+          <span><strong>Viajes</strong><small>Añade viajes o gestiona los que ya has creado.</small></span>
+        </div>
+        <div class="admin-travel-card-actions">
+          <a routerLink="/administracion/viajes/anadir">
+            <i class="pi pi-plus" aria-hidden="true"></i> Añadir viaje
+          </a>
+          <a routerLink="/administracion/viajes/listado">
+            <i class="pi pi-map" aria-hidden="true"></i> Gestionar viajes
+          </a>
+        </div>
+      </article>
+      <a class="admin-navigation-card" routerLink="/administracion/viajes/categorias">
+        <span class="admin-navigation-icon interest">
+          <svg class="admin-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m20 13-7 7-10-10V3h7l10 10Z" />
+            <circle cx="7.5" cy="7.5" r="1" />
+          </svg>
+        </span>
+        <span
+          ><strong>Categorías</strong
+          ><small>Crear y administrar las categorías disponibles al añadir un viaje.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/viajes/seguros">
+        <span class="admin-navigation-icon report"
+          ><i class="pi pi-shield" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Seguros</strong
+          ><small>Crear y administrar los seguros que se ofertan en los viajes.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+    </section>
+  }
+  @if (page() === 'event-list') {
+    <div class="admin-summary">
+      <div>
+        <span class="summary-icon pending"><i class="pi pi-clock"></i></span
+        ><strong>{{ pendingCount() }}</strong
+        ><span>Por revisar</span>
+      </div>
+      <div>
+        <span class="summary-icon published"><i class="pi pi-check"></i></span
+        ><strong>{{ publishedCount() }}</strong
+        ><span>Publicados</span>
+      </div>
+      <div>
+        <span class="summary-icon all-plans"><i class="pi pi-map"></i></span
+        ><strong>{{ events().length }}</strong
+        ><span>Eventos totales</span>
+      </div>
+    </div>
+  }
+  @if (error()) {
+    <div class="alert error"><i class="pi pi-exclamation-circle"></i>{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="alert success"><i class="pi pi-check-circle"></i>{{ notice() }}</div>
+  }
+  <section class="admin-list group-management" [hidden]="page() !== 'groups'">
     <div class="list-heading">
-      <div><h2>1. Grupos</h2><span>{{ groups().length }} grupos creados</span></div>
-      <p-button label="Crear grupo" icon="pi pi-users" severity="secondary" (onClick)="groupCreationRequested.emit()" />
+      <div>
+        <h2>Grupos</h2>
+        <span>{{ groups().length }} grupos creados</span>
+      </div>
+      <p-button
+        label="Crear grupo"
+        icon="pi pi-users"
+        severity="secondary"
+        (onClick)="groupCreationRequested.emit()"
+      />
     </div>
-    <p class="group-help">Cualquier usuario puede crear grupos y proponer eventos. Los viajes y excursiones los organiza Plandeando.</p>
+    <p class="group-help">
+      Cualquier usuario puede crear grupos y proponer eventos. Los viajes se gestionan desde su
+      apartado.
+    </p>
     @if (groups().length > 0) {
       <div class="group-chip-list">
         @for (group of groups(); track group._id) {
@@ -32,56 +185,122 @@
                   <span class="cancelled-stamp" aria-label="Grupo cancelado">Cancelado</span>
                 }
               </strong>
-              <small>{{ group.city || 'Comunidad Plandeando' }}@if (group.ageRange; as ageRange) { Â· {{ ageRange.min }}â€“{{ ageRange.max }} aÃ±os }</small>
+              <small
+                >{{ group.city || 'Comunidad Plandeando' }}
+                @if (group.ageRange; as ageRange) {
+                  · {{ ageRange.min }}–{{ ageRange.max }} años
+                }
+              </small>
             </span>
           </article>
         }
       </div>
     } @else {
-      <p class="group-empty">TodavÃ­a no has creado grupos. Empieza por crear el primero.</p>
+      <p class="group-empty">Todavía no has creado grupos. Empieza por crear el primero.</p>
     }
   </section>
-  <section class="admin-list group-management">
+  <section class="admin-list group-management" [hidden]="page() !== 'plans'">
     <div class="list-heading">
-      <div><h2>Planes de grupo</h2><span>Condiciones comerciales</span></div>
+      <div>
+        <h2>Planes de grupo</h2>
+        <span>Condiciones comerciales</span>
+      </div>
     </div>
     <div class="plan-settings-grid">
       <div class="plan-settings-card">
-        <h3>EstÃ¡ndar</h3>
-        <label>Precio por evento (â‚¬)
-          <input pInputText type="number" min="0" step="0.01" [ngModel]="vm.planSettings().standardPrice" (ngModelChange)="updateStandardPrice($event)" name="standardPrice" />
+        <h3>Estándar</h3>
+        <label
+          >Precio por evento (€)
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="0.01"
+            [ngModel]="vm.planSettings().standardPrice"
+            (ngModelChange)="updateStandardPrice($event)"
+            name="standardPrice"
+          />
         </label>
-        <label>Primeros eventos gratis por grupo
-          <input pInputText type="number" min="0" step="1" [ngModel]="vm.planSettings().standardFreeEvents" (ngModelChange)="updateStandardFreeEvents($event)" name="standardFreeEvents" />
+        <label
+          >Primeros eventos gratis por grupo
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="1"
+            [ngModel]="vm.planSettings().standardFreeEvents"
+            (ngModelChange)="updateStandardFreeEvents($event)"
+            name="standardFreeEvents"
+          />
         </label>
       </div>
       <div class="plan-settings-card">
         <h3>Pro</h3>
-        <p class="plan-settings-help">Precio por grupo y mes. Los descuentos se calculan automáticamente respecto a la cuota mensual.</p>
-        <label>Cuota mensual (â‚¬/grupo/mes)
-          <input pInputText type="number" min="0" step="0.01" [ngModel]="vm.planSettings().proMonthlyPrice" (ngModelChange)="updateProMonthlyPrice($event)" name="proMonthlyPrice" />
+        <p class="plan-settings-help">
+          Precio por grupo y mes. Los descuentos se calculan automáticamente respecto a la cuota
+          mensual.
+        </p>
+        <label
+          >Cuota mensual (€/grupo/mes)
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="0.01"
+            [ngModel]="vm.planSettings().proMonthlyPrice"
+            (ngModelChange)="updateProMonthlyPrice($event)"
+            name="proMonthlyPrice"
+          />
         </label>
-        <label>Cuota semestral (â‚¬/grupo/mes)
-          <input pInputText type="number" min="0" step="0.01" [ngModel]="vm.planSettings().proSemiannualMonthlyPrice" (ngModelChange)="updateProSemiannualMonthlyPrice($event)" name="proSemiannualMonthlyPrice" />
+        <label
+          >Cuota semestral (€/grupo/mes)
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="0.01"
+            [ngModel]="vm.planSettings().proSemiannualMonthlyPrice"
+            (ngModelChange)="updateProSemiannualMonthlyPrice($event)"
+            name="proSemiannualMonthlyPrice"
+          />
           @if (proDiscount('semiannual') > 0) {
-            <small class="plan-discount">-{{ proDiscount('semiannual') }}% respecto al mensual</small>
+            <small class="plan-discount"
+              >-{{ proDiscount('semiannual') }}% respecto al mensual</small
+            >
           }
         </label>
-        <label>Cuota anual (â‚¬/grupo/mes)
-          <input pInputText type="number" min="0" step="0.01" [ngModel]="vm.planSettings().proAnnualMonthlyPrice" (ngModelChange)="updateProAnnualMonthlyPrice($event)" name="proAnnualMonthlyPrice" />
+        <label
+          >Cuota anual (€/grupo/mes)
+          <input
+            pInputText
+            type="number"
+            min="0"
+            step="0.01"
+            [ngModel]="vm.planSettings().proAnnualMonthlyPrice"
+            (ngModelChange)="updateProAnnualMonthlyPrice($event)"
+            name="proAnnualMonthlyPrice"
+          />
           @if (proDiscount('annual') > 0) {
             <small class="plan-discount">-{{ proDiscount('annual') }}% respecto al mensual</small>
           }
         </label>
       </div>
     </div>
-    <p-button label="Guardar planes" icon="pi pi-save" type="button" (onClick)="savePlanSettings()" />
+    <p-button
+      label="Guardar planes"
+      icon="pi pi-save"
+      type="button"
+      (onClick)="savePlanSettings()"
+    />
   </section>
-  <section class="admin-list group-management">
+  <section class="admin-list group-management" [hidden]="page() !== 'interests'">
     <div class="list-heading">
-      <div><h2>2. Intereses</h2><span>{{ interests().length }} intereses disponibles</span></div>
+      <div>
+        <h2>Intereses</h2>
+        <span>{{ interests().length }} intereses disponibles</span>
+      </div>
     </div>
-    <p class="group-help">AÃ±ade opciones que las personas podrÃ¡n seleccionar al crear su grupo.</p>
+    <p class="group-help">Añade opciones que las personas podrán seleccionar al crear su grupo.</p>
     <form class="interest-create-form" (ngSubmit)="createInterest()">
       <input
         pInputText
@@ -91,9 +310,14 @@
         maxlength="40"
         required
         placeholder="Ej. Senderismo"
-        aria-label="Nombre del interÃ©s"
+        aria-label="Nombre del interés"
       />
-      <p-button label="AÃ±adir interÃ©s" icon="pi pi-plus" type="submit" [disabled]="!interestDraft.trim()" />
+      <p-button
+        label="Añadir interés"
+        icon="pi pi-plus"
+        type="submit"
+        [disabled]="!interestDraft.trim()"
+      />
     </form>
     @if (interests().length > 0) {
       <div class="interest-tag-list" aria-label="Intereses disponibles">
@@ -102,22 +326,69 @@
         }
       </div>
     } @else {
-      <p class="group-empty">TodavÃ­a no hay intereses. AÃ±ade el primero para que aparezca en el formulario de grupos.</p>
+      <p class="group-empty">
+        Todavía no hay intereses. Añade el primero para que aparezca en el formulario de grupos.
+      </p>
     }
   </section>
-  <section class="admin-list">
+  <section class="admin-list" [hidden]="page() !== 'event-list'">
     <div class="list-heading">
-      <div><h2>3. Eventos y viajes</h2><span>{{ events().length }} experiencias en total</span></div>
-      <p-button label="Crear experiencia" icon="pi pi-plus" [disabled]="groups().length === 0" (onClick)="eventCreationRequested.emit()" />
+      <div>
+        <h2>Gestión de eventos</h2>
+        <span>{{ visibleEvents().length }} resultados</span>
+      </div>
+      <p-button
+        label="Crear evento"
+        icon="pi pi-plus"
+        [disabled]="groups().length === 0"
+        (onClick)="eventCreationRequested.emit()"
+      />
+    </div>
+    <div class="admin-event-tabs" role="tablist" aria-label="Filtrar eventos">
+      @for (tab of eventTabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeEventTab() === tab.id"
+          [class.active]="activeEventTab() === tab.id"
+          (click)="activeEventTab.set(tab.id)"
+        >
+          {{ tab.label }} <span>{{ eventTabCount(tab.id) }}</span>
+        </button>
+      }
     </div>
     @if (loading()) {
-      <div class="empty-state"><i class="pi pi-spin pi-spinner"></i><p>Cargando planes...</p></div>
-    } @else if (events().length === 0) {
-      <div class="empty-state"><i class="pi pi-map"></i><h3>AÃºn no hay experiencias</h3><p>Crea un grupo primero y despuÃ©s aÃ±ade un evento o viaje.</p><p-button label="Crear experiencia" icon="pi pi-plus" [disabled]="groups().length === 0" (onClick)="eventCreationRequested.emit()" /></div>
+      <div class="empty-state">
+        <i class="pi pi-spin pi-spinner"></i>
+        <p>Cargando eventos...</p>
+      </div>
+    } @else if (visibleEvents().length === 0) {
+      <div class="empty-state">
+        <i class="pi pi-calendar"></i>
+        <h3>No hay eventos en esta pestaña</h3>
+        <p>Prueba otra pestaña o crea un evento para empezar.</p>
+        <p-button
+          label="Crear evento"
+          icon="pi pi-plus"
+          [disabled]="groups().length === 0"
+          (onClick)="eventCreationRequested.emit()"
+        />
+      </div>
     } @else {
-      @for (event of events(); track event._id) {
+      @for (event of visibleEvents(); track event._id) {
         <article class="admin-event">
-          <div class="event-type-icon" [class.trip]="event.type === 'trip'" [class.event]="event.type === 'event'"><i class="pi" [class.pi-sun]="event.type === 'excursion'" [class.pi-send]="event.type === 'trip'" [class.pi-ticket]="event.type === 'event'"></i></div>
+          <div
+            class="event-type-icon"
+            [class.trip]="event.type === 'trip'"
+            [class.event]="event.type === 'event'"
+          >
+            <i
+              class="pi"
+              [class.pi-sun]="event.type === 'excursion'"
+              [class.pi-send]="event.type === 'trip'"
+              [class.pi-ticket]="event.type === 'event'"
+            ></i>
+          </div>
           <div class="admin-event-copy">
             <div class="admin-event-title">
               <h3>
@@ -127,7 +398,16 @@
                 }
               </h3>
               @if (event.status !== 'cancelled') {
-                <p-tag [value]="statusLabel(event.status)" [severity]="event.status === 'published' ? 'success' : event.status === 'pending' ? 'warn' : 'secondary'" />
+                <p-tag
+                  [value]="statusLabel(event.status)"
+                  [severity]="
+                    event.status === 'published'
+                      ? 'success'
+                      : event.status === 'pending'
+                        ? 'warn'
+                        : 'secondary'
+                  "
+                />
               }
             </div>
             <p>
@@ -135,27 +415,75 @@
               @if (event.group?.status === 'cancelled') {
                 <span class="cancelled-stamp" aria-label="Grupo cancelado">Cancelado</span>
               }
-              <span>Â·</span><i class="pi pi-map-marker"></i>{{ event.location }} <span>Â·</span> {{ formatDate(event.startsAt) }}
+              <span>·</span><i class="pi pi-map-marker"></i>{{ event.location }} <span>·</span>
+              {{ formatDate(event.startsAt) }}
             </p>
           </div>
           <div class="admin-event-actions">
             @if (event.status === 'pending') {
-              <p-button label="Publicar" icon="pi pi-check" size="small" (onClick)="statusChanged.emit({ event, status: 'published' })" />
-              <p-button label="Rechazar" severity="secondary" size="small" (onClick)="statusChanged.emit({ event, status: 'rejected' })" />
+              <p-button
+                label="Publicar"
+                icon="pi pi-check"
+                size="small"
+                (onClick)="statusChanged.emit({ event, status: 'published' })"
+              />
+              <p-button
+                label="Rechazar"
+                severity="secondary"
+                size="small"
+                (onClick)="statusChanged.emit({ event, status: 'rejected' })"
+              />
             }
-            <button class="icon-action" type="button" aria-label="Editar plan" (click)="editRequested.emit(event)"><i class="pi pi-pencil"></i></button>
-            <button class="icon-action danger" type="button" aria-label="Eliminar plan" (click)="deleteRequested.emit(event)"><i class="pi pi-trash"></i></button>
+            @if (event.status === 'archived') {
+              <p-button
+                label="Restaurar"
+                icon="pi pi-history"
+                severity="secondary"
+                size="small"
+                (onClick)="archiveChanged.emit({ event, archived: false })"
+              />
+            } @else {
+              <p-button
+                label="Archivar"
+                icon="pi pi-archive"
+                severity="secondary"
+                size="small"
+                (onClick)="archiveChanged.emit({ event, archived: true })"
+              />
+            }
+            <button
+              class="icon-action"
+              type="button"
+              aria-label="Editar plan"
+              (click)="editRequested.emit(event)"
+            >
+              <i class="pi pi-pencil"></i>
+            </button>
+            <button
+              class="icon-action danger"
+              type="button"
+              aria-label="Eliminar plan"
+              (click)="deleteRequested.emit(event)"
+            >
+              <i class="pi pi-trash"></i>
+            </button>
           </div>
         </article>
       }
     }
   </section>
-  <section class="admin-list group-management">
+  <section class="admin-list group-management" [hidden]="page() !== 'reports'">
     <div class="list-heading">
-      <div><h2>4. Denuncias</h2><span>{{ reports().length }} denuncias</span></div>
+      <div>
+        <h2>Denuncias</h2>
+        <span>{{ reports().length }} denuncias</span>
+      </div>
     </div>
     @if (reportsLoading()) {
-      <div class="empty-state"><i class="pi pi-spin pi-spinner"></i><p>Cargando denuncias...</p></div>
+      <div class="empty-state">
+        <i class="pi pi-spin pi-spinner"></i>
+        <p>Cargando denuncias...</p>
+      </div>
     } @else if (reports().length === 0) {
       <p class="group-empty">No hay denuncias pendientes.</p>
     } @else {
@@ -165,29 +493,89 @@
             <div class="report-head">
               <div>
                 <strong>{{ report.reported?.name || 'Usuario eliminado' }}</strong>
-                <small>Denunciado por {{ report.reporter?.name || 'Usuario' }} · {{ formatDate(report.createdAt) }}</small>
+                <small
+                  >Denunciado por {{ report.reporter?.name || 'Usuario' }} ·
+                  {{ formatDate(report.createdAt) }}</small
+                >
               </div>
-              <p-tag [value]="reportStatusLabel(report.status)" [severity]="report.status === 'pending' ? 'warn' : report.status === 'reviewed' ? 'success' : 'secondary'" />
+              <p-tag
+                [value]="reportStatusLabel(report.status)"
+                [severity]="
+                  report.status === 'pending'
+                    ? 'warn'
+                    : report.status === 'reviewed'
+                      ? 'success'
+                      : 'secondary'
+                "
+              />
             </div>
             <p class="report-reason">{{ report.reason }}</p>
             @if (report.adminNote) {
-              <p class="report-admin-note"><strong>Nota de administración:</strong> {{ report.adminNote }}</p>
+              <p class="report-admin-note">
+                <strong>Nota de administración:</strong> {{ report.adminNote }}
+              </p>
             }
             <div class="report-actions">
-              <p-button label="Escribir mensaje" icon="pi pi-envelope" size="small" severity="secondary" [disabled]="!report.reported || !!report.reported.deactivatedAt" (onClick)="openReportAction(report, 'message')" />
-              <p-button label="Mantener usuario" icon="pi pi-check" size="small" severity="secondary" (onClick)="openReportAction(report, 'dismiss')" />
-              <p-button label="Eliminar usuario" icon="pi pi-trash" size="small" severity="danger" [disabled]="!report.reported" (onClick)="removeReportedUser(report)" />
+              <p-button
+                label="Escribir mensaje"
+                icon="pi pi-envelope"
+                size="small"
+                severity="secondary"
+                [disabled]="!report.reported || !!report.reported.deactivatedAt"
+                (onClick)="openReportAction(report, 'message')"
+              />
+              <p-button
+                label="Mantener usuario"
+                icon="pi pi-check"
+                size="small"
+                severity="secondary"
+                (onClick)="openReportAction(report, 'dismiss')"
+              />
+              <p-button
+                label="Eliminar usuario"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                [disabled]="!report.reported"
+                (onClick)="removeReportedUser(report)"
+              />
             </div>
             @if (activeReportAction(); as action) {
               @if (action.id === report._id) {
                 <div class="report-action-form">
                   <label>
-                    {{ action.type === 'message' ? 'Mensaje para el usuario denunciado' : 'Nota (opcional)' }}
-                    <textarea rows="4" [ngModel]="reportDraft()" (ngModelChange)="reportDraft.set($event)" [attr.placeholder]="action.type === 'message' ? 'Escribe el mensaje...' : 'Añade una nota interna...'"></textarea>
+                    {{
+                      action.type === 'message'
+                        ? 'Mensaje para el usuario denunciado'
+                        : 'Nota (opcional)'
+                    }}
+                    <textarea
+                      rows="4"
+                      [ngModel]="reportDraft()"
+                      (ngModelChange)="reportDraft.set($event)"
+                      [attr.placeholder]="
+                        action.type === 'message'
+                          ? 'Escribe el mensaje...'
+                          : 'Añade una nota interna...'
+                      "
+                    ></textarea>
                   </label>
                   <div class="report-action-buttons">
-                    <p-button label="Cancelar" severity="secondary" size="small" type="button" (onClick)="cancelReportAction()" />
-                    <p-button [label]="action.type === 'message' ? 'Enviar mensaje' : 'Guardar'" icon="pi pi-send" size="small" type="button" [disabled]="action.type === 'message' && !reportDraft().trim()" (onClick)="submitReportAction(report)" />
+                    <p-button
+                      label="Cancelar"
+                      severity="secondary"
+                      size="small"
+                      type="button"
+                      (onClick)="cancelReportAction()"
+                    />
+                    <p-button
+                      [label]="action.type === 'message' ? 'Enviar mensaje' : 'Guardar'"
+                      icon="pi pi-send"
+                      size="small"
+                      type="button"
+                      [disabled]="action.type === 'message' && !reportDraft().trim()"
+                      (onClick)="submitReportAction(report)"
+                    />
                   </div>
                 </div>
               }
@@ -209,14 +597,28 @@
   >
     @if (reportToDelete(); as report) {
       <div class="report-delete-confirm">
-        <p>¿Eliminar a <strong>{{ report.reported?.name || 'este usuario' }}</strong> de la aplicación? Esta acción no se puede deshacer.</p>
+        <p>
+          ¿Eliminar a <strong>{{ report.reported?.name || 'este usuario' }}</strong> de la
+          aplicación? Esta acción no se puede deshacer.
+        </p>
         <div class="report-action-buttons">
-          <p-button label="Cancelar" severity="secondary" size="small" type="button" (onClick)="cancelDeleteReportedUser()" />
-          <p-button label="Eliminar usuario" icon="pi pi-trash" severity="danger" size="small" type="button" (onClick)="confirmDeleteReportedUser()" />
+          <p-button
+            label="Cancelar"
+            severity="secondary"
+            size="small"
+            type="button"
+            (onClick)="cancelDeleteReportedUser()"
+          />
+          <p-button
+            label="Eliminar usuario"
+            icon="pi pi-trash"
+            severity="danger"
+            size="small"
+            type="button"
+            (onClick)="confirmDeleteReportedUser()"
+          />
         </div>
       </div>
     }
   </p-dialog>
 </main>
-
-

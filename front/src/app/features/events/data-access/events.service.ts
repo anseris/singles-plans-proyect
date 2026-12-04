@@ -59,6 +59,14 @@ export class EventsService {
     return this.http.patch<EventItem>(`${isAdmin ? '/api/admin/events' : '/api/events'}/${id}`, update);
   }
 
+  archive(id: string): Observable<EventItem> {
+    return this.http.patch<EventItem>(`/api/admin/events/${id}/archive`, {});
+  }
+
+  restore(id: string): Observable<EventItem> {
+    return this.http.patch<EventItem>(`/api/admin/events/${id}/restore`, {});
+  }
+
   cancel(id: string, isAdmin = false): Observable<EventItem> {
     return isAdmin
       ? this.http.patch<EventItem>(`/api/admin/events/${id}`, { status: 'cancelled' })

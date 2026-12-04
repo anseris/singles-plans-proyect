@@ -1,19 +1,22 @@
-﻿import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog, UiInputText, UiTag } from '../../../../shared/design-system';
 import type { EventItem, EventStatus } from '../../../events/models/event.model';
 import { proBillingDiscount, type GroupItem, type InterestItem, type ProBillingPeriod } from '../../../groups/models/group.model';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import type { AdminReport } from '../../models/admin-report.model';
+import type { AdminEventTab, AdminPageView } from '../../models/admin-page-view.model';
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [FormsModule, UiButton, UiDialog, UiInputText, UiTag],
+  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiInputText, UiTag],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss'
 })
 export class AdminDashboard {
   readonly vm = inject(SinglesPlansFacade);
+  readonly page = input.required<AdminPageView>();
   readonly events = input.required<EventItem[]>();
   readonly groups = input.required<GroupItem[]>();
   readonly interests = input.required<InterestItem[]>();
@@ -34,11 +37,100 @@ export class AdminDashboard {
   readonly reportDismissed = output<{ id: string; adminNote: string }>();
   readonly reportMessageSent = output<{ id: string; message: string }>();
   readonly reportedUserDeleted = output<string>();
+  readonly archiveChanged = output<{ event: EventItem; archived: boolean }>();
 
   interestDraft = '';
+  readonly activeEventTab = signal<AdminEventTab>('upcoming');
+  readonly eventTabs: { id: AdminEventTab; label: string }[] = [
+    { id: 'upcoming', label: 'Próximos' },
+    { id: 'past', label: 'Pasados' },
+    { id: 'archived', label: 'Archivados' },
+    { id: 'published', label: 'Publicado' },
+    { id: 'pending', label: 'Pendientes' },
+    { id: 'rejected', label: 'Rechazados' },
+  ];
   readonly activeReportAction = signal<{ id: string; type: 'message' | 'dismiss' } | null>(null);
   readonly reportDraft = signal('');
   readonly reportToDelete = signal<AdminReport | null>(null);
+  readonly visibleEvents = computed(() => {
+    const now = Date.now();
+    return this.events().filter((event) => {
+      switch (this.activeEventTab()) {
+        case 'upcoming':
+          return event.status !== 'archived' && new Date(event.startsAt).getTime() >= now;
+        case 'past':
+          return event.status !== 'archived' && new Date(event.startsAt).getTime() < now;
+        case 'archived':
+          return event.status === 'archived';
+        case 'published':
+        case 'pending':
+        case 'rejected':
+          return event.status === this.activeEventTab();
+      }
+    });
+  });
+
+  eventTabCount(tab: AdminEventTab): number {
+    const now = Date.now();
+    return this.events().filter((event) => {
+      switch (tab) {
+        case 'upcoming':
+          return event.status !== 'archived' && new Date(event.startsAt).getTime() >= now;
+        case 'past':
+          return event.status !== 'archived' && new Date(event.startsAt).getTime() < now;
+        case 'archived':
+          return event.status === 'archived';
+        case 'published':
+        case 'pending':
+        case 'rejected':
+          return event.status === tab;
+      }
+    }).length;
+  }
+
+  pageTitle(): string {
+    return {
+      home: 'Administración',
+      'events-home': 'Gestionar eventos',
+      'trips-home': 'Gestionar viajes',
+      'event-list': 'Eventos',
+      interests: 'Intereses',
+      plans: 'Gestión de planes',
+      groups: 'Grupos',
+      reports: 'Denuncias',
+      'trip-create': 'Añadir viaje',
+      'trip-edit': 'Editar viaje',
+      'trip-list': 'Gestionar viajes',
+      'trip-categories': 'Categorías',
+      'trip-category-list': 'Categorías',
+      'trip-category-create': 'Añadir categoría',
+      'trip-insurances': 'Seguros',
+      'trip-insurance-list': 'Seguros',
+      'trip-insurance-create': 'Añadir seguro',
+    }[this.page()];
+  }
+
+  backLink(): string {
+    switch (this.page()) {
+      case 'home':
+        return '/administracion';
+      case 'events-home':
+      case 'trips-home':
+        return '/administracion';
+      case 'trip-create':
+      case 'trip-edit':
+      case 'trip-list':
+      case 'trip-categories':
+      case 'trip-category-list':
+      case 'trip-category-create':
+      case 'trip-insurances':
+      case 'trip-insurance-list':
+      case 'trip-insurance-create':
+        return '/administracion/viajes';
+      default:
+        return '/administracion/eventos';
+    }
+  }
 
   savePlanSettings(): void {
     void this.vm.updatePlanSettings(this.vm.planSettings());
@@ -114,7 +206,7 @@ export class AdminDashboard {
   }
 
   statusLabel(status: EventStatus): string {
-    return { pending: 'Pendiente', published: 'Publicado', rejected: 'Rechazado', cancelled: 'Cancelado' }[status];
+    return { pending: 'Pendiente', published: 'Publicado', rejected: 'Rechazado', cancelled: 'Cancelado', archived: 'Archivado' }[status];
   }
 
   reportStatusLabel(status: AdminReport['status']): string {

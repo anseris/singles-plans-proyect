@@ -17,6 +17,7 @@ const eventStatusLabels: Record<EventStatus, string> = {
   published: 'publicado',
   rejected: 'rechazado',
   cancelled: 'cancelado',
+  archived: 'archivado',
 };
 
 const timeOfDayLabels: Record<EventTimeOfDay, string> = {

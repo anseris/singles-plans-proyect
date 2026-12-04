@@ -59,8 +59,8 @@ export async function listPublic(req: AuthenticatedRequest, res: Response, next:
 export async function listMine(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const [created, enrollments] = await Promise.all([
-      Event.find({ createdBy: req.auth?.userId }).populate('group', 'name city status').sort({ createdAt: -1 }).lean(),
-      Enrollment.find({ user: req.auth?.userId, status: { $ne: 'cancelled' } }).populate({ path: 'event', populate: { path: 'group', select: 'name city status' } }).sort({ createdAt: -1 }).lean()
+      Event.find({ createdBy: req.auth?.userId, status: { $ne: 'archived' } }).populate('group', 'name city status').sort({ createdAt: -1 }).lean(),
+      Enrollment.find({ user: req.auth?.userId, status: { $ne: 'cancelled' } }).populate({ path: 'event', match: { status: { $ne: 'archived' } }, populate: { path: 'group', select: 'name city status' } }).sort({ createdAt: -1 }).lean()
     ]);
     const enrolled = enrollments.flatMap((enrollment) => {
       const event = enrollment.event as { _id?: unknown; enrolledCount?: number } | null;
@@ -227,6 +227,10 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
       .populate('createdBy', 'name avatarUrl')
       .lean();
     if (!event) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+    if (event.status === 'archived' && req.auth?.role !== 'admin') {
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;
     }

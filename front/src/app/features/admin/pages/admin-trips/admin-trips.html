@@ -1,0 +1,258 @@
+<main class="admin-page">
+  <div class="admin-heading">
+    <div>
+      <p class="eyebrow">GESTIÓN DE VIAJES</p>
+      <h1>{{ pageTitle() }}</h1>
+      <p>{{ pageDescription() }}</p>
+    </div>
+    <a class="admin-back-link" routerLink="/administracion/viajes">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> Volver a viajes
+    </a>
+  </div>
+
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="alert success" role="status">{{ notice() }}</div>
+  }
+
+  @if (page() === 'trip-create') {
+    <app-admin-trip-create (created)="onTripCreated($event)" />
+  } @else if (page() === 'trip-edit') {
+    @if (tripEditLoading()) {
+      <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando viaje...</p></div>
+    } @else if (tripToEdit(); as trip) {
+      <app-admin-trip-create [trip]="trip" (updated)="onTripUpdated($event)" />
+    }
+  } @else if (page() === 'trip-categories' || page() === 'trip-insurances') {
+    <section class="trip-management-grid" [attr.aria-label]="page() === 'trip-categories' ? 'Gestión de categorías' : 'Gestión de seguros'">
+      @if (page() === 'trip-categories') {
+        <a class="trip-management-card" routerLink="/administracion/viajes/categorias/lista">
+          <span class="trip-management-icon categories">
+            <svg class="trip-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m12 3 9 4-9 4-9-4 9-4Z M3 12l9 4 9-4 M3 17l9 4 9-4" />
+            </svg>
+          </span>
+          <span><strong>Categorías</strong><small>Consulta, edita y elimina las categorías existentes.</small></span>
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+        <a class="trip-management-card" routerLink="/administracion/viajes/categorias/anadir">
+          <span class="trip-management-icon add"><i class="pi pi-plus" aria-hidden="true"></i></span>
+          <span><strong>Añadir categoría</strong><small>Crea una categoría para clasificar los viajes.</small></span>
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      } @else {
+        <a class="trip-management-card" routerLink="/administracion/viajes/seguros/lista">
+          <span class="trip-management-icon insurances"><i class="pi pi-shield" aria-hidden="true"></i></span>
+          <span><strong>Seguros</strong><small>Consulta, edita y elimina los seguros disponibles.</small></span>
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+        <a class="trip-management-card" routerLink="/administracion/viajes/seguros/anadir">
+          <span class="trip-management-icon add"><i class="pi pi-plus" aria-hidden="true"></i></span>
+          <span><strong>Añadir seguro</strong><small>Define el nombre, las coberturas y el precio.</small></span>
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      }
+    </section>
+  } @else if (page() === 'trip-category-create') {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading">
+        <div><h2>Nueva categoría</h2></div>
+      </div>
+      <form class="trip-category-form" (ngSubmit)="createCategory()">
+        <input
+          pInputText
+          name="categoryName"
+          [ngModel]="categoryDraft"
+          (ngModelChange)="categoryDraft = $event"
+          maxlength="80"
+          required
+          placeholder="Ej. Playas"
+          aria-label="Nombre de la categoría"
+        />
+        <p-button
+          label="Guardar categoría"
+          icon="pi pi-plus"
+          type="submit"
+          [disabled]="!categoryDraft.trim() || categoriesSaving()"
+        />
+      </form>
+    </section>
+  } @else if (page() === 'trip-category-list') {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading">
+        <div><h2>Categorías de viaje</h2><span>{{ categories().length }} categorías</span></div>
+        <a class="trip-add-link" routerLink="/administracion/viajes/categorias/anadir"><i class="pi pi-plus" aria-hidden="true"></i> Añadir categoría</a>
+      </div>
+      @if (categoriesLoading()) {
+        <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando categorías...</p></div>
+      } @else if (categories().length === 0) {
+        <div class="empty-state">
+          <svg class="trip-category-icon empty-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m12 3 9 4-9 4-9-4 9-4Z M3 12l9 4 9-4 M3 17l9 4 9-4" />
+          </svg>
+          <h3>Aún no hay categorías</h3><p>Añade la primera para que aparezca en el formulario de viajes.</p>
+        </div>
+      } @else {
+        <div class="admin-trip-list">
+          @for (category of categories(); track category._id) {
+            <article class="admin-trip-row trip-admin-row">
+              <span class="trip-management-icon categories">
+                <svg class="trip-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 13 13 20 3 10V3h7l10 10Z" />
+                  <circle cx="7.5" cy="7.5" r="1" />
+                </svg>
+              </span>
+              @if (editingCategoryId() === category._id) {
+                <form class="trip-inline-edit" (ngSubmit)="saveCategory(category)">
+                  <input pInputText name="categoryEditName" [(ngModel)]="categoryEditDraft" maxlength="80" required aria-label="Nombre de categoría" />
+                  <button class="icon-action" type="submit" [disabled]="categoriesSaving()" aria-label="Guardar categoría"><i class="pi pi-check" aria-hidden="true"></i></button>
+                  <button class="icon-action" type="button" (click)="cancelEditCategory()" aria-label="Cancelar edición"><i class="pi pi-times" aria-hidden="true"></i></button>
+                </form>
+              } @else {
+                <strong class="trip-admin-name">{{ category.name }}</strong>
+                <div class="trip-admin-actions">
+                  <button class="icon-action" type="button" [attr.aria-label]="'Editar categoría ' + category.name" (click)="startEditCategory(category)"><i class="pi pi-pencil" aria-hidden="true"></i></button>
+                  <button class="icon-action danger" type="button" [attr.aria-label]="'Eliminar categoría ' + category.name" (click)="deleteCategory(category)"><i class="pi pi-trash" aria-hidden="true"></i></button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else if (page() === 'trip-insurance-create') {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading"><div><h2>Datos del seguro</h2></div></div>
+      <form class="trip-insurance-form" (ngSubmit)="saveInsurance()">
+        <label>Nombre
+          <input pInputText name="insuranceName" [(ngModel)]="insuranceNameDraft" maxlength="120" required placeholder="Ej. Seguro de asistencia" />
+        </label>
+        <label>Coberturas
+          <app-rich-text-editor
+            [(value)]="insuranceCoverageDraft"
+            [maxLength]="5000"
+            placeholder="Describe las coberturas del seguro."
+          />
+        </label>
+        <label>Precio (€)
+          <input pInputText type="number" name="insurancePrice" [(ngModel)]="insurancePriceDraft" min="0" step="0.01" required />
+        </label>
+        <div class="trip-form-actions">
+          <p-button label="Guardar seguro" icon="pi pi-check" type="submit" [loading]="insurancesSaving()" [disabled]="insurancesSaving()" />
+        </div>
+      </form>
+    </section>
+  } @else if (page() === 'trip-insurance-list') {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading">
+        <div><h2>Seguros disponibles</h2><span>{{ insurances().length }} seguros</span></div>
+        <a class="trip-add-link" routerLink="/administracion/viajes/seguros/anadir"><i class="pi pi-plus" aria-hidden="true"></i> Añadir seguro</a>
+      </div>
+      @if (insurancesLoading()) {
+        <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando seguros...</p></div>
+      } @else if (insurances().length === 0) {
+        <div class="empty-state"><i class="pi pi-shield" aria-hidden="true"></i><h3>Aún no hay seguros</h3><p>Añade el primero para poder ofertarlo al crear un viaje.</p></div>
+      } @else {
+        <div class="admin-trip-list">
+          @for (insurance of insurances(); track insurance._id) {
+            <article class="admin-trip-row trip-admin-row">
+              <span class="trip-management-icon insurances"><i class="pi pi-shield" aria-hidden="true"></i></span>
+              @if (editingInsuranceId() === insurance._id) {
+                <form class="trip-insurance-inline-edit" (ngSubmit)="saveInsurance()">
+                  <label>Nombre
+                    <input pInputText name="insuranceEditName" [(ngModel)]="insuranceNameDraft" maxlength="120" required />
+                  </label>
+                  <label>Coberturas
+                    <app-rich-text-editor
+                      [(value)]="insuranceCoverageDraft"
+                      [maxLength]="5000"
+                      placeholder="Describe las coberturas del seguro."
+                    />
+                  </label>
+                  <label>Precio (€)
+                    <input pInputText type="number" name="insuranceEditPrice" [(ngModel)]="insurancePriceDraft" min="0" step="0.01" required />
+                  </label>
+                  <div class="trip-admin-actions">
+                    <button class="icon-action" type="submit" [disabled]="insurancesSaving()" aria-label="Guardar seguro"><i class="pi pi-check" aria-hidden="true"></i></button>
+                    <button class="icon-action" type="button" (click)="cancelEditInsurance()" aria-label="Cancelar edición"><i class="pi pi-times" aria-hidden="true"></i></button>
+                  </div>
+                </form>
+              } @else {
+                <div class="trip-admin-copy">
+                  <strong class="trip-admin-name">{{ insurance.name }}</strong>
+                  <small>{{ insurance.price | number:'1.2-2' }} € · {{ insurance.coverage.length }} coberturas</small>
+                </div>
+                <div class="trip-admin-actions">
+                  <button class="icon-action" type="button" [attr.aria-label]="'Ver seguro ' + insurance.name" (click)="showInsuranceDetails(insurance)"><i class="pi pi-eye" aria-hidden="true"></i></button>
+                  <button class="icon-action" type="button" [attr.aria-label]="'Editar seguro ' + insurance.name" (click)="startEditInsurance(insurance)"><i class="pi pi-pencil" aria-hidden="true"></i></button>
+                  <button class="icon-action danger" type="button" [attr.aria-label]="'Eliminar seguro ' + insurance.name" (click)="deleteInsurance(insurance)"><i class="pi pi-trash" aria-hidden="true"></i></button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading">
+        <div><h2>Viajes añadidos</h2><span>{{ trips().length }} viajes</span></div>
+        <a class="trip-add-link" routerLink="/administracion/viajes/anadir"><i class="pi pi-plus" aria-hidden="true"></i> Añadir viaje</a>
+      </div>
+      @if (loading()) {
+        <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando viajes...</p></div>
+      } @else if (trips().length === 0) {
+        <div class="empty-state"><i class="pi pi-map" aria-hidden="true"></i><h3>Aún no hay viajes</h3><p>Añade el primero para empezar a gestionar la oferta de viajes.</p></div>
+      } @else {
+        <div class="admin-trip-list">
+          @for (trip of trips(); track trip._id) {
+            <article class="admin-trip-row">
+              @if (trip.imageUrl) {
+                <img [src]="trip.imageUrl" [alt]="trip.title" />
+              } @else {
+                <span class="admin-trip-placeholder"><i class="pi pi-map" aria-hidden="true"></i></span>
+              }
+              <div class="admin-trip-copy">
+                <h3>{{ trip.title }}</h3>
+                @if (trip.category) {
+                  <span class="admin-trip-category">{{ trip.category }}</span>
+                }
+                <p><i class="pi pi-map-marker" aria-hidden="true"></i> {{ trip.destination }}</p>
+                <p><i class="pi pi-calendar" aria-hidden="true"></i> {{ formatDate(trip.startsAt) }} – {{ formatDate(trip.endsAt) }}</p>
+                <small>{{ trip.price | number:'1.2-2' }} € por persona · {{ trip.capacity }} plazas</small>
+              </div>
+              <a class="icon-action" [routerLink]="['/viajes/detalles', trip._id]" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Ver viaje ' + trip.title">
+                <i class="pi pi-eye" aria-hidden="true"></i>
+              </a>
+              <a class="icon-action" [routerLink]="['/administracion/viajes/editar', trip._id]" [attr.aria-label]="'Editar viaje ' + trip.title">
+                <i class="pi pi-pencil" aria-hidden="true"></i>
+              </a>
+              <button class="icon-action danger" type="button" [attr.aria-label]="'Eliminar viaje ' + trip.title" (click)="deleteTrip(trip)">
+                <i class="pi pi-trash" aria-hidden="true"></i>
+              </button>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</main>
+
+<p-dialog [visible]="insuranceDetails() !== null" (visibleChange)="closeInsuranceDetails($event)" header="Detalle del seguro" [modal]="true" [draggable]="false" [resizable]="false">
+  @if (insuranceDetails(); as insurance) {
+    <div class="trip-insurance-details">
+      <h2>{{ insurance.name }}</h2>
+      <p><strong>Precio:</strong> {{ insurance.price | number:'1.2-2' }} €</p>
+      <h3>Coberturas</h3>
+      @if (insurance.coverage.length) {
+        <div class="trip-insurance-rich-text">
+          @for (coverage of insurance.coverage; track $index) { <app-rich-text [html]="coverage" /> }
+        </div>
+      } @else {
+        <p>Este seguro no tiene coberturas detalladas.</p>
+      }
+    </div>
+  }
+</p-dialog>

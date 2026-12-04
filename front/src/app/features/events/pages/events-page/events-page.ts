@@ -8,11 +8,13 @@ import type { GroupItem } from '../../../groups/models/group.model';
 import { EventCard } from '../../components/event-card/event-card';
 import { PublicEventsHome } from '../../components/public-events-home/public-events-home';
 import { GroupCollection } from '../../../groups/components/group-collection/group-collection';
+import { TripCard } from '../../../trips/components/trip-card/trip-card';
+import type { TripItem } from '../../../trips/models/trip.model';
 import { groupEventsByDay } from '../../utils/group-events-by-day';
 
 @Component({
   selector: 'app-events-page',
-  imports: [UiButton, UiDialog, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink],
+  imports: [UiButton, UiDialog, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink, TripCard],
   templateUrl: './events-page.html',
   styleUrl: './events-page.scss'
 })
@@ -26,6 +28,8 @@ export class EventsPage {
   readonly authenticated = input.required<boolean>();
   readonly events = input.required<EventItem[]>();
   readonly filteredEvents = input.required<EventItem[]>();
+  readonly trips = input<TripItem[]>([]);
+  readonly filteredTrips = input<TripItem[]>([]);
   readonly loading = input.required<boolean>();
   readonly error = input.required<string>();
   readonly notice = input.required<string>();

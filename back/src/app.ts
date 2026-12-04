@@ -8,6 +8,7 @@ import groupsRoutes from './routes/groups.routes.js';
 import interestsRoutes from './routes/interests.routes.js';
 import messagesRoutes from './routes/messages.routes.js';
 import subscriptionsRoutes from './routes/subscriptions.routes.js';
+import tripsRoutes from './routes/trips.routes.js';
 import usersRoutes from './routes/users.routes.js';
 
 const app = express();
@@ -20,7 +21,7 @@ app.use('/api', (_req, res, next) => {
   res.setHeader('Expires', '0');
   next();
 });
-app.use(express.json({ limit: '3mb' }));
+app.use(express.json({ limit: '12mb' }));
 app.use(express.urlencoded({ extended: false }));
 
 app.use(
@@ -33,6 +34,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/interests', interestsRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/trips', tripsRoutes);
 app.use('/api/subscriptions', subscriptionsRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/messages', messagesRoutes);

@@ -1,7 +1,7 @@
 import type { GroupItem } from '../../groups/models/group.model';
 
 export type EventType = 'excursion' | 'trip' | 'event';
-export type EventStatus = 'pending' | 'published' | 'rejected' | 'cancelled';
+export type EventStatus = 'pending' | 'published' | 'rejected' | 'cancelled' | 'archived';
 export type EventTimeOfDay = 'afternoon' | 'night' | 'all-day';
 
 export interface EventMeetingPoint {
@@ -31,6 +31,7 @@ export interface EventItem {
   groupId?: string;
   group?: GroupItem | null;
   status: EventStatus;
+  statusBeforeArchive?: Exclude<EventStatus, 'archived'> | null;
   enrolledCount?: number;
   isEnrolled?: boolean;
   createdBy?: { _id?: string; id?: string; name: string; email?: string; avatarUrl?: string };

@@ -5,6 +5,8 @@ import { sanitizeRichText } from '../../shared/utils/rich-text';
 import { AuthService } from '../auth/auth.service';
 import { EventsService } from '../../features/events/data-access/events.service';
 import { GroupsService } from '../../features/groups/data-access/groups.service';
+import { TripsService } from '../../features/trips/data-access/trips.service';
+import type { TripItem } from '../../features/trips/models/trip.model';
 import type {
   EventCreateInput,
   EventItem,
@@ -65,6 +67,7 @@ export class SinglesPlansFacade {
   private readonly auth = inject(AuthService);
   private readonly eventsApi = inject(EventsService);
   private readonly groupsApi = inject(GroupsService);
+  private readonly tripsApi = inject(TripsService);
   private sessionPromise: Promise<void> | null = null;
   private initializationPromise: Promise<void> | null = null;
   private loadEventsGeneration = 0;
@@ -73,6 +76,7 @@ export class SinglesPlansFacade {
 
   readonly initialized = signal(false);
   readonly events = signal<EventItem[]>([]);
+  readonly trips = signal<TripItem[]>([]);
   readonly myEvents = signal<EventItem[]>([]);
   readonly savedEvents = signal<EventItem[]>([]);
   readonly savingFavoriteEventId = signal<string | null>(null);
@@ -188,6 +192,14 @@ export class SinglesPlansFacade {
   readonly organizerView = signal(false);
   readonly activeSection = signal<'events' | 'trips'>('events');
   readonly searchTerm = signal('');
+  readonly filteredTrips = computed(() => {
+    const query = this.searchTerm().trim().toLocaleLowerCase('es');
+    return this.trips().filter((trip) => {
+      const searchableText =
+        `${trip.title} ${trip.description} ${trip.destination}`.toLocaleLowerCase('es');
+      return !query || searchableText.includes(query);
+    });
+  });
   readonly pendingCount = computed(
     () => this.events().filter((event) => event.status === 'pending').length,
   );
@@ -606,13 +618,21 @@ export class SinglesPlansFacade {
     this.error.set('');
     try {
       const admin = this.isAdmin && this.adminView();
+      const showTrips = !admin && this.activeSection() === 'trips';
+      const publicDataPromise = admin
+        ? firstValueFrom(this.eventsApi.adminEvents()).then((events) => ({ events, trips: null }))
+        : showTrips
+          ? firstValueFrom(this.tripsApi.listPublic()).then((trips) => ({
+              events: [] as EventItem[],
+              trips,
+            }))
+          : firstValueFrom(this.eventsApi.publicEvents('events')).then((events) => ({
+              events,
+              trips: null,
+            }));
       const userDataPromise = this.user() ? this.loadUserEventData() : Promise.resolve(null);
-      const [events, allGroups, interests, userData] = await Promise.all([
-        firstValueFrom(
-          admin
-            ? this.eventsApi.adminEvents()
-            : this.eventsApi.publicEvents(this.activeSection()),
-        ),
+      const [publicData, allGroups, interests, userData] = await Promise.all([
+        publicDataPromise,
         firstValueFrom(this.groupsApi.allGroups()),
         firstValueFrom(admin ? this.groupsApi.adminInterests() : this.groupsApi.allInterests()),
         userDataPromise,
@@ -620,7 +640,8 @@ export class SinglesPlansFacade {
 
       if (generation !== this.loadEventsGeneration) return;
 
-      this.events.set(events);
+      this.events.set(publicData.events);
+      this.trips.set(publicData.trips ?? []);
       this.allGroups.set(allGroups);
       this.availableGroupInterests.set(interests);
       if (userData) {
@@ -1220,6 +1241,18 @@ export class SinglesPlansFacade {
     try {
       await firstValueFrom(this.eventsApi.update(event._id, { status }));
       this.notice.set(status === 'published' ? 'Plan publicado.' : 'Propuesta rechazada.');
+      await this.loadEvents();
+    } catch (error) {
+      this.error.set(this.errorMessage(error));
+    }
+  }
+
+  async setArchived(event: EventItem, archived: boolean): Promise<void> {
+    this.error.set('');
+    try {
+      if (archived) await firstValueFrom(this.eventsApi.archive(event._id));
+      else await firstValueFrom(this.eventsApi.restore(event._id));
+      this.notice.set(archived ? 'Evento archivado.' : 'Evento restaurado.');
       await this.loadEvents();
     } catch (error) {
       this.error.set(this.errorMessage(error));

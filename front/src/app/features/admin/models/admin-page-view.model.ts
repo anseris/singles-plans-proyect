@@ -1,0 +1,20 @@
+export type AdminPageView =
+  | 'home'
+  | 'events-home'
+  | 'trips-home'
+  | 'event-list'
+  | 'interests'
+  | 'plans'
+  | 'groups'
+  | 'reports'
+  | 'trip-create'
+  | 'trip-edit'
+  | 'trip-list'
+  | 'trip-categories'
+  | 'trip-category-list'
+  | 'trip-category-create'
+  | 'trip-insurances'
+  | 'trip-insurance-list'
+  | 'trip-insurance-create';
+
+export type AdminEventTab = 'upcoming' | 'past' | 'archived' | 'published' | 'pending' | 'rejected';

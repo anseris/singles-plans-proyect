@@ -1,26 +1,76 @@
 ﻿@if (!ready()) {
   <div class="empty-state"><i class="pi pi-spin pi-spinner"></i><p>Cargando administración...</p></div>
 } @else {
-  <app-admin-dashboard
-    [events]="vm.events()"
-    [groups]="vm.groups()"
-    [interests]="vm.availableGroupInterests()"
-    [loading]="vm.loading()"
-    [error]="vm.error()"
-    [notice]="vm.notice()"
-    [pendingCount]="vm.pendingCount()"
-    [publishedCount]="vm.publishedCount()"
-    [reports]="reports()"
-    [reportsLoading]="reportsLoading()"
-    (publicViewRequested)="showPublicView()"
-    (groupCreationRequested)="createGroup()"
-    (interestCreateRequested)="createInterest($event)"
-    (eventCreationRequested)="createEvent()"
-    (statusChanged)="updateStatus($event.event, $event.status)"
-    (editRequested)="editEvent($event)"
-    (deleteRequested)="deleteEvent($event)"
-    (reportDismissed)="dismissReport($event)"
-    (reportMessageSent)="messageReport($event)"
-    (reportedUserDeleted)="deleteReportedUser($event)"
-  />
+  <div class="admin-shell" (keydown.escape)="closeAdminMenu()">
+    <header class="admin-menu-toolbar">
+      <button
+        class="admin-menu-toggle"
+        type="button"
+        aria-controls="admin-navigation-panel"
+        [attr.aria-label]="adminMenuOpen() ? 'Cerrar menú de administración' : 'Abrir menú de administración'"
+        [attr.aria-expanded]="adminMenuOpen()"
+        (click)="toggleAdminMenu()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <span>Administración</span>
+    </header>
+
+    @if (adminMenuOpen()) {
+      <button
+        class="admin-menu-backdrop"
+        type="button"
+        aria-label="Cerrar menú de administración"
+        (click)="closeAdminMenu()"
+      ></button>
+      <nav id="admin-navigation-panel" class="admin-navigation-panel" aria-label="Vistas de administración">
+        @for (group of adminNavigationGroups; track group.title) {
+          <section>
+            <h2>{{ group.title }}</h2>
+            @for (link of group.links; track link.route) {
+              <a
+                [routerLink]="link.route"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                (click)="closeAdminMenu()"
+              >
+                {{ link.label }}
+              </a>
+            }
+          </section>
+        }
+      </nav>
+    }
+
+    @if (tripPage(); as tripPage) {
+      <app-admin-trips [page]="tripPage" [tripId]="tripId()" />
+    } @else {
+      <app-admin-dashboard
+        [page]="page()"
+        [events]="vm.events()"
+        [groups]="vm.groups()"
+        [interests]="vm.availableGroupInterests()"
+        [loading]="vm.loading()"
+        [error]="vm.error()"
+        [notice]="vm.notice()"
+        [pendingCount]="vm.pendingCount()"
+        [publishedCount]="vm.publishedCount()"
+        [reports]="reports()"
+        [reportsLoading]="reportsLoading()"
+        (publicViewRequested)="showPublicView()"
+        (groupCreationRequested)="createGroup()"
+        (interestCreateRequested)="createInterest($event)"
+        (eventCreationRequested)="createEvent()"
+        (statusChanged)="updateStatus($event.event, $event.status)"
+        (archiveChanged)="vm.setArchived($event.event, $event.archived)"
+        (editRequested)="editEvent($event)"
+        (deleteRequested)="deleteEvent($event)"
+        (reportDismissed)="dismissReport($event)"
+        (reportMessageSent)="messageReport($event)"
+        (reportedUserDeleted)="deleteReportedUser($event)"
+      />
+    }
+  </div>
 }

@@ -1,0 +1,114 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.trip-card {
+  height: 100%;
+}
+
+.trip-card .card-art {
+  height: 190px;
+}
+
+.trip-card-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trip-card-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #77aca2, #031926);
+  color: #f4e9cd;
+  font-size: 46px;
+}
+
+.trip-card .card-content h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.trip-card-category {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 7px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--mist);
+  color: var(--night);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.trip-card-location,
+.trip-card-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.trip-card-location {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.trip-card-dates {
+  margin-top: 4px;
+}
+
+.trip-card-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.trip-card-feature {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: var(--radius-pill);
+  background: #e8f1ed;
+  color: var(--night);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.trip-card-feature svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.trip-card-location i,
+.trip-card-dates i {
+  color: var(--sea);
+}
+
+.trip-card .card-footer {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.trip-card .card-footer .price {
+  font-size: 17px;
+}
+
+.trip-card .sp-button {
+  text-decoration: none;
+}

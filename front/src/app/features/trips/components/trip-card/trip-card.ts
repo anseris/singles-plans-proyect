@@ -1,0 +1,39 @@
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { TripItem } from '../../models/trip.model';
+
+@Component({
+  selector: 'app-trip-card',
+  imports: [RouterLink],
+  templateUrl: './trip-card.html',
+  styleUrl: './trip-card.scss',
+})
+export class TripCard {
+  readonly trip = input.required<TripItem>();
+
+  readonly dateRange = computed(() => {
+    const start = this.formatDate(this.trip().startsAt);
+    const end = this.formatDate(this.trip().endsAt);
+    return start && end ? `${start} - ${end}` : start || end;
+  });
+
+  readonly priceLabel = computed(() =>
+    new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0,
+    }).format(this.trip().price),
+  );
+  readonly hasBus = computed(() => this.trip().bus?.enabled ?? false);
+  readonly hasCoordinator = computed(() => this.trip().coordinator ?? false);
+
+  private formatDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
+  }
+}

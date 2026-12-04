@@ -1,33 +1,110 @@
-﻿import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { AdminDashboard } from '../admin-dashboard/admin-dashboard';
+import { AdminTripsPage } from '../admin-trips/admin-trips';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import type { EventItem } from '../../../events/models/event.model';
 import { AdminService } from '../../data-access/admin.service';
 import type { AdminReport } from '../../models/admin-report.model';
+import type { AdminPageView } from '../../models/admin-page-view.model';
+
+interface AdminNavigationGroup {
+  title: string;
+  links: Array<{ label: string; route: string }>;
+}
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminDashboard],
+  imports: [AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
   templateUrl: './admin-page.html',
+  styleUrl: './admin-page.scss',
 })
 export class AdminPage {
   readonly vm = inject(SinglesPlansFacade);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly adminApi = inject(AdminService);
   readonly ready = signal(false);
+  readonly adminMenuOpen = signal(false);
+  readonly adminNavigationGroups: AdminNavigationGroup[] = [
+    {
+      title: 'General',
+      links: [{ label: 'Inicio de administración', route: '/administracion' }],
+    },
+    {
+      title: 'Eventos',
+      links: [
+        { label: 'Gestionar eventos', route: '/administracion/eventos' },
+        { label: 'Eventos', route: '/administracion/eventos/lista' },
+        { label: 'Intereses', route: '/administracion/eventos/intereses' },
+        { label: 'Gestión de planes', route: '/administracion/eventos/planes' },
+        { label: 'Grupos', route: '/administracion/eventos/grupos' },
+        { label: 'Denuncias', route: '/administracion/eventos/denuncias' },
+      ],
+    },
+    {
+      title: 'Viajes',
+      links: [
+        { label: 'Gestionar viajes', route: '/administracion/viajes' },
+        { label: 'Añadir viaje', route: '/administracion/viajes/anadir' },
+        { label: 'Listado de viajes', route: '/administracion/viajes/listado' },
+        { label: 'Categorías', route: '/administracion/viajes/categorias' },
+        { label: 'Lista de categorías', route: '/administracion/viajes/categorias/lista' },
+        { label: 'Añadir categoría', route: '/administracion/viajes/categorias/anadir' },
+        { label: 'Seguros', route: '/administracion/viajes/seguros' },
+        { label: 'Lista de seguros', route: '/administracion/viajes/seguros/lista' },
+        { label: 'Añadir seguro', route: '/administracion/viajes/seguros/anadir' },
+      ],
+    },
+  ];
+  readonly page = signal<AdminPageView>('home');
+  readonly tripId = signal<string | null>(null);
+  readonly tripPage = computed(() => {
+    const page = this.page();
+    switch (page) {
+      case 'trip-create':
+      case 'trip-edit':
+      case 'trip-list':
+      case 'trip-categories':
+      case 'trip-category-list':
+      case 'trip-category-create':
+      case 'trip-insurances':
+      case 'trip-insurance-list':
+      case 'trip-insurance-create':
+        return page;
+      default:
+        return null;
+    }
+  });
   readonly reports = signal<AdminReport[]>([]);
   readonly reportsLoading = signal(false);
 
   async ngOnInit(): Promise<void> {
+    this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
+      this.page.set((data['adminPage'] as AdminPageView | undefined) ?? 'home');
+      if (this.ready() && this.page() === 'reports') void this.loadReports();
+    });
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.tripId.set(params.get('id'));
+    });
     const allowed = await this.vm.enterAdminView();
     if (!allowed) {
       await this.router.navigate(['/eventos']);
       return;
     }
     this.ready.set(true);
-    await this.loadReports();
+    if (this.page() === 'reports') await this.loadReports();
+  }
+
+  toggleAdminMenu(): void {
+    this.adminMenuOpen.update((open) => !open);
+  }
+
+  closeAdminMenu(): void {
+    this.adminMenuOpen.set(false);
   }
 
   async loadReports(): Promise<void> {

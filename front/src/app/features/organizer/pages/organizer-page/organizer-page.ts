@@ -72,6 +72,7 @@ export class OrganizerPage implements OnInit {
       published: 'Publicado',
       rejected: 'Rechazado',
       cancelled: 'Cancelado',
+      archived: 'Archivado',
     }[status] ?? status;
   }
 }

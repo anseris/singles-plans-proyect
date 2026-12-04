@@ -1,0 +1,309 @@
+.admin-trip-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.trip-category-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.trip-category-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.trip-category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trip-category-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgb(14 124 123 / 18%);
+  border-radius: var(--radius-pill);
+  background: var(--mist);
+  color: var(--night);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trip-management-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.trip-management-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 120px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.18s, transform 0.18s;
+}
+
+.trip-management-card:hover {
+  transform: translateY(-2px);
+  border-color: rgb(14 124 123 / 35%);
+}
+
+.trip-management-card > span:nth-child(2) {
+  display: grid;
+  gap: 6px;
+}
+
+.trip-management-card strong {
+  font: 700 17px Fraunces, sans-serif;
+}
+
+.trip-management-card small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.trip-management-card > i {
+  color: var(--muted);
+}
+
+.trip-management-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--mist);
+  color: var(--ocean);
+  font-size: 18px;
+}
+
+.trip-management-icon.insurances {
+  background: #edf2fb;
+  color: #5366a3;
+}
+
+.trip-management-icon.add {
+  background: #f1f5e8;
+  color: #758a37;
+}
+
+.trip-category-icon {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.empty-category-icon {
+  color: var(--ocean);
+}
+
+.trip-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.trip-insurance-form,
+.trip-insurance-inline-edit {
+  display: grid;
+  gap: 16px;
+}
+
+.trip-insurance-form > label,
+.trip-insurance-inline-edit > label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trip-insurance-form app-rich-text-editor,
+.trip-insurance-inline-edit app-rich-text-editor {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.trip-admin-row {
+  min-width: 0;
+}
+
+.trip-admin-name {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.trip-admin-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 5px;
+}
+
+.trip-admin-copy small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.trip-admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trip-inline-edit {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-inline-edit input {
+  min-width: 0;
+  flex: 1;
+}
+
+.trip-insurance-inline-edit {
+  width: 100%;
+}
+
+.trip-insurance-inline-edit .trip-admin-actions {
+  justify-content: flex-end;
+}
+
+.trip-insurance-details h2,
+.trip-insurance-details h3 {
+  margin: 0 0 10px;
+}
+
+.trip-insurance-details p {
+  margin: 0 0 14px;
+}
+
+.trip-insurance-rich-text {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-trip-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfa;
+}
+
+.admin-trip-row .icon-action {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-trip-row > img,
+.admin-trip-placeholder {
+  width: 88px;
+  height: 74px;
+  flex: 0 0 88px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.admin-trip-placeholder {
+  display: grid;
+  place-items: center;
+  background: #e3f1ec;
+  color: var(--ocean);
+  font-size: 24px;
+}
+
+.admin-trip-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-trip-copy h3,
+.admin-trip-copy p {
+  margin: 0;
+}
+
+.admin-trip-copy h3 {
+  color: var(--ink);
+  font: 700 16px Fraunces, sans-serif;
+}
+
+.admin-trip-category {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--mist);
+  color: var(--night);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-trip-copy p,
+.admin-trip-copy small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@media (max-width: 620px) {
+  .trip-management-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-admin-row {
+    flex-wrap: wrap;
+  }
+
+  .trip-inline-edit {
+    flex-wrap: wrap;
+  }
+
+  .trip-insurance-inline-edit {
+    min-width: 100%;
+  }
+
+  .admin-trip-row {
+    align-items: flex-start;
+  }
+
+  .admin-trip-row > img,
+  .admin-trip-placeholder {
+    width: 62px;
+    height: 62px;
+    flex-basis: 62px;
+  }
+}

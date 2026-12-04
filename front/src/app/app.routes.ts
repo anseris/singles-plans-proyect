@@ -15,10 +15,12 @@ import { OAuthCallback } from './features/account/pages/oauth-callback/oauth-cal
 import { ProfilePage } from './features/account/pages/profile/profile';
 import { SettingsPage } from './features/account/pages/settings/settings';
 import { MessagesPage } from './features/messages/pages/messages-page/messages-page';
+import { TripDetailPage } from './features/trips/pages/trip-detail/trip-detail';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'eventos' },
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
+  { path: 'viajes/detalles/:id', component: TripDetailPage },
   { path: 'viajes', component: EventsList, data: { section: 'trips' } },
   { path: 'eventos/todos', component: AllEventsPage },
   { path: 'eventos/crear/pago', component: GroupPaymentPage, data: { paymentMode: 'event' } },
@@ -29,7 +31,23 @@ export const routes: Routes = [
   { path: 'grupos/crear/pago', component: GroupPaymentPage },
   { path: 'grupos/todos', component: AllGroupsPage },
   { path: 'grupos/:id', component: GroupDetail },
-  { path: 'administracion', component: AdminPage },
+  { path: 'administracion', pathMatch: 'full', component: AdminPage, data: { adminPage: 'home' } },
+  { path: 'administracion/eventos', pathMatch: 'full', component: AdminPage, data: { adminPage: 'events-home' } },
+  { path: 'administracion/eventos/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'event-list' } },
+  { path: 'administracion/eventos/intereses', pathMatch: 'full', component: AdminPage, data: { adminPage: 'interests' } },
+  { path: 'administracion/eventos/planes', pathMatch: 'full', component: AdminPage, data: { adminPage: 'plans' } },
+  { path: 'administracion/eventos/grupos', pathMatch: 'full', component: AdminPage, data: { adminPage: 'groups' } },
+  { path: 'administracion/eventos/denuncias', pathMatch: 'full', component: AdminPage, data: { adminPage: 'reports' } },
+  { path: 'administracion/viajes', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trips-home' } },
+  { path: 'administracion/viajes/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-create' } },
+  { path: 'administracion/viajes/editar/:id', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-edit' } },
+  { path: 'administracion/viajes/listado', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-list' } },
+  { path: 'administracion/viajes/categorias', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-categories' } },
+  { path: 'administracion/viajes/categorias/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-category-list' } },
+  { path: 'administracion/viajes/categorias/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-category-create' } },
+  { path: 'administracion/viajes/seguros', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-insurances' } },
+  { path: 'administracion/viajes/seguros/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-insurance-list' } },
+  { path: 'administracion/viajes/seguros/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-insurance-create' } },
   { path: 'organizador', component: OrganizerPage },
   { path: 'cuenta/restablecer', component: ResetPassword },
   { path: 'cuenta/oauth/callback', component: OAuthCallback },

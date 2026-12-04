@@ -1,0 +1,489 @@
+<div class="trip-wizard">
+  <ol class="trip-wizard-progress" aria-label="Pasos del viaje">
+    @for (step of steps(); track step.key; let i = $index) {
+      <li [class.current]="currentStepIndex() === i" [class.completed]="currentStepIndex() > i">
+        <button type="button" [disabled]="i > maxStepReached()" (click)="goToStep(i)">
+          <span>{{ i + 1 }}</span>
+          <small>{{ step.label }}</small>
+        </button>
+      </li>
+    }
+  </ol>
+
+  <form class="trip-wizard-card" (ngSubmit)="onSubmit()">
+    @if (error()) {
+      <div class="alert error" role="alert">{{ error() }}</div>
+    }
+
+    @if (createdTrip(); as savedTrip) {
+      <section class="trip-success">
+        <span class="trip-success-icon"><i class="pi pi-check" aria-hidden="true"></i></span>
+        <div>
+          <p class="eyebrow">{{ trip() ? 'VIAJE ACTUALIZADO' : 'VIAJE AÑADIDO' }}</p>
+          <h2>{{ savedTrip.title }}</h2>
+          <p>El viaje se ha {{ trip() ? 'actualizado correctamente' : 'guardado correctamente y ya forma parte del catálogo de viajes' }}.</p>
+        </div>
+        <div class="trip-success-actions">
+          <a class="trip-secondary-action" routerLink="/administracion/viajes/listado">
+            Volver a los viajes
+          </a>
+          @if (!trip()) {
+            <button type="button" class="trip-text-action" (click)="startAnotherTrip()">
+            <i class="pi pi-plus" aria-hidden="true"></i> Añadir otro viaje
+            </button>
+          }
+        </div>
+      </section>
+    } @else if (currentStep(); as step) {
+      <header class="trip-step-heading">
+        <p class="eyebrow">PASO {{ currentStepIndex() + 1 }} DE {{ steps().length }}</p>
+        <h2>{{ step.label }}</h2>
+      </header>
+
+      @if (step.key === 'info') {
+        <section class="trip-step">
+          <div class="trip-field-grid">
+            <label>Nombre del viaje
+              <input pInputText name="title" [(ngModel)]="draft.title" maxlength="120" required placeholder="Ej. Fin de semana en Lisboa" />
+            </label>
+            <label>Destino
+              <input pInputText name="destination" [(ngModel)]="draft.destination" maxlength="160" required placeholder="Ciudad o lugar" />
+            </label>
+            <label>Categoría
+              <select name="category" [(ngModel)]="draft.category" required [disabled]="categoriesLoading()">
+                <option value="">Selecciona una categoría</option>
+                @for (category of categories(); track category._id) {
+                  <option [value]="category.name">{{ category.name }}</option>
+                }
+              </select>
+              @if (categoriesLoading()) {
+                <small class="trip-help">Cargando categorías...</small>
+              } @else if (categoriesError()) {
+                <small class="trip-help trip-help-error">{{ categoriesError() }}</small>
+              } @else if (categories().length === 0) {
+                <small class="trip-help">
+                  No hay categorías disponibles.
+                  <a routerLink="/administracion/viajes/categorias">Añade una categoría</a>
+                  para poder seleccionarla.
+                </small>
+              } @else {
+                <small class="trip-help">Aparecerá en las tarjetas y en el detalle del viaje.</small>
+              }
+            </label>
+
+            <div class="trip-field trip-field-wide">
+              <span class="trip-label">Descripción</span>
+              <app-rich-text-editor
+                [(value)]="draft.description"
+                [maxLength]="5000"
+                placeholder="Describe el viaje, el ambiente y lo que lo hace especial. Puedes añadir enlaces y emoticonos."
+              />
+            </div>
+
+            <label>Salida
+              <input pInputText type="datetime-local" name="startsAt" [(ngModel)]="draft.startsAt" (ngModelChange)="onDatesChanged()" required />
+            </label>
+            <label>Llegada
+              <input pInputText type="datetime-local" name="endsAt" [(ngModel)]="draft.endsAt" (ngModelChange)="onDatesChanged()" required />
+            </label>
+            <label>Número de días
+              <input pInputText type="number" name="days" [value]="dayCount()" readonly />
+              <small class="trip-help">Se calcula automáticamente a partir de las fechas de salida y llegada.</small>
+            </label>
+          </div>
+
+          <div class="trip-image-grid">
+            <div class="trip-image-field">
+              <span class="trip-label">Imagen Card</span>
+              @if (draft.imageUrl) {
+                <div class="trip-image-preview">
+                  <img [src]="draft.imageUrl" alt="Vista previa de la imagen de la tarjeta" />
+                  <button type="button" class="trip-image-remove" (click)="removeCardImage()"><i class="pi pi-times" aria-hidden="true"></i> Quitar</button>
+                </div>
+              }
+              <input id="trip-card-image" class="trip-file-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="onCardImageSelected($event)" />
+              <label for="trip-card-image" class="trip-image-attach"><i class="pi pi-paperclip" aria-hidden="true"></i> Adjuntar imagen</label>
+              <small class="trip-help">JPG, PNG o WebP · máximo 6 MB. Se usa en las tarjetas del listado.</small>
+            </div>
+
+            <div class="trip-image-field">
+              <span class="trip-label">Imagen detalle</span>
+              @if (draft.detailImageUrl) {
+                <div class="trip-image-preview">
+                  <img [src]="draft.detailImageUrl" alt="Vista previa de la imagen de detalle" />
+                  <button type="button" class="trip-image-remove" (click)="removeDetailImage()"><i class="pi pi-times" aria-hidden="true"></i> Quitar</button>
+                </div>
+              }
+              <input id="trip-detail-image" class="trip-file-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="onDetailImageSelected($event)" />
+              <label for="trip-detail-image" class="trip-image-attach"><i class="pi pi-paperclip" aria-hidden="true"></i> Adjuntar imagen</label>
+              <small class="trip-help">JPG, PNG o WebP · máximo 6 MB. Es la imagen principal del detalle.</small>
+            </div>
+          </div>
+        </section>
+      } @else if (step.key === 'details') {
+        @let dayIndex = currentDayIndex();
+        <section class="trip-step">
+          @if (dayCount() === 0) {
+            <div class="empty-state"><i class="pi pi-calendar" aria-hidden="true"></i><h3>No se pueden calcular los días</h3><p>Vuelve a Información y revisa las fechas de salida y llegada.</p></div>
+          } @else {
+          <div class="trip-day-substeps" role="tablist" aria-label="Días del viaje">
+            @for (day of daySubsteps(); track day.index) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="currentDayIndex() === day.index"
+                [class.current]="currentDayIndex() === day.index"
+                (click)="selectDay(day.index)"
+              >
+                <span>Día {{ day.index + 1 }}</span>
+                <small>{{ day.title }}</small>
+              </button>
+            }
+          </div>
+          <div class="trip-day-badge">Día {{ dayIndex + 1 }} <span>de {{ dayCount() }}</span></div>
+          <div class="trip-field-grid">
+            <label class="trip-field-wide">Día
+              <input pInputText [name]="'dayTitle' + dayIndex" [(ngModel)]="draft.itinerary[dayIndex].title" maxlength="160" placeholder="Ej. Primer día, 31 de diciembre" />
+              <small class="trip-help">Puedes cambiar el título que aparecerá en el itinerario.</small>
+            </label>
+
+            <div class="trip-field trip-field-wide">
+              <span class="trip-label">Detalle</span>
+              <app-rich-text-editor
+                [(value)]="draft.itinerary[dayIndex].description"
+                [maxLength]="5000"
+                placeholder="Cuenta qué se hará durante este día. Puedes añadir enlaces y emoticonos."
+              />
+            </div>
+          </div>
+
+          <div class="trip-image-field">
+            <span class="trip-label">Imagen detalle</span>
+            @if (draft.itinerary[dayIndex].imageUrl) {
+              <div class="trip-image-preview">
+                <img [src]="draft.itinerary[dayIndex].imageUrl" [alt]="'Vista previa del día ' + (dayIndex + 1)" />
+                <button type="button" class="trip-image-remove" (click)="removeDayImage(dayIndex)"><i class="pi pi-times" aria-hidden="true"></i> Quitar</button>
+              </div>
+            }
+            <input [id]="'trip-day-image-' + dayIndex" class="trip-file-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="onDayImageSelected($event, dayIndex)" />
+            <label [for]="'trip-day-image-' + dayIndex" class="trip-image-attach"><i class="pi pi-paperclip" aria-hidden="true"></i> Adjuntar imagen</label>
+            <small class="trip-help">JPG, PNG o WebP · máximo 6 MB.</small>
+          </div>
+          }
+        </section>
+      } @else if (step.key === 'age-range') {
+        <section class="trip-step">
+          <p class="trip-step-copy">Define la edad recomendada o permite que cualquier persona adulta pueda apuntarse.</p>
+          <label class="trip-switch">
+            <input type="checkbox" [checked]="!ageRangeEnabled()" (change)="setAgeRangeEnabled(!$any($event.target).checked)" />
+            <span>
+              <strong>Cualquier edad</strong>
+              <small>El viaje no tendrá un límite de edad específico.</small>
+            </span>
+          </label>
+          <div class="trip-field-grid trip-age-fields" [class.is-disabled]="!ageRangeEnabled()">
+            <label>Edad mínima
+              <input pInputText type="number" name="ageMinimum" [(ngModel)]="ageMinimum" [disabled]="!ageRangeEnabled()" min="18" max="100" />
+            </label>
+            <label>Edad máxima
+              <input pInputText type="number" name="ageMaximum" [(ngModel)]="ageMaximum" [disabled]="!ageRangeEnabled()" min="18" max="100" />
+            </label>
+          </div>
+        </section>
+      } @else if (step.key === 'more') {
+        <section class="trip-step">
+          <div class="trip-field-grid">
+            <div class="trip-field trip-field-wide">
+              <span class="trip-label">Qué ofrecemos</span>
+              <app-rich-text-editor [(value)]="draft.moreInfo.offers" [maxLength]="5000" placeholder="Explica la experiencia que ofrecemos." />
+            </div>
+            <div class="trip-field trip-field-wide">
+              <span class="trip-label">Incluye</span>
+              <app-rich-text-editor [(value)]="draft.moreInfo.includes" [maxLength]="5000" placeholder="Añade todo lo que incluye el viaje." />
+            </div>
+            <div class="trip-field trip-field-wide">
+              <span class="trip-label">No incluye</span>
+              <app-rich-text-editor [(value)]="draft.moreInfo.excludes" [maxLength]="5000" placeholder="Indica lo que no está incluido." />
+            </div>
+          </div>
+        </section>
+      } @else if (step.key === 'hotel') {
+        <section class="trip-step">
+          <div class="trip-field-grid">
+            <label>Nombre del hotel
+              <input pInputText name="hotelName" [(ngModel)]="draft.hotel.name" maxlength="160" placeholder="Ej. Hotel Miramar" />
+            </label>
+            <label>Página web
+              <input pInputText type="url" name="hotelWebsite" [(ngModel)]="draft.hotel.website" maxlength="500" placeholder="https://..." />
+            </label>
+
+            <div class="trip-field trip-field-wide">
+              <span class="trip-label">Descripción</span>
+              <app-rich-text-editor [(value)]="draft.hotel.description" [maxLength]="5000" placeholder="Describe el hotel, sus instalaciones y su ubicación." />
+            </div>
+
+            <label class="trip-field-wide">Ubicación
+              <input
+                pInputText
+                name="hotelLocation"
+                appPhotonPlaceAutocomplete
+                [placeSearchContext]="draft.destination"
+                [ngModel]="draft.hotel.location"
+                (ngModelChange)="setHotelLocation($event)"
+                (placeSelected)="setHotelPlace($event)"
+                placeholder="Busca la dirección del hotel"
+              />
+              <small class="trip-help">Las sugerencias usan Photon y datos de OpenStreetMap.</small>
+            </label>
+          </div>
+
+          <div class="trip-image-field">
+            <span class="trip-label">Imagen</span>
+            @if (draft.hotel.imageUrl) {
+              <div class="trip-image-preview">
+                <img [src]="draft.hotel.imageUrl" alt="Vista previa de la imagen del hotel" />
+                <button type="button" class="trip-image-remove" (click)="removeHotelImage()"><i class="pi pi-times" aria-hidden="true"></i> Quitar</button>
+              </div>
+            }
+            <input id="trip-hotel-image" class="trip-file-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="onHotelImageSelected($event)" />
+            <label for="trip-hotel-image" class="trip-image-attach"><i class="pi pi-paperclip" aria-hidden="true"></i> Adjuntar imagen</label>
+            <small class="trip-help">JPG, PNG o WebP · máximo 6 MB.</small>
+          </div>
+        </section>
+      } @else if (step.key === 'insurance') {
+        <section class="trip-step">
+          <p class="trip-step-copy">Marca uno o varios seguros para ofertarlos junto con este viaje. No es obligatorio seleccionar ninguno.</p>
+          @if (insuranceLoading()) {
+            <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando seguros...</p></div>
+          } @else if (insuranceError()) {
+            <div class="alert error" role="alert">{{ insuranceError() }}</div>
+            <a class="trip-add-link" routerLink="/administracion/viajes/seguros">Gestionar seguros</a>
+          } @else if (insuranceOptions().length === 0) {
+            <div class="empty-state"><i class="pi pi-shield" aria-hidden="true"></i><h3>No hay seguros disponibles</h3><p>Puedes continuar sin seguro o crear uno para ofertarlo.</p><a routerLink="/administracion/viajes/seguros">Gestionar seguros</a></div>
+          } @else {
+            <div class="trip-insurance-grid">
+              @for (option of insuranceOptions(); track option._id) {
+                <label
+                class="trip-insurance-card"
+                [class.selected]="selectedInsuranceIds().includes(option._id)"
+              >
+                  <span class="trip-insurance-head">
+                    <input type="checkbox" [checked]="selectedInsuranceIds().includes(option._id)" (change)="toggleInsurance(option._id)" />
+                    <strong>{{ option.name }}</strong>
+                    <span class="trip-insurance-price">{{ option.price | number:'1.2-2' }} €</span>
+                  </span>
+                  @if (option.coverage.length) {
+                    <ul>
+                      @for (coverage of option.coverage; track coverage) {
+                        <li><i class="pi pi-check" aria-hidden="true"></i><app-rich-text [html]="coverage" /></li>
+                      }
+                    </ul>
+                  } @else {
+                    <span class="trip-insurance-none">Sin coberturas detalladas</span>
+                  }
+                </label>
+              }
+            </div>
+          }
+        </section>
+      } @else if (step.key === 'cancellation') {
+        <section class="trip-step">
+          <div class="trip-field">
+            <span class="trip-label">Condiciones de cancelación</span>
+            <app-rich-text-editor [(value)]="draft.cancellationPolicy" [maxLength]="5000" placeholder="Explica las condiciones y plazos de cancelación del viaje." />
+          </div>
+        </section>
+      } @else if (step.key === 'bus') {
+        <section class="trip-step">
+          <label class="trip-switch">
+            <input type="checkbox" name="busEnabled" [checked]="draft.bus.enabled" (change)="setBusEnabled($any($event.target).checked)" />
+            <span>
+              <strong>Incluir autobús</strong>
+              <small>Ofrece varias paradas de recogida con precio por parada.</small>
+            </span>
+          </label>
+          @if (draft.bus.enabled) {
+            <div class="trip-bus-editor">
+              <h3>Añadir parada</h3>
+              <div class="trip-field-grid">
+                <label>Provincia
+                  <select name="busProvince" [(ngModel)]="busStopDraft.province">
+                    <option value="">Selecciona una provincia</option>
+                    @for (province of provinces; track province) { <option [value]="province">{{ province }}</option> }
+                  </select>
+                </label>
+                <label>Localidad
+                  <input pInputText name="busLocality" [(ngModel)]="busStopDraft.locality" maxlength="160" placeholder="Ej. Zaragoza" />
+                </label>
+                <label class="trip-field-wide">Punto de recogida
+                  <input
+                    pInputText
+                    name="busLocation"
+                    appPhotonPlaceAutocomplete
+                    [placeSearchContext]="busStopDraft.locality"
+                    [ngModel]="busStopDraft.location"
+                    (ngModelChange)="setBusLocation($event)"
+                    (placeSelected)="setBusPlace($event)"
+                    placeholder="Busca una dirección"
+                  />
+                </label>
+                <label>Precio (€)
+                  <input pInputText type="number" name="busPrice" [(ngModel)]="busStopDraft.price" min="0" step="0.01" />
+                </label>
+              </div>
+              <p-button label="Añadir parada" icon="pi pi-plus" type="button" (onClick)="addBusStop()" />
+            </div>
+            @if (draft.bus.stops.length) {
+              <div class="trip-bus-list">
+                @for (stop of draft.bus.stops; track $index) {
+                  <article>
+                    <div><strong>{{ stop.locality }}</strong><small>{{ stop.province }} · {{ stop.location }}</small></div>
+                    <strong>{{ stop.price | number:'1.2-2' }} €</strong>
+                    <button class="icon-action danger" type="button" [attr.aria-label]="'Eliminar parada ' + stop.locality" (click)="removeBusStop($index)"><i class="pi pi-trash" aria-hidden="true"></i></button>
+                  </article>
+                }
+              </div>
+            }
+          }
+        </section>
+      } @else if (step.key === 'extras') {
+        <section class="trip-step">
+          <label class="trip-switch">
+            <input type="checkbox" name="coordinator" [(ngModel)]="draft.coordinator" />
+            <span>
+              <strong>Coordinador incluido</strong>
+              <small>Indica si el viaje cuenta con una persona coordinadora.</small>
+            </span>
+          </label>
+        </section>
+      } @else if (step.key === 'price') {
+        <section class="trip-step">
+          <div class="trip-field-grid">
+            <label>Precio por persona (€)
+              <input pInputText type="number" name="price" [(ngModel)]="draft.price" min="0" step="0.01" />
+            </label>
+            <label>Plazas disponibles
+              <input pInputText type="number" name="capacity" [(ngModel)]="draft.capacity" min="1" step="1" />
+            </label>
+          </div>
+        </section>
+      } @else if (step.key === 'preview') {
+        <section class="trip-step trip-preview">
+          <div class="trip-preview-hero">
+            @if (draft.detailImageUrl || draft.imageUrl) {
+              <img [src]="draft.detailImageUrl || draft.imageUrl" [alt]="draft.title || 'Imagen del viaje'" />
+            }
+            <div>
+              <p class="eyebrow">{{ draft.category || 'VIAJE' }} · {{ draft.destination || 'Destino pendiente' }}</p>
+              <h3>{{ draft.title || 'Nombre del viaje' }}</h3>
+              <p>{{ formatDateRange() }} · {{ dayCount() }} {{ dayCount() === 1 ? 'día' : 'días' }}</p>
+              <strong>{{ draft.price | number:'1.2-2' }} € por persona</strong>
+            </div>
+          </div>
+          <div class="trip-preview-description"><app-rich-text [html]="draft.description" /></div>
+
+          <section class="trip-preview-block">
+            <h3><i class="pi pi-calendar" aria-hidden="true"></i> Itinerario</h3>
+            <div class="trip-preview-days">
+              @for (day of draft.itinerary; track $index) {
+                <article>
+                  @if (day.imageUrl) { <img [src]="day.imageUrl" [alt]="day.title || 'Día ' + ($index + 1)" /> }
+                  <div>
+                    <p>Día {{ $index + 1 }}</p>
+                    <h4>{{ day.title || 'Día ' + ($index + 1) }}</h4>
+                    <app-rich-text [html]="day.description" />
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+
+          @if (draft.moreInfo.offers || draft.moreInfo.includes || draft.moreInfo.excludes) {
+            <section class="trip-preview-block">
+              <h3><i class="pi pi-info-circle" aria-hidden="true"></i> Más información</h3>
+              <div class="trip-preview-info-grid">
+                @if (draft.moreInfo.offers) { <div><h4>Qué ofrecemos</h4><app-rich-text [html]="draft.moreInfo.offers" /></div> }
+                @if (draft.moreInfo.includes) { <div><h4>Incluye</h4><app-rich-text [html]="draft.moreInfo.includes" /></div> }
+                @if (draft.moreInfo.excludes) { <div><h4>No incluye</h4><app-rich-text [html]="draft.moreInfo.excludes" /></div> }
+              </div>
+            </section>
+          }
+
+          @if (draft.hotel.name || draft.hotel.description || draft.hotel.imageUrl || draft.hotel.location) {
+            <section class="trip-preview-block">
+              <h3><i class="pi pi-map-marker" aria-hidden="true"></i> Hotel</h3>
+              <article class="trip-preview-hotel">
+                @if (draft.hotel.imageUrl) { <img [src]="draft.hotel.imageUrl" [alt]="draft.hotel.name || 'Imagen del hotel'" /> }
+                <div>
+                  <h4>{{ draft.hotel.name || 'Hotel del viaje' }}</h4>
+                  @if (draft.hotel.location) { <p class="trip-preview-line"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ draft.hotel.location }}</p> }
+                  @if (draft.hotel.website) { <p class="trip-preview-line"><i class="pi pi-link" aria-hidden="true"></i> {{ draft.hotel.website }}</p> }
+                  @if (draft.hotel.description) { <app-rich-text [html]="draft.hotel.description" /> }
+                </div>
+              </article>
+            </section>
+          }
+
+          <div class="trip-preview-two-columns">
+            <section class="trip-preview-block">
+              <h3><i class="pi pi-shield" aria-hidden="true"></i> Seguros</h3>
+              @if (selectedInsurances().length) {
+                @for (insurance of selectedInsurances(); track insurance._id) {
+                  <article class="trip-preview-insurance">
+                    <h4>{{ insurance.name }}</h4>
+                    <p>{{ insurance.price | number:'1.2-2' }} €</p>
+                    @if (insurance.coverage.length) {
+                      <ul class="trip-preview-list">
+                        @for (coverage of insurance.coverage; track coverage) { <li><i class="pi pi-check" aria-hidden="true"></i><app-rich-text [html]="coverage" /></li> }
+                      </ul>
+                    } @else { <p class="trip-empty-copy">Sin coberturas detalladas.</p> }
+                  </article>
+                }
+              } @else {
+                <p class="trip-empty-copy">No se ofertan seguros adicionales.</p>
+              }
+            </section>
+            <section class="trip-preview-block">
+              <h3><i class="pi pi-users" aria-hidden="true"></i> Rango de edad</h3>
+              @if (ageRangeEnabled()) { <p>{{ ageMinimum }}–{{ ageMaximum }} años</p> }
+              @else { <p>Cualquier edad</p> }
+            </section>
+            <section class="trip-preview-block">
+              <h3><i class="pi pi-ban" aria-hidden="true"></i> Condiciones de cancelación</h3>
+              @if (draft.cancellationPolicy) { <app-rich-text [html]="draft.cancellationPolicy" /> }
+              @else { <p class="trip-empty-copy">No se han indicado condiciones de cancelación.</p> }
+            </section>
+          </div>
+
+          <section class="trip-preview-block">
+            <h3><i class="pi pi-map" aria-hidden="true"></i> Autobús</h3>
+            @if (draft.bus.enabled) {
+              @if (draft.bus.stops.length) {
+                <div class="trip-preview-stops">
+                  @for (stop of draft.bus.stops; track $index) { <article><span>{{ $index + 1 }}</span><div><strong>{{ stop.locality }}</strong><p>{{ stop.province }} · {{ stop.location }}</p></div><strong>{{ stop.price | number:'1.2-2' }} €</strong></article> }
+                </div>
+              } @else { <p class="trip-empty-copy">No se han añadido paradas.</p> }
+            } @else { <p class="trip-empty-copy">Este viaje no incluye autobús.</p> }
+          </section>
+          <section class="trip-preview-block">
+            <h3><i class="pi pi-user" aria-hidden="true"></i> Extras</h3>
+            <p class="trip-preview-line"><i class="pi" [class.pi-check]="draft.coordinator" [class.pi-times]="!draft.coordinator" aria-hidden="true"></i> Coordinador: {{ draft.coordinator ? 'incluido' : 'no incluido' }}</p>
+          </section>
+        </section>
+      }
+
+      <div class="trip-wizard-actions">
+        @if (currentStepIndex() > 0 || (currentStep().key === 'details' && currentDayIndex() > 0)) {
+          <button type="button" class="trip-text-action" (click)="previousStep()">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i> Atrás
+          </button>
+        }
+        @if (currentStepIndex() < steps().length - 1 || (currentStep().key === 'details' && currentDayIndex() < dayCount() - 1)) {
+          <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" />
+        } @else {
+          <p-button [label]="trip() ? 'Guardar cambios' : 'Añadir viaje'" [icon]="trip() ? 'pi pi-check' : 'pi pi-plus'" type="submit" [loading]="submitting()" [disabled]="submitting()" />
+        }
+      </div>
+    }
+  </form>
+</div>

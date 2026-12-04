@@ -1,0 +1,593 @@
+:host {
+  display: block;
+}
+
+.trip-wizard {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.trip-wizard-progress {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 4px;
+  max-height: calc(100vh - 140px);
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid rgb(16 29 43 / 8%);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}
+
+.trip-wizard-progress li button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.trip-wizard-progress li button:hover:not(:disabled) {
+  background: #f2f7f4;
+  color: var(--ink);
+}
+
+.trip-wizard-progress li button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.trip-wizard-progress li span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+.trip-wizard-progress li.current button {
+  background: var(--mist);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.trip-wizard-progress li.current button span,
+.trip-wizard-progress li.completed button span {
+  border-color: var(--sea);
+  background: var(--sea);
+  color: white;
+}
+
+.trip-wizard-card {
+  display: grid;
+  min-height: 560px;
+  align-content: start;
+  gap: 22px;
+  padding: 34px;
+  border: 1px solid rgb(16 29 43 / 8%);
+  border-radius: 24px;
+  background: white;
+  box-shadow: 0 24px 60px rgb(27 58 52 / 8%);
+}
+
+.trip-step-heading {
+  margin-bottom: 2px;
+}
+
+.trip-step-heading h2 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.trip-step {
+  display: grid;
+  gap: 20px;
+}
+
+.trip-step-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.trip-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.trip-field-grid > label,
+.trip-field {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trip-field-grid > label > input,
+.trip-field-grid > label > select {
+  width: 100%;
+  min-width: 0;
+}
+
+.trip-field-wide {
+  grid-column: 1 / -1;
+}
+
+.trip-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trip-help {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.trip-help-error {
+  color: var(--coral);
+}
+
+.trip-image-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.trip-image-field {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: #fbfcfa;
+}
+
+.trip-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.trip-image-attach {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trip-image-preview {
+  display: grid;
+  gap: 8px;
+}
+
+.trip-image-preview img {
+  width: 100%;
+  height: 138px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.trip-image-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 9px;
+  border: 1px solid #f1d6d2;
+  border-radius: 8px;
+  background: #fff7f5;
+  color: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.trip-day-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  width: fit-content;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #e7f0ec;
+  color: var(--sea);
+  font: 800 18px Fraunces, sans-serif;
+}
+
+.trip-day-badge span {
+  font: 700 10px Outfit, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.trip-day-substeps {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
+.trip-day-substeps button {
+  display: grid;
+  min-width: 150px;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-day-substeps button.current {
+  border-color: var(--sea);
+  background: var(--mist);
+  color: var(--ink);
+}
+
+.trip-insurance-head input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin: 0;
+  accent-color: var(--sea);
+}
+
+.trip-switch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfa;
+  cursor: pointer;
+}
+
+.trip-switch input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+  accent-color: var(--sea);
+  cursor: pointer;
+}
+
+.trip-switch span {
+  display: grid;
+  gap: 3px;
+}
+
+.trip-switch strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.trip-switch small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.trip-insurance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.trip-insurance-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.trip-insurance-card:hover {
+  border-color: #b9d7cd;
+  transform: translateY(-1px);
+}
+
+.trip-insurance-card.selected {
+  border-color: var(--sea);
+  box-shadow: 0 0 0 2px rgb(14 124 123 / 12%);
+}
+
+.trip-insurance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trip-insurance-head input[type='checkbox'] {
+  margin-right: 2px;
+}
+
+.trip-insurance-head strong {
+  font: 700 16px Fraunces, sans-serif;
+}
+
+.trip-insurance-price {
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.trip-insurance-card ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-insurance-card li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.trip-insurance-card li i {
+  margin-top: 2px;
+  color: var(--sea);
+}
+
+.trip-insurance-none {
+  color: var(--muted);
+  font-size: 10px;
+  font-style: italic;
+}
+
+.trip-bus-editor,
+.trip-bus-list {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfa;
+}
+
+.trip-bus-editor h3,
+.trip-bus-list h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.trip-bus-list h3 span {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 999px;
+  background: #e7f0ec;
+  color: var(--sea);
+  font-size: 10px;
+}
+
+.trip-bus-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.trip-add-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sea);
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.trip-bus-list {
+  background: white;
+}
+
+.trip-bus-stop {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.trip-bus-stop-index {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e7f0ec;
+  color: var(--sea);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.trip-bus-stop > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.trip-bus-stop strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.trip-bus-stop p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-bus-stop-price {
+  color: var(--sea);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.trip-empty-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.trip-wizard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.trip-text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: auto;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sea);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.trip-secondary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 1000px) {
+  .trip-wizard {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-wizard-progress {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    max-height: none;
+  }
+
+  .trip-wizard-progress li button {
+    justify-content: center;
+  }
+
+  .trip-wizard-progress li small {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .trip-wizard-card {
+    min-height: 460px;
+    padding: 22px 18px;
+  }
+
+  .trip-field-grid,
+  .trip-image-grid,
+  .trip-insurance-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-field-wide {
+    grid-column: auto;
+  }
+
+  .trip-wizard-actions {
+    flex-wrap: wrap;
+  }
+
+  .trip-wizard-actions .trip-text-action {
+    margin-right: 0;
+  }
+
+  .trip-wizard-actions > p-button {
+    flex: 1;
+  }
+
+  .trip-bus-stop {
+    flex-wrap: wrap;
+  }
+
+  .trip-bus-stop-price {
+    margin-left: 39px;
+  }
+}

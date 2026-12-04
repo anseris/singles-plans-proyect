@@ -36,3 +36,33 @@
 .report-action-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
 .report-action-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .report-delete-confirm { display:grid; gap:16px; } .report-delete-confirm p { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+
+.admin-travel-card {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 18px;
+}
+.admin-travel-card-heading { display: flex; align-items: center; gap: 16px; }
+.admin-travel-card-heading > span:last-child { display: grid; gap: 7px; }
+.admin-category-icon { width: 23px; height: 23px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.admin-travel-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.admin-travel-card-actions a {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faf7;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.admin-travel-card-actions a:hover { border-color: var(--sea); background: #edf4f1; }
+@media (max-width: 420px) {
+  .admin-travel-card-actions { grid-template-columns: 1fr; }
+}

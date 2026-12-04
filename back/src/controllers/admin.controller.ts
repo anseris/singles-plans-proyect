@@ -4,11 +4,20 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unlink } from 'node:fs/promises';
 import { Event } from '../models/event.model.js';
+import { Trip } from '../models/trip.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
+import { TripCategory } from '../models/trip-category.model.js';
+import { TripInsurancePlan } from '../models/trip-insurance.model.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
-import { EVENT_DESCRIPTION_MAX, isValidDescription, sanitizeDescription } from '../services/description.js';
+import {
+  EVENT_DESCRIPTION_MAX,
+  descriptionTextLength,
+  isValidDescription,
+  sanitizeDescription,
+} from '../services/description.js';
+import { parseTripInput } from '../services/trip-input.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
 import { UserReport } from '../models/user-report.model.js';
@@ -108,8 +117,200 @@ export async function createGroupInterest(req: Request, res: Response, next: Nex
   }
 }
 
-export async function deleteGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function listTripCategories(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
+    const categories = await TripCategory.find().sort({ name: 1 }).lean();
+    res.json(categories);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createTripCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const name = typeof req.body['name'] === 'string' ? req.body['name'].trim() : '';
+    if (!name || name.length > 80) {
+      res.status(400).json({ message: 'La categoría debe tener entre 1 y 80 caracteres.' });
+      return;
+    }
+
+    const key = name.toLocaleLowerCase('es');
+    const existing = await TripCategory.findOne({ key });
+    if (existing) {
+      res.status(409).json({ message: 'Esa categoría ya está registrada.' });
+      return;
+    }
+
+    const category = await TripCategory.create({ name, key });
+    res.status(201).json(category);
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
+      res.status(409).json({ message: 'Esa categoría ya está registrada.' });
+      return;
+    }
+    next(error);
+  }
+}
+
+export async function updateTripCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró la categoría.' });
+      return;
+    }
+    const name = typeof req.body['name'] === 'string' ? req.body['name'].trim() : '';
+    if (!name || name.length > 80) {
+      res.status(400).json({ message: 'La categoría debe tener entre 1 y 80 caracteres.' });
+      return;
+    }
+
+    const key = name.toLocaleLowerCase('es');
+    const existing = await TripCategory.findOne({ key, _id: { $ne: req.params['id'] } });
+    if (existing) {
+      res.status(409).json({ message: 'Esa categoría ya está registrada.' });
+      return;
+    }
+
+    const category = await TripCategory.findByIdAndUpdate(
+      req.params['id'],
+      { name, key },
+      { new: true, runValidators: true },
+    );
+    if (!category) {
+      res.status(404).json({ message: 'No se encontró la categoría.' });
+      return;
+    }
+    res.json(category);
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
+      res.status(409).json({ message: 'Esa categoría ya está registrada.' });
+      return;
+    }
+    next(error);
+  }
+}
+
+export async function deleteTripCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró la categoría.' });
+      return;
+    }
+    const category = await TripCategory.findByIdAndDelete(req.params['id']);
+    if (!category) {
+      res.status(404).json({ message: 'No se encontró la categoría.' });
+      return;
+    }
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
+function parseTripInsuranceInput(body: Record<string, unknown>): {
+  valid: boolean;
+  name: string;
+  price: number;
+  coverage: string[];
+} {
+  const name = typeof body['name'] === 'string' ? body['name'].trim() : '';
+  const price = Number(body['price']);
+  const rawCoverage = Array.isArray(body['coverage']) ? body['coverage'] : [];
+  const coverageValid = rawCoverage.every((item) => {
+    if (typeof item !== 'string' || item.trim().length > 20_000) return false;
+    const raw = item.trim();
+    const sanitized = /<[a-z][\s\S]*>/i.test(raw) ? sanitizeDescription(raw) : raw;
+    return descriptionTextLength(sanitized) <= EVENT_DESCRIPTION_MAX;
+  });
+  const coverage = rawCoverage
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => {
+      const raw = item.trim();
+      return /<[a-z][\s\S]*>/i.test(raw) ? sanitizeDescription(raw) : raw;
+    })
+    .filter((item) => item.length > 0);
+  const valid =
+    name.length >= 1 &&
+    name.length <= 120 &&
+    Number.isFinite(price) &&
+    price >= 0 &&
+    rawCoverage.length <= 20 &&
+    coverageValid;
+
+  return { valid, name, price: valid ? price : 0, coverage };
+}
+
+export async function listTripInsurances(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const insurances = await TripInsurancePlan.find().sort({ name: 1 }).lean();
+    res.json(insurances);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createTripInsurance(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const input = parseTripInsuranceInput(req.body as Record<string, unknown>);
+    if (!input.valid) {
+      res.status(400).json({ message: 'Revisa el nombre, las coberturas y el precio del seguro.' });
+      return;
+    }
+    const insurance = await TripInsurancePlan.create({
+      name: input.name,
+      price: input.price,
+      coverage: input.coverage,
+    });
+    res.status(201).json(insurance);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateTripInsurance(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró el seguro.' });
+      return;
+    }
+    const input = parseTripInsuranceInput(req.body as Record<string, unknown>);
+    if (!input.valid) {
+      res.status(400).json({ message: 'Revisa el nombre, las coberturas y el precio del seguro.' });
+      return;
+    }
+    const insurance = await TripInsurancePlan.findByIdAndUpdate(
+      req.params['id'],
+      { name: input.name, price: input.price, coverage: input.coverage },
+      { new: true, runValidators: true },
+    );
+    if (!insurance) {
+      res.status(404).json({ message: 'No se encontró el seguro.' });
+      return;
+    }
+    res.json(insurance);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteTripInsurance(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró el seguro.' });
+      return;
+    }
+    const insurance = await TripInsurancePlan.findByIdAndDelete(req.params['id']);
+    if (!insurance) {
+      res.status(404).json({ message: 'No se encontró el seguro.' });
+      return;
+    }
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteGroup(req: Request, res: Response, next: NextFunction): Promise<void> {  try {
     if (!mongoose.isValidObjectId(req.params['id'])) {
       res.status(404).json({ message: 'No se encontró el grupo.' });
       return;
@@ -211,6 +412,7 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
         return;
       }
       update['status'] = req.body['status'];
+      update['statusBeforeArchive'] = null;
     }
     const event = await Event.findByIdAndUpdate(req.params['id'], update, { new: true, runValidators: true });
     if (!event) {
@@ -218,6 +420,123 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
       return;
     }
     res.json(event);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function archiveEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+    const event = await Event.findById(id);
+    if (!event) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+    if (event.status === 'archived') {
+      res.status(409).json({ message: 'El evento ya está archivado.' });
+      return;
+    }
+    event.statusBeforeArchive = event.status;
+    event.status = 'archived';
+    await event.save();
+    res.json(event);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function restoreEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+    const event = await Event.findById(id);
+    if (!event) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+    if (event.status !== 'archived') {
+      res.status(409).json({ message: 'El evento no está archivado.' });
+      return;
+    }
+    event.status = event.statusBeforeArchive ?? 'published';
+    event.statusBeforeArchive = null;
+    await event.save();
+    res.json(event);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listTrips(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const trips = await Trip.find().sort({ startsAt: 1, createdAt: -1 }).lean();
+    res.json(trips);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createTrip(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const input = parseTripInput(req.body as Record<string, unknown>);
+    if (!input.valid) {
+      res.status(400).json({ message: 'Revisa el nombre, destino, descripción, fechas, precio, plazas y el resto de datos del viaje.' });
+      return;
+    }
+    const trip = await Trip.create({
+      ...input.fields,
+      createdBy: req.auth?.userId,
+    });
+    res.status(201).json(trip);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateTrip(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+    const input = parseTripInput(req.body as Record<string, unknown>);
+    if (!input.valid) {
+      res.status(400).json({ message: 'Revisa el nombre, destino, descripción, fechas, precio, plazas y el resto de datos del viaje.' });
+      return;
+    }
+    const trip = await Trip.findByIdAndUpdate(id, input.fields, { new: true, runValidators: true });
+    if (!trip) {
+      res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+    res.json(trip);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteTrip(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+    const trip = await Trip.findByIdAndDelete(id);
+    if (!trip) {
+      res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+    res.status(204).end();
   } catch (error) {
     next(error);
   }
@@ -264,6 +583,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   if (!user) return false;
 
   await notifyOwnedEventAttendeesBeforeDeletion(user.id);
+  await Trip.deleteMany({ createdBy: user._id });
 
   const groups = await Group.find({ createdBy: user._id }).select('_id').lean();
   const groupIds = groups.map((group) => group._id);

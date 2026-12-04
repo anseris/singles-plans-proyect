@@ -5,6 +5,8 @@ const PHOTON_API_URL = 'https://photon.komoot.io/api/';
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 400;
 
+let suggestionListId = 0;
+
 @Directive({
   selector: '[appPhotonPlaceAutocomplete]',
   standalone: true,
@@ -32,7 +34,7 @@ export class PhotonPlaceAutocompleteDirective implements AfterViewInit, OnDestro
   constructor(host: ElementRef<HTMLInputElement>) {
     this.input = host.nativeElement;
     this.suggestions = document.createElement('div');
-    this.suggestions.id = 'meeting-point-suggestions';
+    this.suggestions.id = `place-suggestions-${++suggestionListId}`;
     this.suggestions.className = 'place-suggestions';
     this.suggestions.setAttribute('role', 'listbox');
     this.suggestions.hidden = true;

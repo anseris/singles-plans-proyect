@@ -1,0 +1,58 @@
+<article class="plan-card trip-card">
+  <div class="card-art">
+    @if (trip().imageUrl) {
+      <img class="trip-card-photo" [src]="trip().imageUrl" [alt]="trip().title" />
+    } @else {
+      <div class="trip-card-placeholder" aria-hidden="true"><i class="pi pi-send"></i></div>
+    }
+    <span class="type-badge"><i class="pi pi-send"></i> Viaje</span>
+    @if (trip().days > 0) {
+      <span class="date-badge">
+        <strong>{{ trip().days }}</strong>
+        {{ trip().days === 1 ? 'día' : 'días' }}
+      </span>
+    }
+  </div>
+
+  <div class="card-content">
+    @if (trip().category) {
+      <span class="trip-card-category">{{ trip().category }}</span>
+    }
+    <h3>{{ trip().title }}</h3>
+    <p class="trip-card-location"><i class="pi pi-map-marker"></i>{{ trip().destination }}</p>
+    <p class="trip-card-dates"><i class="pi pi-calendar"></i>{{ dateRange() }}</p>
+    @if (hasBus() || hasCoordinator()) {
+      <div class="trip-card-features" aria-label="Servicios del viaje">
+        @if (hasBus()) {
+          <span class="trip-card-feature" aria-label="Autobús disponible" title="Autobús disponible">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 16V6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5V16M5 10h14M7 16v2m10-2v2M5 16h14" />
+              <circle cx="8" cy="18.5" r="1.5" />
+              <circle cx="16" cy="18.5" r="1.5" />
+            </svg>
+            Autobús
+          </span>
+        }
+        @if (hasCoordinator()) {
+          <span class="trip-card-feature" aria-label="Con coordinador" title="Con coordinador">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="7" r="3.5" />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+            Coordinador
+          </span>
+        }
+      </div>
+    }
+    <div class="card-footer">
+      <span class="price">Desde {{ priceLabel() }}<small> / persona</small></span>
+      <a
+        class="sp-button sp-button-small"
+        [routerLink]="['/viajes/detalles', trip()._id]"
+        [attr.aria-label]="'Ver detalle de ' + trip().title"
+      >
+        Ver detalle <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </div>
+</article>

@@ -13,6 +13,8 @@ import { IpGeolocationService } from './features/events/data-access/ip-geolocati
 import type { EventDetails, EventItem } from './features/events/models/event.model';
 import { GroupsService } from './features/groups/data-access/groups.service';
 import type { GroupDetails } from './features/groups/models/group.model';
+import { AdminService } from './features/admin/data-access/admin.service';
+import { TripsService } from './features/trips/data-access/trips.service';
 
 registerLocaleData(localeEs, 'es-ES');
 
@@ -42,6 +44,7 @@ async function settle(fixture: ComponentFixture<App>): Promise<void> {
 
 describe('App', () => {
   let requestedSection: 'events' | 'trips' | null;
+  let tripsRequested: boolean;
   let currentUser: ReturnType<typeof signal<AppUser | null>>;
   let joinedGroupId: string | null;
   let resetRequest: { email: string; captchaToken: string } | null;
@@ -60,6 +63,7 @@ describe('App', () => {
     Object.defineProperty(Element.prototype, 'scrollTo', { configurable: true, value: () => {} });
     Object.defineProperty(window, 'scrollTo', { configurable: true, value: () => {} });
     requestedSection = null;
+    tripsRequested = false;
     joinedGroupId = null;
     resetRequest = null;
     resetResponse = { message: 'Si existe una cuenta con ese email, recibirás instrucciones.' };
@@ -137,6 +141,13 @@ describe('App', () => {
         { provide: LOCALE_ID, useValue: 'es-ES' },
         { provide: AuthService, useValue: auth },
         { provide: EventsService, useValue: events },
+        { provide: TripsService, useValue: {
+          listPublic: () => {
+            tripsRequested = true;
+            return of([]);
+          },
+          getPublic: () => of({}),
+        } },
         {
           provide: IpGeolocationService,
           useValue: {
@@ -167,6 +178,17 @@ describe('App', () => {
             return of(created);
           }
         } },
+        { provide: AdminService, useValue: {
+          listReports: () => of([]),
+          dismissReport: () => of({}),
+          messageReportedUser: () => of({}),
+          deleteReportedUser: () => of(undefined),
+          listTrips: () => of([]),
+          createTrip: () => of({}),
+          deleteTrip: () => of(undefined),
+          listTripCategories: () => of([]),
+          createTripCategory: () => of({}),
+        } },
         provideRouter(routes)
       ]
     }).compileComponents();
@@ -189,7 +211,33 @@ describe('App', () => {
     tripsLink?.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(requestedSection).toBe('trips');
+    expect(fixture.componentInstance.vm.activeSection()).toBe('trips');
+    expect(tripsRequested).toBe(true);
+  });
+
+  it('navigates through the admin event and trip areas', async () => {
+    currentUser.set({
+      id: 'admin-1',
+      name: 'Administración',
+      email: 'admin@test.local',
+      role: 'admin',
+    });
+    const fixture = await renderApp('/administracion');
+
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(2);
+    await TestBed.inject(Router).navigateByUrl('/administracion/eventos');
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Gestionar eventos');
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(5);
+
+    await TestBed.inject(Router).navigateByUrl('/administracion/eventos/lista');
+    await settle(fixture);
+    expect(fixture.nativeElement.querySelectorAll('.admin-event-tabs [role="tab"]').length).toBe(6);
+
+    await TestBed.inject(Router).navigateByUrl('/administracion/viajes');
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Añadir viaje');
+    expect(fixture.nativeElement.textContent).toContain('Gestionar los viajes');
   });
 
   it('shows a fixed return-to-top control after scrolling', async () => {

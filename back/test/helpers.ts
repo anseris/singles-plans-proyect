@@ -12,6 +12,9 @@ import { Group } from '../src/models/group.model.js';
 import { GroupInterest } from '../src/models/group-interest.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
 import { User } from '../src/models/user.model.js';
+import { Trip } from '../src/models/trip.model.js';
+import { TripCategory } from '../src/models/trip-category.model.js';
+import { TripInsurancePlan } from '../src/models/trip-insurance.model.js';
 import { createAppToken } from '../src/services/auth-token.js';
 
 export const TEST_PASSWORD = 'Password123!';
@@ -22,6 +25,9 @@ const MODELS = [
   GroupInterest,
   GroupMembership,
   Event,
+  Trip,
+  TripCategory,
+  TripInsurancePlan,
   Enrollment,
   ChatConversation,
   ChatMessage,
