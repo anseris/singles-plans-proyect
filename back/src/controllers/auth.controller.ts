@@ -12,6 +12,7 @@ import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
+import { TripBooking } from '../models/trip-booking.model.js';
 import { User, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
 import {
@@ -758,6 +759,7 @@ export async function deleteAccount(
     });
     if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
     if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
+    await TripBooking.deleteMany({ user: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
     await User.deleteOne({ _id: user._id });
 

@@ -1,0 +1,445 @@
+<section class="trip-booking-page">
+  <a
+    class="detail-back"
+    [routerLink]="tripId() ? ['/viajes/detalles', tripId()] : ['/viajes']"
+  >
+    <i class="pi pi-arrow-left"></i>
+    {{ tripId() ? 'Volver al viaje' : 'Volver a viajes' }}
+  </a>
+
+  @if (loading()) {
+    <div class="detail-empty">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p>Cargando viaje...</p>
+    </div>
+  } @else if (error()) {
+    <div class="detail-empty">
+      <h1>{{ error() }}</h1>
+      <a routerLink="/viajes">Ver todos los viajes</a>
+    </div>
+  } @else if (bookingResult(); as result) {
+    <article class="booking-success">
+      <span class="booking-success-icon" aria-hidden="true"><i class="pi pi-check"></i></span>
+      <p class="eyebrow">INSCRIPCIÓN COMPLETADA</p>
+      <h1>{{ result.message }}</h1>
+      <p>
+        Hemos registrado tu inscripción
+        @if (trip(); as item) {
+          al viaje <strong>{{ item.title }}</strong>
+        }
+        con un total de <strong>{{ totalLabel() }}</strong> por persona.
+      </p>
+
+      <dl class="booking-success-summary">
+        <div>
+          <dt>Precio del viaje</dt>
+          <dd>{{ basePriceLabel() }}</dd>
+        </div>
+        @if (selectedInsurances().length) {
+          <div>
+            <dt>Seguros</dt>
+            <dd>
+              @for (insurance of selectedInsurances(); track insurance.id) {
+                <span>{{ insurance.name }} · {{ formatPrice(insurance.price) }}</span>
+              }
+            </dd>
+          </div>
+        }
+        @if (selectedBusStop(); as stop) {
+          <div>
+            <dt>Autobús</dt>
+            <dd>{{ stop.locality }} · {{ formatPrice(stop.price) }}</dd>
+          </div>
+        }
+        <div class="booking-success-total">
+          <dt>Total por persona</dt>
+          <dd>{{ totalLabel() }}</dd>
+        </div>
+      </dl>
+
+      <div class="booking-success-actions">
+        <a class="outline-button" [routerLink]="['/viajes/detalles', tripId()]">
+          <i class="pi pi-arrow-left"></i> Volver al viaje
+        </a>
+        <a class="outline-button" routerLink="/viajes">
+          Ver más viajes <i class="pi pi-arrow-right"></i>
+        </a>
+      </div>
+    </article>
+  } @else if (trip(); as item) {
+    <article class="booking-hero">
+      <div class="booking-hero-media">
+        @if (heroImage()) {
+          <img [src]="heroImage()" [alt]="item.title" />
+        } @else {
+          <span aria-hidden="true"><i class="pi pi-send"></i></span>
+        }
+      </div>
+
+      <div class="booking-hero-copy">
+        <p class="eyebrow">ÚLTIMO PASO</p>
+        <h1>Inscripción a {{ item.title }}</h1>
+        <div class="booking-hero-meta">
+          <span><i class="pi pi-map-marker"></i>{{ item.destination }}</span>
+          <span><i class="pi pi-calendar"></i>{{ dateRange() }}</span>
+          <span><i class="pi pi-users"></i>{{ item.capacity }} plazas</span>
+          <span><i class="pi pi-user"></i>{{ ageRangeLabel() }}</span>
+        </div>
+        <p class="booking-hero-help">
+          Completa tus datos para reservar tu plaza. El precio final se calcula con la información
+          real del viaje y las opciones que has elegido.
+        </p>
+      </div>
+    </article>
+
+    <div class="booking-layout">
+      <form id="trip-booking-form" class="booking-form" (ngSubmit)="submit()" novalidate>
+        @if (loginRequired() && !vm.user()) {
+          <div class="alert info" role="status">
+            Inicia sesión para confirmar tu inscripción. Tus datos se conservan en este formulario.
+          </div>
+        }
+
+        @if (submitError()) {
+          <div class="alert error" role="alert">{{ submitError() }}</div>
+        }
+
+        <section class="booking-section">
+          <header>
+            <h2>Datos personales</h2>
+            <p>Los campos marcados con * son obligatorios.</p>
+          </header>
+
+          <div class="booking-fields">
+            <label class="booking-field" for="booking-full-name">
+              <span>Nombre y apellidos *</span>
+              <input
+                id="booking-full-name"
+                pInputText
+                name="fullName"
+                autocomplete="name"
+                [class.invalid]="!!fieldError('fullName')"
+                [attr.aria-invalid]="!!fieldError('fullName')"
+                [ngModel]="personalData().fullName"
+                (ngModelChange)="setField('fullName', $event)"
+                (blur)="markTouched('fullName')"
+                placeholder="Tu nombre completo"
+              />
+              @if (fieldError('fullName')) {
+                <small class="field-error">{{ fieldError('fullName') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-email">
+              <span>Correo electrónico *</span>
+              <input
+                id="booking-email"
+                pInputText
+                name="email"
+                type="email"
+                autocomplete="email"
+                [class.invalid]="!!fieldError('email')"
+                [attr.aria-invalid]="!!fieldError('email')"
+                [ngModel]="personalData().email"
+                (ngModelChange)="setField('email', $event)"
+                (blur)="markTouched('email')"
+                placeholder="tu@email.com"
+              />
+              @if (fieldError('email')) {
+                <small class="field-error">{{ fieldError('email') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-phone">
+              <span>Teléfono *</span>
+              <input
+                id="booking-phone"
+                pInputText
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                [class.invalid]="!!fieldError('phone')"
+                [attr.aria-invalid]="!!fieldError('phone')"
+                [ngModel]="personalData().phone"
+                (ngModelChange)="setField('phone', $event)"
+                (blur)="markTouched('phone')"
+                placeholder="+34 600 000 000"
+              />
+              @if (fieldError('phone')) {
+                <small class="field-error">{{ fieldError('phone') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-document">
+              <span>DNI, NIE o pasaporte *</span>
+              <input
+                id="booking-document"
+                pInputText
+                name="documentId"
+                autocomplete="off"
+                [class.invalid]="!!fieldError('documentId')"
+                [attr.aria-invalid]="!!fieldError('documentId')"
+                [ngModel]="personalData().documentId"
+                (ngModelChange)="setField('documentId', $event)"
+                (blur)="markTouched('documentId')"
+                placeholder="Documento de identidad"
+              />
+              @if (fieldError('documentId')) {
+                <small class="field-error">{{ fieldError('documentId') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-birth-date">
+              <span>Fecha de nacimiento *</span>
+              <input
+                id="booking-birth-date"
+                pInputText
+                name="birthDate"
+                type="date"
+                autocomplete="bday"
+                [max]="birthDateMax"
+                [class.invalid]="!!fieldError('birthDate')"
+                [attr.aria-invalid]="!!fieldError('birthDate')"
+                [ngModel]="personalData().birthDate"
+                (ngModelChange)="setField('birthDate', $event)"
+                (blur)="markTouched('birthDate')"
+              />
+              @if (fieldError('birthDate')) {
+                <small class="field-error">{{ fieldError('birthDate') }}</small>
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="booking-section">
+          <header>
+            <h2>Dirección</h2>
+            <p>La usaremos solo si necesitamos contactar contigo por la reserva.</p>
+          </header>
+
+          <div class="booking-fields">
+            <label class="booking-field wide" for="booking-address">
+              <span>Dirección</span>
+              <input
+                id="booking-address"
+                pInputText
+                name="address"
+                autocomplete="street-address"
+                [class.invalid]="!!fieldError('address')"
+                [ngModel]="personalData().address"
+                (ngModelChange)="setField('address', $event)"
+                (blur)="markTouched('address')"
+                placeholder="Calle, número, piso..."
+              />
+              @if (fieldError('address')) {
+                <small class="field-error">{{ fieldError('address') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-city">
+              <span>Ciudad</span>
+              <input
+                id="booking-city"
+                pInputText
+                name="city"
+                autocomplete="address-level2"
+                [class.invalid]="!!fieldError('city')"
+                [ngModel]="personalData().city"
+                (ngModelChange)="setField('city', $event)"
+                (blur)="markTouched('city')"
+                placeholder="Tu ciudad"
+              />
+              @if (fieldError('city')) {
+                <small class="field-error">{{ fieldError('city') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-postal-code">
+              <span>Código postal</span>
+              <input
+                id="booking-postal-code"
+                pInputText
+                name="postalCode"
+                autocomplete="postal-code"
+                [class.invalid]="!!fieldError('postalCode')"
+                [ngModel]="personalData().postalCode"
+                (ngModelChange)="setField('postalCode', $event)"
+                (blur)="markTouched('postalCode')"
+                placeholder="28001"
+              />
+              @if (fieldError('postalCode')) {
+                <small class="field-error">{{ fieldError('postalCode') }}</small>
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="booking-section">
+          <header>
+            <h2>Contacto de emergencia</h2>
+            <p>Indica a quién avisar durante el viaje si fuera necesario.</p>
+          </header>
+
+          <div class="booking-fields">
+            <label class="booking-field" for="booking-emergency-name">
+              <span>Nombre del contacto</span>
+              <input
+                id="booking-emergency-name"
+                pInputText
+                name="emergencyContactName"
+                autocomplete="off"
+                [class.invalid]="!!fieldError('emergencyContactName')"
+                [ngModel]="personalData().emergencyContactName"
+                (ngModelChange)="setField('emergencyContactName', $event)"
+                (blur)="markTouched('emergencyContactName')"
+                placeholder="Nombre y apellidos"
+              />
+              @if (fieldError('emergencyContactName')) {
+                <small class="field-error">{{ fieldError('emergencyContactName') }}</small>
+              }
+            </label>
+
+            <label class="booking-field" for="booking-emergency-phone">
+              <span>Teléfono de emergencia</span>
+              <input
+                id="booking-emergency-phone"
+                pInputText
+                name="emergencyContactPhone"
+                type="tel"
+                autocomplete="off"
+                [class.invalid]="!!fieldError('emergencyContactPhone')"
+                [ngModel]="personalData().emergencyContactPhone"
+                (ngModelChange)="setField('emergencyContactPhone', $event)"
+                (blur)="markTouched('emergencyContactPhone')"
+                placeholder="+34 600 000 000"
+              />
+              @if (fieldError('emergencyContactPhone')) {
+                <small class="field-error">{{ fieldError('emergencyContactPhone') }}</small>
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="booking-section">
+          <header>
+            <h2>Comentarios</h2>
+          </header>
+
+          <label class="booking-field" for="booking-notes">
+            <span>¿Algo que debamos saber?</span>
+            <textarea
+              id="booking-notes"
+              name="notes"
+              rows="4"
+              [class.invalid]="!!fieldError('notes')"
+              [ngModel]="personalData().notes"
+              (ngModelChange)="setField('notes', $event)"
+              (blur)="markTouched('notes')"
+              placeholder="Alergias, movilidad, preferencias de habitación..."
+            ></textarea>
+            @if (fieldError('notes')) {
+              <small class="field-error">{{ fieldError('notes') }}</small>
+            }
+          </label>
+        </section>
+
+        <section class="booking-section booking-terms-section">
+          <div class="booking-terms" [class.invalid]="termsTouched() && !acceptedTerms()">
+            <p-checkbox
+              inputId="booking-terms"
+              name="acceptedTerms"
+              [binary]="true"
+              [ngModel]="acceptedTerms()"
+              (ngModelChange)="setAcceptedTerms($event)"
+            />
+            <label for="booking-terms">
+              He leído y acepto las condiciones de la reserva y la política de cancelación del
+              viaje. *
+            </label>
+          </div>
+          @if (termsTouched() && !acceptedTerms()) {
+            <small class="field-error">Debes aceptar las condiciones para continuar.</small>
+          }
+        </section>
+      </form>
+
+      <aside class="booking-summary" aria-label="Resumen de la inscripción">
+        <p class="eyebrow">TU RESERVA</p>
+
+        <div class="booking-summary-trip">
+          @if (heroImage()) {
+            <img [src]="heroImage()" [alt]="item.title" />
+          }
+          <div>
+            <strong>{{ item.title }}</strong>
+            <small><i class="pi pi-map-marker"></i>{{ item.destination }}</small>
+            <small><i class="pi pi-calendar"></i>{{ dateRange() }}</small>
+          </div>
+        </div>
+
+        <div class="booking-summary-line">
+          <span>Precio base<small>por persona</small></span>
+          <strong>{{ basePriceLabel() }}</strong>
+        </div>
+
+        @if (selectedInsurances().length || selectedBusStop()) {
+          <ul class="booking-summary-extras">
+            @for (insurance of selectedInsurances(); track insurance.id) {
+              <li>
+                <span><i class="pi pi-shield"></i>{{ insurance.name }}</span>
+                <strong>{{ formatPrice(insurance.price) }}</strong>
+              </li>
+            }
+            @if (selectedBusStop(); as stop) {
+              <li>
+                <span><i class="pi pi-users"></i>Autobús · {{ stop.locality }}</span>
+                <strong>{{ formatPrice(stop.price) }}</strong>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="booking-summary-hint">
+            No has añadido seguros ni autobús. Puedes volver al viaje para cambiar las opciones.
+          </p>
+        }
+
+        <div class="booking-summary-total" aria-live="polite">
+          <span>Total<small>por persona</small></span>
+          <strong>{{ totalLabel() }}</strong>
+        </div>
+
+        <p-button
+          label="Confirmar inscripción"
+          icon="pi pi-check"
+          styleClass="sp-button-block"
+          [loading]="submitting()"
+          (onClick)="submit()"
+        />
+
+        @if (!vm.user()) {
+          <p class="booking-summary-note">
+            Para confirmar la reserva te pediremos que inicies sesión.
+          </p>
+        } @else {
+          <p class="booking-summary-note">
+            Revisa tus datos antes de confirmar. El importe se recalcula de forma segura en el
+            servidor.
+          </p>
+        }
+      </aside>
+    </div>
+
+    <div class="booking-dock">
+      <div>
+        <small>Total por persona</small>
+        <strong>{{ totalLabel() }}</strong>
+      </div>
+      <p-button
+        label="Confirmar"
+        icon="pi pi-check"
+        [loading]="submitting()"
+        (onClick)="submit()"
+      />
+    </div>
+  }
+</section>

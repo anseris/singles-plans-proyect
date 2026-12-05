@@ -12,8 +12,8 @@
       <a routerLink="/viajes">Ver todos los viajes</a>
     </div>
   } @else if (trip(); as item) {
-    <article class="trip-detail-hero">
-      <div class="trip-detail-media">
+    <article class="trip-hero">
+      <div class="trip-hero-media">
         @if (heroImage()) {
           <img [src]="heroImage()" [alt]="item.title" />
         } @else {
@@ -21,156 +21,289 @@
         }
       </div>
 
-      <div class="trip-detail-summary">
-        <p class="eyebrow">VIAJE ORGANIZADO POR PLANDEANDO</p>
-        <h1>{{ item.title }}</h1>
-        <p class="trip-detail-location"><i class="pi pi-map-marker"></i>{{ item.destination }}</p>
-        @if (item.category) {
-          <span class="trip-detail-category">{{ item.category }}</span>
-        }
+      <div class="trip-hero-panel">
+        <header class="trip-hero-heading">
+          <p class="eyebrow">VIAJE ORGANIZADO POR PLANDEANDO</p>
+          <div class="trip-hero-title">
+            <h1>{{ item.title }}</h1>
+            @if (item.category) {
+              <span class="trip-detail-category">{{ item.category }}</span>
+            }
+          </div>
 
-        <div class="trip-detail-meta">
-          <span><i class="pi pi-calendar"></i>{{ dateRange() }}</span>
-          <span><i class="pi pi-sun"></i>{{ item.days }} {{ item.days === 1 ? 'día' : 'días' }}</span>
-          <span><i class="pi pi-users"></i>{{ item.capacity }} plazas</span>
-          @if (item.ageRange; as ageRange) {
-            <span><i class="pi pi-user"></i>{{ ageRange.min }}–{{ ageRange.max }} años</span>
-          } @else {
-            <span><i class="pi pi-user"></i>Cualquier edad</span>
-          }
+          <div class="trip-detail-meta">
+            <span><i class="pi pi-map-marker"></i>{{ item.destination }}</span>
+            <span><i class="pi pi-calendar"></i>{{ dateRange() }}</span>
+            <span>
+              <i class="pi pi-sun"></i>{{ item.days }} {{ item.days === 1 ? 'día' : 'días' }}
+            </span>
+            <span><i class="pi pi-users"></i>{{ item.capacity }} plazas</span>
+            <span><i class="pi pi-user"></i>{{ ageRangeLabel() }}</span>
+            @if (item.coordinator) {
+              <span class="trip-detail-coordinator">
+                <i class="pi pi-user-plus"></i>Viaje con coordinador
+              </span>
+            }
+          </div>
+        </header>
+
+        <div class="trip-detail-description">
+          <h2>Descripción del viaje</h2>
+          <app-rich-text [html]="item.description" />
         </div>
-
-        <p class="trip-detail-price">
-          Desde <strong>{{ priceLabel() }}</strong><small> / persona</small>
-        </p>
-
-        <div class="trip-detail-description" [innerHTML]="item.description"></div>
-
-        @if (item.coordinator) {
-          <p class="trip-detail-coordinator">
-            <i class="pi pi-user-plus"></i> Viaje con coordinador
-          </p>
-        }
       </div>
     </article>
 
-    @if (hasItinerary()) {
-      <section class="trip-detail-section">
-        <h2>Itinerario</h2>
-        <div class="trip-detail-days">
-          @for (day of item.itinerary; track $index) {
-            <article>
-              @if (day.imageUrl) {
-                <img [src]="day.imageUrl" [alt]="day.title || 'Día ' + ($index + 1)" />
+    <div class="trip-detail-layout">
+      <div class="trip-detail-main">
+        @if (tabs().length) {
+          <section class="trip-tabs-panel">
+            <div class="trip-tabs" role="tablist" aria-label="Información del viaje">
+              @for (tab of tabs(); track tab.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  [id]="'trip-tab-' + tab.id"
+                  [attr.aria-selected]="selectedTab() === tab.id"
+                  [class.active]="selectedTab() === tab.id"
+                  (click)="selectTab(tab.id)"
+                >
+                  <i class="pi" [class]="tab.icon" aria-hidden="true"></i>
+                  <span>{{ tab.label }}</span>
+                </button>
               }
-              <div>
-                <p class="trip-detail-day-label">Día {{ $index + 1 }}</p>
-                <h3>{{ day.title || 'Día ' + ($index + 1) }}</h3>
-                <div [innerHTML]="day.description"></div>
-              </div>
-            </article>
-          }
-        </div>
-      </section>
-    }
-
-    @if (item.moreInfo.offers || item.moreInfo.includes || item.moreInfo.excludes) {
-      <section class="trip-detail-section">
-        <h2>Más información</h2>
-        <div class="trip-detail-columns">
-          @if (item.moreInfo.offers) {
-            <article>
-              <h3>Qué ofrecemos</h3>
-              <div [innerHTML]="item.moreInfo.offers"></div>
-            </article>
-          }
-          @if (item.moreInfo.includes) {
-            <article>
-              <h3>Incluye</h3>
-              <div [innerHTML]="item.moreInfo.includes"></div>
-            </article>
-          }
-          @if (item.moreInfo.excludes) {
-            <article>
-              <h3>No incluye</h3>
-              <div [innerHTML]="item.moreInfo.excludes"></div>
-            </article>
-          }
-        </div>
-      </section>
-    }
-
-    @if (hasHotel()) {
-      <section class="trip-detail-section">
-        <h2>Hotel</h2>
-        <article class="trip-detail-hotel">
-          @if (item.hotel.imageUrl) {
-            <img [src]="item.hotel.imageUrl" [alt]="item.hotel.name || 'Hotel'" />
-          }
-          <div>
-            @if (item.hotel.name) {
-              <h3>{{ item.hotel.name }}</h3>
-            }
-            @if (item.hotel.location) {
-              <p><i class="pi pi-map-marker"></i>{{ item.hotel.location }}</p>
-            }
-            @if (item.hotel.description) {
-              <div [innerHTML]="item.hotel.description"></div>
-            }
-            @if (item.hotel.website) {
-              <a [href]="item.hotel.website" target="_blank" rel="noopener noreferrer">
-                Ver web del hotel <i class="pi pi-arrow-up-right"></i>
-              </a>
-            }
-          </div>
-        </article>
-      </section>
-    }
-
-    @if (insurances().length) {
-      <section class="trip-detail-section">
-        <h2>Seguros</h2>
-        @for (insurance of insurances(); track insurance.id) {
-          <article class="trip-detail-insurance">
-            <div>
-              <h3>{{ insurance.name }}</h3>
-              <p>{{ formatPrice(insurance.price) }} por persona</p>
             </div>
-            @if (insurance.coverage.length) {
-              <ul>
-                @for (coverage of insurance.coverage; track coverage) {
-                  <li><i class="pi pi-check"></i><app-rich-text [html]="coverage" /></li>
+
+            <div class="trip-tab-content" role="tabpanel">
+              @switch (selectedTab()) {
+                @case ('itinerary') {
+                  <div class="trip-days">
+                    @for (day of item.itinerary; track $index; let index = $index) {
+                      <article class="trip-day" [class.open]="openDay() === index">
+                        <button
+                          type="button"
+                          class="trip-day-toggle"
+                          [attr.aria-expanded]="openDay() === index"
+                          (click)="toggleDay(index)"
+                        >
+                          <span class="trip-day-index">{{ index + 1 }}</span>
+                          <span class="trip-day-heading">
+                            <small>Día {{ index + 1 }}</small>
+                            <strong>{{ day.title || 'Día ' + (index + 1) }}</strong>
+                          </span>
+                          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                        </button>
+
+                        @if (openDay() === index) {
+                          <div class="trip-day-body">
+                            @if (day.imageUrl) {
+                              <img [src]="day.imageUrl" [alt]="day.title || 'Día ' + (index + 1)" />
+                            }
+                            <app-rich-text [html]="day.description" />
+                          </div>
+                        }
+                      </article>
+                    }
+                  </div>
                 }
-              </ul>
-            }
-          </article>
+
+                @case ('hotel') {
+                  <article class="trip-hotel">
+                    @if (item.hotel.imageUrl) {
+                      <img [src]="item.hotel.imageUrl" [alt]="item.hotel.name || 'Hotel'" />
+                    }
+                    <div>
+                      @if (item.hotel.name) {
+                        <h3>{{ item.hotel.name }}</h3>
+                      }
+                      @if (item.hotel.location) {
+                        <p class="trip-hotel-location">
+                          <i class="pi pi-map-marker"></i>{{ item.hotel.location }}
+                        </p>
+                      }
+                      @if (item.hotel.description) {
+                        <app-rich-text [html]="item.hotel.description" />
+                      }
+                      @if (item.hotel.website) {
+                        <a [href]="item.hotel.website" target="_blank" rel="noopener noreferrer">
+                          Ver web del hotel <i class="pi pi-arrow-up-right"></i>
+                        </a>
+                      }
+                    </div>
+                  </article>
+                }
+
+                @case ('insurances') {
+                  <p class="trip-tab-lead">
+                    Elige los seguros que quieras añadir a tu viaje. El precio total se actualiza al
+                    instante.
+                  </p>
+                  <div class="trip-options">
+                    @for (insurance of insurances(); track insurance.id) {
+                      <label class="trip-option" [class.selected]="isInsuranceSelected(insurance.id)">
+                        <input
+                          type="checkbox"
+                          [checked]="isInsuranceSelected(insurance.id)"
+                          (change)="toggleInsurance(insurance.id)"
+                        />
+                        <span class="trip-option-copy">
+                          <strong>{{ insurance.name }}</strong>
+                          @if (insurance.coverage.length) {
+                            <ul class="trip-option-coverage">
+                              @for (coverage of insurance.coverage; track coverage) {
+                                <li>
+                                  <i class="pi pi-check"></i>
+                                  <app-rich-text [html]="coverage" />
+                                </li>
+                              }
+                            </ul>
+                          }
+                        </span>
+                        <span class="trip-option-price">+{{ formatPrice(insurance.price) }}</span>
+                      </label>
+                    }
+                  </div>
+                }
+
+                @case ('bus') {
+                  <label class="trip-switch">
+                    <input type="checkbox" [checked]="busEnabled()" (change)="toggleBus($event)" />
+                    <span class="trip-switch-ui" aria-hidden="true"></span>
+                    <span class="trip-switch-copy">
+                      <strong>Quiero plaza de autobús</strong>
+                      <small>Activa esta opción y elige la parada de salida que mejor te venga.</small>
+                    </span>
+                  </label>
+
+                  @if (busEnabled()) {
+                    <div class="trip-options">
+                      @for (stop of item.bus.stops; track $index; let index = $index) {
+                        <label
+                          class="trip-option"
+                          [class.selected]="selectedBusStopIndex() === index"
+                        >
+                          <input
+                            type="radio"
+                            name="busStop"
+                            [checked]="selectedBusStopIndex() === index"
+                            (change)="selectBusStop(index)"
+                          />
+                          <span class="trip-option-copy">
+                            <strong>{{ stop.locality }}</strong>
+                            <small>{{ stop.province }} · {{ stop.location }}</small>
+                          </span>
+                          <span class="trip-option-price">+{{ formatPrice(stop.price) }}</span>
+                        </label>
+                      }
+                    </div>
+                  }
+                }
+
+                @case ('more-info') {
+                  <div class="trip-detail-columns">
+                    @if (item.moreInfo.offers) {
+                      <article>
+                        <h3>Qué ofrecemos</h3>
+                        <app-rich-text [html]="item.moreInfo.offers" />
+                      </article>
+                    }
+                    @if (item.moreInfo.includes) {
+                      <article>
+                        <h3>Incluye</h3>
+                        <app-rich-text [html]="item.moreInfo.includes" />
+                      </article>
+                    }
+                    @if (item.moreInfo.excludes) {
+                      <article>
+                        <h3>No incluye</h3>
+                        <app-rich-text [html]="item.moreInfo.excludes" />
+                      </article>
+                    }
+                  </div>
+                }
+
+                @case ('cancellation') {
+                  <div class="trip-cancellation">
+                    <app-rich-text [html]="item.cancellationPolicy" />
+                  </div>
+                }
+              }
+            </div>
+          </section>
+        } @else {
+          <section class="trip-detail-empty">
+            <p>Este viaje todavía no tiene información adicional.</p>
+          </section>
         }
-      </section>
-    }
+      </div>
 
-    @if (hasBus()) {
-      <section class="trip-detail-section">
-        <h2>Autobús</h2>
-        <div class="trip-detail-stops">
-          @for (stop of item.bus.stops; track $index) {
-            <article>
-              <span>{{ $index + 1 }}</span>
-              <div>
-                <h3>{{ stop.locality }}</h3>
-                <p>{{ stop.location }} · {{ stop.province }}</p>
-              </div>
-              <strong>{{ formatPrice(stop.price) }}</strong>
-            </article>
-          }
+      <aside class="trip-booking-card" aria-label="Resumen de la reserva">
+        <p class="eyebrow">TU RESERVA</p>
+
+        <div class="trip-booking-base">
+          <span>Precio base<small>por persona</small></span>
+          <strong>{{ priceLabel() }}</strong>
         </div>
-      </section>
-    }
 
-    @if (item.cancellationPolicy) {
-      <section class="trip-detail-section">
-        <h2>Condiciones de cancelación</h2>
-        <div [innerHTML]="item.cancellationPolicy"></div>
-      </section>
-    }
+        @if (selectedInsurances().length || selectedBusStop()) {
+          <ul class="trip-booking-extras">
+            @for (insurance of selectedInsurances(); track insurance.id) {
+              <li>
+                <span><i class="pi pi-shield"></i>{{ insurance.name }}</span>
+                <span class="trip-booking-extra-price">
+                  {{ formatPrice(insurance.price) }}
+                  <button
+                    type="button"
+                    aria-label="Quitar seguro"
+                    (click)="removeInsurance(insurance.id)"
+                  >
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                  </button>
+                </span>
+              </li>
+            }
+            @if (selectedBusStop(); as stop) {
+              <li>
+                <span><i class="pi pi-users"></i>Autobús · {{ stop.locality }}</span>
+                <span class="trip-booking-extra-price">{{ formatPrice(stop.price) }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="trip-booking-hint">
+            Puedes añadir seguro y autobús desde las pestañas. El precio se actualizará aquí.
+          </p>
+        }
+
+        <div class="trip-booking-total">
+          <span>Total<small>por persona</small></span>
+          <strong>{{ totalLabel() }}</strong>
+        </div>
+
+        <p-button
+          label="Apuntarme"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          styleClass="sp-button-block"
+          (onClick)="startBooking()"
+        />
+        <p class="trip-booking-note">
+          Siguiente paso: tus datos personales y el resumen de lo que has seleccionado.
+        </p>
+      </aside>
+    </div>
+
+    <div class="trip-price-dock">
+      <div>
+        <small>Total por persona</small>
+        <strong>{{ totalLabel() }}</strong>
+      </div>
+      <p-button
+        label="Apuntarme"
+        icon="pi pi-arrow-right"
+        iconPos="right"
+        (onClick)="startBooking()"
+      />
+    </div>
   }
 </section>

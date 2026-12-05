@@ -15,11 +15,13 @@ import { OAuthCallback } from './features/account/pages/oauth-callback/oauth-cal
 import { ProfilePage } from './features/account/pages/profile/profile';
 import { SettingsPage } from './features/account/pages/settings/settings';
 import { MessagesPage } from './features/messages/pages/messages-page/messages-page';
+import { TripBookingPage } from './features/trips/pages/trip-booking/trip-booking';
 import { TripDetailPage } from './features/trips/pages/trip-detail/trip-detail';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'eventos' },
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
+  { path: 'viajes/detalles/:id/inscripcion', component: TripBookingPage },
   { path: 'viajes/detalles/:id', component: TripDetailPage },
   { path: 'viajes', component: EventsList, data: { section: 'trips' } },
   { path: 'eventos/todos', component: AllEventsPage },

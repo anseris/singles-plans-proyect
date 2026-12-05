@@ -1,0 +1,301 @@
+import type { NextFunction, Response } from 'express';
+import mongoose from 'mongoose';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import { TripBooking } from '../models/trip-booking.model.js';
+import { Trip } from '../models/trip.model.js';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^[+()\d\s.-]{6,30}$/;
+
+interface PersonalDataInput {
+  fullName: string;
+  email: string;
+  phone: string;
+  documentId: string;
+  birthDate: Date;
+  address: string;
+  city: string;
+  postalCode: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  notes: string;
+}
+
+function readText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 11000
+  );
+}
+
+function parsePersonalData(
+  rawValue: unknown,
+): { valid: true; data: PersonalDataInput } | { valid: false; message: string } {
+  const raw =
+    typeof rawValue === 'object' && rawValue !== null
+      ? (rawValue as Record<string, unknown>)
+      : {};
+
+  const fullName = readText(raw['fullName']);
+  if (fullName.length < 2 || fullName.length > 120) {
+    return { valid: false, message: 'Indica tu nombre completo.' };
+  }
+
+  const email = readText(raw['email']).toLowerCase();
+  if (!EMAIL_PATTERN.test(email) || email.length > 160) {
+    return { valid: false, message: 'Introduce un correo electrónico válido.' };
+  }
+
+  const phone = readText(raw['phone']);
+  if (!PHONE_PATTERN.test(phone)) {
+    return { valid: false, message: 'Introduce un teléfono válido.' };
+  }
+
+  const documentId = readText(raw['documentId']);
+  if (!documentId || documentId.length > 40) {
+    return { valid: false, message: 'Indica tu documento de identidad.' };
+  }
+
+  const birthDateValue = readText(raw['birthDate']);
+  const birthDate = new Date(birthDateValue);
+  if (!birthDateValue || !Number.isFinite(birthDate.getTime())) {
+    return { valid: false, message: 'Indica una fecha de nacimiento válida.' };
+  }
+  if (birthDate.getTime() > Date.now()) {
+    return { valid: false, message: 'La fecha de nacimiento no puede estar en el futuro.' };
+  }
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDelta = today.getMonth() - birthDate.getMonth();
+  if (monthDelta < 0 || (monthDelta === 0 && today.getDate() < birthDate.getDate())) {
+    age -= 1;
+  }
+  if (age < 18) {
+    return { valid: false, message: 'Debes tener al menos 18 años para inscribirte.' };
+  }
+  if (age > 120) {
+    return { valid: false, message: 'Revisa tu fecha de nacimiento.' };
+  }
+
+  const address = readText(raw['address']);
+  if (address.length > 200) {
+    return { valid: false, message: 'La dirección es demasiado larga.' };
+  }
+
+  const city = readText(raw['city']);
+  if (city.length > 120) {
+    return { valid: false, message: 'La ciudad es demasiado larga.' };
+  }
+
+  const postalCode = readText(raw['postalCode']);
+  if (postalCode.length > 20) {
+    return { valid: false, message: 'El código postal es demasiado largo.' };
+  }
+
+  const emergencyContactName = readText(raw['emergencyContactName']);
+  if (emergencyContactName.length > 120) {
+    return { valid: false, message: 'El nombre del contacto de emergencia es demasiado largo.' };
+  }
+
+  const emergencyContactPhone = readText(raw['emergencyContactPhone']);
+  if (emergencyContactPhone && !PHONE_PATTERN.test(emergencyContactPhone)) {
+    return { valid: false, message: 'El teléfono de emergencia no es válido.' };
+  }
+
+  const notes = readText(raw['notes']);
+  if (notes.length > 1000) {
+    return { valid: false, message: 'Las notas son demasiado largas.' };
+  }
+
+  return {
+    valid: true,
+    data: {
+      fullName,
+      email,
+      phone,
+      documentId,
+      birthDate,
+      address,
+      city,
+      postalCode,
+      emergencyContactName,
+      emergencyContactPhone,
+      notes,
+    },
+  };
+}
+
+export async function createTripBooking(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+
+    const userId = req.auth?.userId;
+    if (!userId) {
+      res.status(401).json({ message: 'Inicia sesión para continuar.' });
+      return;
+    }
+
+    const trip = await Trip.findById(id);
+    if (!trip) {
+      res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+    if (trip.startsAt.getTime() <= Date.now()) {
+      res.status(409).json({ message: 'Este viaje ya ha comenzado y no admite inscripciones.' });
+      return;
+    }
+
+    const input =
+      typeof req.body === 'object' && req.body !== null
+        ? (req.body as Record<string, unknown>)
+        : {};
+
+    const personalData = parsePersonalData(input['personalData']);
+    if (!personalData.valid) {
+      res.status(400).json({ message: personalData.message });
+      return;
+    }
+
+    if (input['acceptedTerms'] !== true) {
+      res.status(400).json({ message: 'Debes aceptar las condiciones de la reserva.' });
+      return;
+    }
+
+    const rawInsuranceIds = Array.isArray(input['insuranceIds']) ? input['insuranceIds'] : [];
+    if (rawInsuranceIds.length > 50) {
+      res.status(400).json({ message: 'Has seleccionado demasiados seguros.' });
+      return;
+    }
+    const insuranceIds = [
+      ...new Set(rawInsuranceIds.map((value) => readText(value)).filter((value) => value)),
+    ];
+    const availableInsurances = new Map(
+      (trip.insurances ?? []).map((insurance) => [insurance.id, insurance]),
+    );
+    const selectedInsurances = [];
+    for (const insuranceId of insuranceIds) {
+      const insurance = availableInsurances.get(insuranceId);
+      if (!insurance) {
+        res.status(400).json({ message: 'Alguno de los seguros seleccionados ya no está disponible.' });
+        return;
+      }
+      selectedInsurances.push({
+        id: insurance.id,
+        name: insurance.name,
+        price: Number(insurance.price) || 0,
+      });
+    }
+
+    let selectedBusStop: {
+      province: string;
+      locality: string;
+      location: string;
+      price: number;
+    } | null = null;
+    const rawBusStopIndex = input['busStopIndex'];
+    if (rawBusStopIndex !== null && rawBusStopIndex !== undefined && rawBusStopIndex !== '') {
+      if (!trip.bus?.enabled || !trip.bus.stops.length) {
+        res.status(400).json({ message: 'Este viaje no tiene plazas de autobús disponibles.' });
+        return;
+      }
+      if (typeof rawBusStopIndex !== 'number' && typeof rawBusStopIndex !== 'string') {
+        res.status(400).json({ message: 'La parada de autobús seleccionada no es válida.' });
+        return;
+      }
+      const stopIndex = Number(rawBusStopIndex);
+      const stop = Number.isInteger(stopIndex) ? trip.bus.stops[stopIndex] : undefined;
+      if (!stop) {
+        res.status(400).json({ message: 'La parada de autobús seleccionada no es válida.' });
+        return;
+      }
+      selectedBusStop = {
+        province: stop.province,
+        locality: stop.locality,
+        location: stop.location,
+        price: Number(stop.price) || 0,
+      };
+    }
+
+    const basePrice = Number(trip.price) || 0;
+    const insuranceTotal = selectedInsurances.reduce(
+      (total, insurance) => total + insurance.price,
+      0,
+    );
+    const busTotal = selectedBusStop?.price ?? 0;
+    const totalPrice = Math.round((basePrice + insuranceTotal + busTotal) * 100) / 100;
+
+    const existing = await TripBooking.findOne({ trip: trip._id, user: userId })
+      .select('status')
+      .lean();
+    if (!existing || existing.status !== 'active') {
+      const activeBookings = await TripBooking.countDocuments({
+        trip: trip._id,
+        status: 'active',
+      });
+      if (activeBookings >= trip.capacity) {
+        res.status(409).json({ message: 'No quedan plazas disponibles para este viaje.' });
+        return;
+      }
+    }
+
+    let booking;
+    try {
+      booking = await TripBooking.findOneAndUpdate(
+        { trip: trip._id, user: userId },
+        {
+          $set: {
+            status: 'active',
+            personalData: personalData.data,
+            insurances: selectedInsurances,
+            busStop: selectedBusStop,
+            basePrice,
+            insuranceTotal,
+            busTotal,
+            totalPrice,
+            acceptedTerms: true,
+          },
+        },
+        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      );
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        res.status(409).json({ message: 'Ya existe una inscripción para este viaje.' });
+        return;
+      }
+      throw error;
+    }
+
+    if (!booking) {
+      res.status(500).json({ message: 'No se pudo guardar la inscripción. Inténtalo de nuevo.' });
+      return;
+    }
+
+    const updated = existing?.status === 'active';
+    res.status(updated ? 200 : 201).json({
+      message: updated
+        ? 'Hemos actualizado los datos de tu inscripción.'
+        : '¡Plaza reservada! Hemos registrado tu inscripción.',
+      booking: {
+        _id: String(booking._id),
+        status: booking.status,
+        totalPrice: booking.totalPrice,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}

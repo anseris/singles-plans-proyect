@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { unlink } from 'node:fs/promises';
 import { Event } from '../models/event.model.js';
 import { Trip } from '../models/trip.model.js';
+import { TripBooking } from '../models/trip-booking.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
@@ -536,6 +537,7 @@ export async function deleteTrip(req: Request, res: Response, next: NextFunction
       res.status(404).json({ message: 'No se encontró el viaje.' });
       return;
     }
+    await TripBooking.deleteMany({ trip: trip._id });
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -583,6 +585,14 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   if (!user) return false;
 
   await notifyOwnedEventAttendeesBeforeDeletion(user.id);
+  const ownedTrips = await Trip.find({ createdBy: user._id }).select('_id').lean();
+  const ownedTripIds = ownedTrips.map((trip) => trip._id);
+  await TripBooking.deleteMany({
+    $or: [
+      { user: user._id },
+      ...(ownedTripIds.length ? [{ trip: { $in: ownedTripIds } }] : []),
+    ],
+  });
   await Trip.deleteMany({ createdBy: user._id });
 
   const groups = await Group.find({ createdBy: user._id }).select('_id').lean();

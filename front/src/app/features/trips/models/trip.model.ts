@@ -70,3 +70,33 @@ export interface TripItem {
   coordinator: boolean;
   createdAt: string;
 }
+
+export interface TripBookingPersonalData {
+  fullName: string;
+  email: string;
+  phone: string;
+  documentId: string;
+  birthDate: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  notes: string;
+}
+
+export interface TripBookingInput {
+  personalData: TripBookingPersonalData;
+  insuranceIds: string[];
+  busStopIndex: number | null;
+  acceptedTerms: boolean;
+}
+
+export interface TripBookingResult {
+  message: string;
+  booking: {
+    _id: string;
+    status: string;
+    totalPrice: number;
+  };
+}
