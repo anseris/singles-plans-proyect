@@ -112,7 +112,7 @@
                     @if (item.hotel.imageUrl) {
                       <img [src]="item.hotel.imageUrl" [alt]="item.hotel.name || 'Hotel'" />
                     }
-                    <div>
+                    <div class="trip-hotel-side">
                       @if (item.hotel.name) {
                         <h3>{{ item.hotel.name }}</h3>
                       }
@@ -121,30 +121,44 @@
                           <i class="pi pi-map-marker"></i>{{ item.hotel.location }}
                         </p>
                       }
-                      @if (item.hotel.description) {
-                        <app-rich-text [html]="item.hotel.description" />
-                      }
                       @if (item.hotel.website) {
                         <a [href]="item.hotel.website" target="_blank" rel="noopener noreferrer">
                           Ver web del hotel <i class="pi pi-arrow-up-right"></i>
                         </a>
                       }
                     </div>
+                    @if (item.hotel.description) {
+                      <app-rich-text [html]="item.hotel.description" />
+                    }
                   </article>
                 }
 
                 @case ('insurances') {
                   <p class="trip-tab-lead">
-                    Elige los seguros que quieras añadir a tu viaje. El precio total se actualiza al
+                    Elige el seguro que quieras añadir a tu viaje. El precio total se actualiza al
                     instante.
                   </p>
                   <div class="trip-options">
+                    <label class="trip-option" [class.selected]="!selectedInsuranceId()">
+                      <input
+                        type="radio"
+                        name="tripInsurance"
+                        [checked]="!selectedInsuranceId()"
+                        (change)="selectInsurance(null)"
+                      />
+                      <span class="trip-option-copy">
+                        <strong>Sin seguro</strong>
+                        <small>No añadir ningún seguro adicional al viaje.</small>
+                      </span>
+                      <span class="trip-option-price">Sin coste</span>
+                    </label>
                     @for (insurance of insurances(); track insurance.id) {
                       <label class="trip-option" [class.selected]="isInsuranceSelected(insurance.id)">
                         <input
-                          type="checkbox"
+                          type="radio"
+                          name="tripInsurance"
                           [checked]="isInsuranceSelected(insurance.id)"
-                          (change)="toggleInsurance(insurance.id)"
+                          (change)="selectInsurance(insurance.id)"
                         />
                         <span class="trip-option-copy">
                           <strong>{{ insurance.name }}</strong>
@@ -200,26 +214,31 @@
                 }
 
                 @case ('more-info') {
-                  <div class="trip-detail-columns">
-                    @if (item.moreInfo.offers) {
-                      <article>
-                        <h3>Qué ofrecemos</h3>
-                        <app-rich-text [html]="item.moreInfo.offers" />
-                      </article>
-                    }
-                    @if (item.moreInfo.includes) {
-                      <article>
-                        <h3>Incluye</h3>
-                        <app-rich-text [html]="item.moreInfo.includes" />
-                      </article>
-                    }
-                    @if (item.moreInfo.excludes) {
-                      <article>
-                        <h3>No incluye</h3>
-                        <app-rich-text [html]="item.moreInfo.excludes" />
-                      </article>
+                  <div class="trip-tabs trip-info-tabs" role="tablist" aria-label="Más información">
+                    @for (info of moreInfoTabs(); track info.id) {
+                      <button
+                        type="button"
+                        role="tab"
+                        [attr.aria-selected]="selectedMoreInfo() === info.id"
+                        [class.active]="selectedMoreInfo() === info.id"
+                        (click)="selectMoreInfo(info.id)"
+                      >
+                        {{ info.label }}
+                      </button>
                     }
                   </div>
+
+                  @switch (selectedMoreInfo()) {
+                    @case ('offers') {
+                      <app-rich-text [html]="item.moreInfo.offers" />
+                    }
+                    @case ('includes') {
+                      <app-rich-text [html]="item.moreInfo.includes" />
+                    }
+                    @case ('excludes') {
+                      <app-rich-text [html]="item.moreInfo.excludes" />
+                    }
+                  }
                 }
 
                 @case ('cancellation') {

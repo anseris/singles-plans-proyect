@@ -25,33 +25,40 @@
     } @else if (tripToEdit(); as trip) {
       <app-admin-trip-create [trip]="trip" (updated)="onTripUpdated($event)" />
     }
-  } @else if (page() === 'trip-categories' || page() === 'trip-insurances') {
-    <section class="trip-management-grid" [attr.aria-label]="page() === 'trip-categories' ? 'Gestión de categorías' : 'Gestión de seguros'">
-      @if (page() === 'trip-categories') {
+  } @else if (page() === 'trip-manage' || page() === 'trip-categories' || page() === 'trip-insurances') {
+    <section class="trip-management-grid" [attr.aria-label]="page() === 'trip-manage' ? 'Gestión de viajes' : page() === 'trip-categories' ? 'Gestión de categorías' : 'Gestión de seguros'">
+      @if (page() === 'trip-manage') {
+        <a class="trip-management-card" routerLink="/administracion/viajes/listado">
+          <span class="trip-management-icon trip"><i class="pi pi-map" aria-hidden="true"></i></span>
+          <span><strong>Gestionar viajes</strong><small>Consulta, edita o elimina los viajes que ya has creado.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="trip-management-card" routerLink="/administracion/viajes/anadir">
+          <span class="trip-management-icon trip"><i class="pi pi-plus" aria-hidden="true"></i></span>
+          <span><strong>Añadir viaje</strong><small>Crea un nuevo viaje para publicarlo en el catálogo.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
+        </a>
+      } @else if (page() === 'trip-categories') {
         <a class="trip-management-card" routerLink="/administracion/viajes/categorias/lista">
-          <span class="trip-management-icon categories">
-            <svg class="trip-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="m12 3 9 4-9 4-9-4 9-4Z M3 12l9 4 9-4 M3 17l9 4 9-4" />
-            </svg>
-          </span>
-          <span><strong>Categorías</strong><small>Consulta, edita y elimina las categorías existentes.</small></span>
-          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          <span class="trip-management-icon category"><i class="pi pi-folder-open" aria-hidden="true"></i></span>
+          <span><strong>Gestionar categorías</strong><small>Consulta, edita o elimina las categorías que ya has creado.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
         </a>
         <a class="trip-management-card" routerLink="/administracion/viajes/categorias/anadir">
-          <span class="trip-management-icon add"><i class="pi pi-plus" aria-hidden="true"></i></span>
-          <span><strong>Añadir categoría</strong><small>Crea una categoría para clasificar los viajes.</small></span>
-          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          <span class="trip-management-icon category"><i class="pi pi-plus" aria-hidden="true"></i></span>
+          <span><strong>Añadir categoría</strong><small>Crea una nueva categoría para clasificar los viajes.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
         </a>
       } @else {
         <a class="trip-management-card" routerLink="/administracion/viajes/seguros/lista">
           <span class="trip-management-icon insurances"><i class="pi pi-shield" aria-hidden="true"></i></span>
-          <span><strong>Seguros</strong><small>Consulta, edita y elimina los seguros disponibles.</small></span>
-          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          <span><strong>Gestionar seguros</strong><small>Consulta, edita o elimina los seguros que ya has creado.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
         </a>
         <a class="trip-management-card" routerLink="/administracion/viajes/seguros/anadir">
-          <span class="trip-management-icon add"><i class="pi pi-plus" aria-hidden="true"></i></span>
-          <span><strong>Añadir seguro</strong><small>Define el nombre, las coberturas y el precio.</small></span>
-          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          <span class="trip-management-icon insurances"><i class="pi pi-plus" aria-hidden="true"></i></span>
+          <span><strong>Añadir seguro</strong><small>Crea un nuevo seguro con nombre, coberturas y precio.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
         </a>
       }
     </section>

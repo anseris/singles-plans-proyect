@@ -100,6 +100,30 @@
 }
 
 .admin-menu-toggle:focus-visible,
+.admin-nav-item {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-navigation-panel .admin-nav-children {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 2px solid #dbe8e2;
+  margin-left: 10px;
+}
+
+.admin-navigation-panel .admin-nav-child {
+  font-size: 12px;
+  padding: 7px 10px;
+  color: var(--muted);
+}
+
+.admin-navigation-panel .admin-nav-child:hover,
+.admin-navigation-panel .admin-nav-child.active {
+  color: var(--sea);
+}
+
 .admin-navigation-panel a:focus-visible {
   outline: 2px solid var(--sea);
   outline-offset: 2px;

@@ -98,6 +98,7 @@ export class AdminDashboard {
       plans: 'Gestión de planes',
       groups: 'Grupos',
       reports: 'Denuncias',
+      'trip-manage': 'Viajes',
       'trip-create': 'Añadir viaje',
       'trip-edit': 'Editar viaje',
       'trip-list': 'Gestionar viajes',
@@ -117,6 +118,7 @@ export class AdminDashboard {
       case 'events-home':
       case 'trips-home':
         return '/administracion';
+      case 'trip-manage':
       case 'trip-create':
       case 'trip-edit':
       case 'trip-list':

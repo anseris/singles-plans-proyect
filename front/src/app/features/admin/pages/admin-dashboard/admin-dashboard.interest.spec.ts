@@ -119,11 +119,12 @@ describe('AdminDashboard interest form', () => {
     fixture.componentRef.setInput('publishedCount', 0);
     fixture.detectChanges();
 
-    const travelCard = fixture.nativeElement.querySelector('.admin-travel-card') as HTMLElement;
+    const travelCard = fixture.nativeElement.querySelector('a[href="/administracion/viajes/gestionar"]') as HTMLAnchorElement;
+    expect(travelCard).not.toBeNull();
     expect(travelCard.textContent).toContain('Viajes');
-    expect(travelCard.querySelector('a[routerLink="/administracion/viajes/anadir"]')?.textContent).toContain('Añadir viaje');
-    expect(travelCard.querySelector('a[routerLink="/administracion/viajes/listado"]')?.textContent).toContain('Gestionar viajes');
-
+    expect(travelCard.textContent).toContain('Añade viajes o gestiona los que ya has creado.');
+    expect(travelCard.querySelector('a[routerLink="/administracion/viajes/anadir"]')).toBeNull();
+    expect(travelCard.querySelector('a[routerLink="/administracion/viajes/listado"]')).toBeNull();
     const categoryCard = fixture.nativeElement.querySelector('a[href="/administracion/viajes/categorias"]') as HTMLAnchorElement;
     expect(categoryCard.querySelector('svg.admin-category-icon')).not.toBeNull();
     expect(categoryCard.querySelector('i.pi-tags')).toBeNull();

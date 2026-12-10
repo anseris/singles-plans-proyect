@@ -10,9 +10,15 @@ import { AdminService } from '../../data-access/admin.service';
 import type { AdminReport } from '../../models/admin-report.model';
 import type { AdminPageView } from '../../models/admin-page-view.model';
 
+interface AdminNavigationLink {
+  label: string;
+  route: string;
+  children?: Array<{ label: string; route: string }>;
+}
+
 interface AdminNavigationGroup {
   title: string;
-  links: Array<{ label: string; route: string }>;
+  links: AdminNavigationLink[];
 }
 
 @Component({
@@ -48,15 +54,30 @@ export class AdminPage {
     {
       title: 'Viajes',
       links: [
-        { label: 'Gestionar viajes', route: '/administracion/viajes' },
-        { label: 'Añadir viaje', route: '/administracion/viajes/anadir' },
-        { label: 'Listado de viajes', route: '/administracion/viajes/listado' },
-        { label: 'Categorías', route: '/administracion/viajes/categorias' },
-        { label: 'Lista de categorías', route: '/administracion/viajes/categorias/lista' },
-        { label: 'Añadir categoría', route: '/administracion/viajes/categorias/anadir' },
-        { label: 'Seguros', route: '/administracion/viajes/seguros' },
-        { label: 'Lista de seguros', route: '/administracion/viajes/seguros/lista' },
-        { label: 'Añadir seguro', route: '/administracion/viajes/seguros/anadir' },
+        {
+          label: 'Viajes',
+          route: '/administracion/viajes/gestionar',
+          children: [
+            { label: 'Gestionar viajes', route: '/administracion/viajes/listado' },
+            { label: 'Añadir viaje', route: '/administracion/viajes/anadir' },
+          ],
+        },
+        {
+          label: 'Categorías',
+          route: '/administracion/viajes/categorias',
+          children: [
+            { label: 'Gestionar categorías', route: '/administracion/viajes/categorias/lista' },
+            { label: 'Añadir categoría', route: '/administracion/viajes/categorias/anadir' },
+          ],
+        },
+        {
+          label: 'Seguros',
+          route: '/administracion/viajes/seguros',
+          children: [
+            { label: 'Gestionar seguros', route: '/administracion/viajes/seguros/lista' },
+            { label: 'Añadir seguro', route: '/administracion/viajes/seguros/anadir' },
+          ],
+        },
       ],
     },
   ];
@@ -65,6 +86,7 @@ export class AdminPage {
   readonly tripPage = computed(() => {
     const page = this.page();
     switch (page) {
+      case 'trip-manage':
       case 'trip-create':
       case 'trip-edit':
       case 'trip-list':

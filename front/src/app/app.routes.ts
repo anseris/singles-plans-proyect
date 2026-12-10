@@ -41,6 +41,7 @@ export const routes: Routes = [
   { path: 'administracion/eventos/grupos', pathMatch: 'full', component: AdminPage, data: { adminPage: 'groups' } },
   { path: 'administracion/eventos/denuncias', pathMatch: 'full', component: AdminPage, data: { adminPage: 'reports' } },
   { path: 'administracion/viajes', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trips-home' } },
+  { path: 'administracion/viajes/gestionar', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-manage' } },
   { path: 'administracion/viajes/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-create' } },
   { path: 'administracion/viajes/editar/:id', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-edit' } },
   { path: 'administracion/viajes/listado', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-list' } },

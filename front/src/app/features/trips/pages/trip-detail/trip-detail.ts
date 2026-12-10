@@ -8,11 +8,17 @@ import { TripsService } from '../../data-access/trips.service';
 import type { TripBusStop, TripInsurance, TripItem } from '../../models/trip.model';
 
 type TripDetailTab = 'itinerary' | 'hotel' | 'insurances' | 'bus' | 'more-info' | 'cancellation';
+type TripMoreInfoTab = 'offers' | 'includes' | 'excludes';
 
 interface TripTab {
   id: TripDetailTab;
   label: string;
   icon: string;
+}
+
+interface TripInfoTab {
+  id: TripMoreInfoTab;
+  label: string;
 }
 
 @Component({
@@ -33,8 +39,12 @@ export class TripDetailPage {
   readonly heroImage = computed(() => this.trip()?.detailImageUrl || this.trip()?.imageUrl || '');
   readonly insurances = computed(() => {
     const trip = this.trip();
-    if (trip?.insurances.length) return trip.insurances;
-    return trip?.insurance ? [trip.insurance] : [];
+    const items = trip?.insurances.length
+      ? trip.insurances
+      : trip?.insurance
+        ? [trip.insurance]
+        : [];
+    return items.filter((insurance) => !this.isNoInsuranceOption(insurance));
   });
   readonly dateRange = computed(() => {
     const trip = this.trip();
@@ -87,14 +97,32 @@ export class TripDetailPage {
     return tabs.some((tab) => tab.id === current) ? current : (tabs[0]?.id ?? null);
   });
 
+  readonly moreInfoTabs = computed<TripInfoTab[]>(() => {
+    const moreInfo = this.trip()?.moreInfo;
+    if (!moreInfo) return [];
+    const tabs: TripInfoTab[] = [];
+    if (moreInfo.offers) tabs.push({ id: 'offers', label: 'Qué ofrecemos' });
+    if (moreInfo.includes) tabs.push({ id: 'includes', label: 'Incluye' });
+    if (moreInfo.excludes) tabs.push({ id: 'excludes', label: 'No incluye' });
+    return tabs;
+  });
+  readonly activeMoreInfo = signal<TripMoreInfoTab | null>(null);
+  readonly selectedMoreInfo = computed<TripMoreInfoTab | null>(() => {
+    const tabs = this.moreInfoTabs();
+    const current = this.activeMoreInfo();
+    return tabs.some((tab) => tab.id === current) ? current : (tabs[0]?.id ?? null);
+  });
+
   readonly openDay = signal(0);
-  readonly selectedInsuranceIds = signal<string[]>([]);
+  readonly selectedInsuranceId = signal<string | null>(null);
   readonly busEnabled = signal(false);
   readonly selectedBusStopIndex = signal<number | null>(null);
 
   readonly selectedInsurances = computed<TripInsurance[]>(() => {
-    const ids = new Set(this.selectedInsuranceIds());
-    return this.insurances().filter((insurance) => ids.has(insurance.id));
+    const id = this.selectedInsuranceId();
+    if (!id) return [];
+    const insurance = this.insurances().find((item) => item.id === id);
+    return insurance ? [insurance] : [];
   });
   readonly selectedBusStop = computed<TripBusStop | null>(() => {
     if (!this.busEnabled()) return null;
@@ -136,22 +164,26 @@ export class TripDetailPage {
     this.activeTab.set(tab);
   }
 
+  selectMoreInfo(tab: TripMoreInfoTab): void {
+    this.activeMoreInfo.set(tab);
+  }
+
   toggleDay(index: number): void {
     this.openDay.update((current) => (current === index ? -1 : index));
   }
 
   isInsuranceSelected(id: string): boolean {
-    return this.selectedInsuranceIds().includes(id);
+    return this.selectedInsuranceId() === id;
   }
 
-  toggleInsurance(id: string): void {
-    this.selectedInsuranceIds.update((ids) =>
-      ids.includes(id) ? ids.filter((selectedId) => selectedId !== id) : [...ids, id],
-    );
+  selectInsurance(id: string | null): void {
+    this.selectedInsuranceId.set(id);
   }
 
   removeInsurance(id: string): void {
-    this.selectedInsuranceIds.update((ids) => ids.filter((selectedId) => selectedId !== id));
+    if (this.selectedInsuranceId() === id) {
+      this.selectedInsuranceId.set(null);
+    }
   }
 
   toggleBus(event: Event): void {
@@ -169,7 +201,7 @@ export class TripDetailPage {
     const trip = this.trip();
     if (!trip) return;
 
-    const insuranceIds = this.selectedInsuranceIds();
+    const insuranceIds = this.selectedInsurances().map((insurance) => insurance.id);
     const busStopIndex = this.selectedBusStopIndex();
     void this.router.navigate(['/viajes/detalles', trip._id, 'inscripcion'], {
       queryParams: {
@@ -187,6 +219,15 @@ export class TripDetailPage {
       minimumFractionDigits: hasCents ? 2 : 0,
       maximumFractionDigits: hasCents ? 2 : 0,
     }).format(price);
+  }
+
+  private isNoInsuranceOption(insurance: TripInsurance): boolean {
+    const name = insurance.name
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return name === 'sin seguro';
   }
 
   private formatDate(value: string): string {

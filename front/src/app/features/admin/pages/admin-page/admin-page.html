@@ -30,14 +30,31 @@
           <section>
             <h2>{{ group.title }}</h2>
             @for (link of group.links; track link.route) {
-              <a
-                [routerLink]="link.route"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-                (click)="closeAdminMenu()"
-              >
-                {{ link.label }}
-              </a>
+              <div class="admin-nav-item" [class.has-children]="!!link.children?.length">
+                <a
+                  [routerLink]="link.route"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  (click)="closeAdminMenu()"
+                >
+                  {{ link.label }}
+                </a>
+                @if (link.children?.length) {
+                  <div class="admin-nav-children">
+                    @for (child of link.children; track child.route) {
+                      <a
+                        class="admin-nav-child"
+                        [routerLink]="child.route"
+                        routerLinkActive="active"
+                        [routerLinkActiveOptions]="{ exact: true }"
+                        (click)="closeAdminMenu()"
+                      >
+                        {{ child.label }}
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
             }
           </section>
         }

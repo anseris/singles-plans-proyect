@@ -92,20 +92,16 @@
     </section>
   } @else if (page() === 'trips-home') {
     <section class="admin-navigation-grid" aria-label="Gestión de viajes">
-      <article class="admin-navigation-card admin-travel-card">
-        <div class="admin-travel-card-heading">
-          <span class="admin-navigation-icon trip"><i class="pi pi-send" aria-hidden="true"></i></span>
-          <span><strong>Viajes</strong><small>Añade viajes o gestiona los que ya has creado.</small></span>
-        </div>
-        <div class="admin-travel-card-actions">
-          <a routerLink="/administracion/viajes/anadir">
-            <i class="pi pi-plus" aria-hidden="true"></i> Añadir viaje
-          </a>
-          <a routerLink="/administracion/viajes/listado">
-            <i class="pi pi-map" aria-hidden="true"></i> Gestionar viajes
-          </a>
-        </div>
-      </article>
+      <a class="admin-navigation-card" routerLink="/administracion/viajes/gestionar">
+        <span class="admin-navigation-icon trip"
+          ><i class="pi pi-send" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Viajes</strong
+          ><small>Añade viajes o gestiona los que ya has creado.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
       <a class="admin-navigation-card" routerLink="/administracion/viajes/categorias">
         <span class="admin-navigation-icon interest">
           <svg class="admin-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">

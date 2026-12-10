@@ -18,6 +18,7 @@ import type {
 import { AdminTripCreateWizard } from './admin-trip-create/admin-trip-create';
 
 type AdminTripsPageView =
+  | 'trip-manage'
   | 'trip-create'
   | 'trip-edit'
   | 'trip-list'
@@ -83,6 +84,7 @@ export class AdminTripsPage {
 
   pageTitle(): string {
     return {
+      'trip-manage': 'Viajes',
       'trip-create': 'Añadir viaje',
       'trip-edit': 'Editar viaje',
       'trip-list': 'Gestionar los viajes',
@@ -97,6 +99,7 @@ export class AdminTripsPage {
 
   pageDescription(): string {
     return {
+      'trip-manage': 'Añade viajes nuevos o gestiona los que ya has creado.',
       'trip-create': 'Completa los datos del viaje para añadirlo al catálogo.',
       'trip-edit': 'Actualiza los datos del viaje seleccionado.',
       'trip-list': 'Consulta los viajes que has añadido.',
