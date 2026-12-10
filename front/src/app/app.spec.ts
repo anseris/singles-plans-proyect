@@ -236,8 +236,10 @@ describe('App', () => {
 
     await TestBed.inject(Router).navigateByUrl('/administracion/viajes');
     await settle(fixture);
-    expect(fixture.nativeElement.textContent).toContain('Añadir viaje');
-    expect(fixture.nativeElement.textContent).toContain('Gestionar los viajes');
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('Viajes');
+    expect(fixture.nativeElement.textContent).toContain('Categorías');
+    expect(fixture.nativeElement.textContent).toContain('Seguros');
   });
 
   it('shows a fixed return-to-top control after scrolling', async () => {

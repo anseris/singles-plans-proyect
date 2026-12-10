@@ -56,6 +56,9 @@ export class EventsPage {
   readonly shareEventItem = signal<EventItem | null>(null);
   readonly shareNotice = signal('');
   readonly shareError = signal('');
+  readonly shareEmailOpen = signal(false);
+  readonly shareEmailAddress = signal('');
+  readonly shareEmailSending = signal(false);
   readonly nativeShareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
   readonly showEventViewTabs = computed(
@@ -109,11 +112,17 @@ export class EventsPage {
   openShareDialog(event: EventItem): void {
     this.shareNotice.set('');
     this.shareError.set('');
+    this.shareEmailOpen.set(false);
+    this.shareEmailAddress.set('');
+    this.shareEmailSending.set(false);
     this.shareEventItem.set(event);
   }
 
   closeShareDialog(): void {
     this.shareEventItem.set(null);
+    this.shareEmailOpen.set(false);
+    this.shareEmailAddress.set('');
+    this.shareEmailSending.set(false);
   }
 
   shareUrl(): string {
@@ -133,6 +142,48 @@ export class EventsPage {
       return `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
     }
     return `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
+  }
+
+  toggleShareEmail(): void {
+    this.shareError.set('');
+    this.shareNotice.set('');
+    this.shareEmailOpen.update((open) => !open);
+  }
+
+  async sendShareEmail(submitEvent: Event): Promise<void> {
+    submitEvent.preventDefault();
+    const event = this.shareEventItem();
+    if (!event || this.shareEmailSending()) return;
+
+    const email = this.shareEmailAddress().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.shareError.set('Escribe una dirección de correo válida.');
+      return;
+    }
+
+    this.shareEmailSending.set(true);
+    this.shareError.set('');
+    this.shareNotice.set('');
+    try {
+      const response = await fetch(`/api/events/${encodeURIComponent(event._id)}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { message?: string };
+      if (!response.ok) {
+        throw new Error(payload.message ?? 'No se pudo enviar el correo.');
+      }
+      this.shareNotice.set(`Correo enviado a ${email}.`);
+      this.shareEmailAddress.set('');
+      this.shareEmailOpen.set(false);
+    } catch (error) {
+      this.shareError.set(
+        error instanceof Error ? error.message : 'No se pudo enviar el correo.',
+      );
+    } finally {
+      this.shareEmailSending.set(false);
+    }
   }
 
   async copyShareLink(): Promise<void> {

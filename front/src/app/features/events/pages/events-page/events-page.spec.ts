@@ -78,5 +78,13 @@ describe('EventsPage', () => {
     expect((dialog.querySelector('.event-share-link input') as HTMLInputElement).value).toBe(
       `${window.location.origin}/eventos/detalles/event-1`,
     );
+
+    const emailOption = Array.from(
+      dialog.querySelectorAll('.event-share-options button'),
+    ).find((option) => option.textContent?.includes('Correo')) as HTMLButtonElement | undefined;
+    expect(emailOption).toBeTruthy();
+    emailOption?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.event-share-email input')).not.toBeNull();
   });
 });

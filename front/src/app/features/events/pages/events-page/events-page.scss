@@ -27,8 +27,14 @@
 .event-share-content > p { margin:0; color:var(--muted); line-height:1.5; }
 .event-share-native,.event-share-copy { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:9px 14px; border:1px solid var(--sea); border-radius:10px; background:var(--sea); color:white; cursor:pointer; font:700 12px Fraunces,sans-serif; }
 .event-share-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.event-share-options a { display:flex; align-items:center; justify-content:center; gap:7px; min-height:42px; border:1px solid var(--line); border-radius:10px; color:var(--sea); font-size:12px; font-weight:700; text-decoration:none; }
-.event-share-options a:hover { background:#edf4f1; }
+.event-share-options a,.event-share-options button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:42px; padding:0; border:1px solid var(--line); border-radius:10px; background:white; color:var(--sea); cursor:pointer; font:inherit; font-size:12px; font-weight:700; text-decoration:none; }
+.event-share-options a:hover,.event-share-options button:hover { background:#edf4f1; }
+.event-share-options button.selected { border-color:var(--sea); box-shadow:0 0 0 2px rgb(14 124 123 / 12%); }
+.event-share-email { display:grid; gap:10px; padding:12px; border:1px solid var(--line); border-radius:10px; background:#fbfcfa; }
+.event-share-email label { display:grid; gap:6px; color:var(--muted); font-size:11px; font-weight:700; }
+.event-share-email input { width:100%; min-width:0; padding:10px; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font-size:12px; }
+.event-share-email button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:9px 14px; border:1px solid var(--sea); border-radius:10px; background:var(--sea); color:white; cursor:pointer; font:700 12px Fraunces,sans-serif; }
+.event-share-email button:disabled { opacity:.65; cursor:not-allowed; }
 .event-share-link { display:grid; gap:6px; color:var(--muted); font-size:11px; font-weight:700; }
 .event-share-link input { width:100%; min-width:0; padding:10px; border:1px solid var(--line); border-radius:9px; background:#fbfcfa; color:var(--ink); font-size:11px; }
 .event-share-notice,.event-share-error { margin:0; font-size:12px; }

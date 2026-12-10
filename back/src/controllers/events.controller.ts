@@ -1,9 +1,10 @@
-import type { NextFunction, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Group } from '../models/group.model.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
+import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
@@ -258,6 +259,49 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
       isCreator,
       isEnrolled: !!enrollment
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+const SHARE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function shareEventByEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = typeof req.params['id'] === 'string' ? req.params['id'] : '';
+    if (!id || !mongoose.isValidObjectId(id)) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+
+    const email = typeof req.body['email'] === 'string' ? req.body['email'].trim().toLowerCase() : '';
+    if (!SHARE_EMAIL_PATTERN.test(email) || email.length > 160) {
+      res.status(400).json({ message: 'Escribe una dirección de correo válida.' });
+      return;
+    }
+
+    const event = await Event.findById(id).select('title location startsAt status').lean();
+    if (!event || !['published', 'cancelled'].includes(event.status ?? '')) {
+      res.status(404).json({ message: 'No se encontró el evento.' });
+      return;
+    }
+
+    if (!isShareEmailConfigured()) {
+      res.status(503).json({ message: 'El envío por correo no está disponible ahora mismo. Copia el enlace para compartirlo.' });
+      return;
+    }
+
+    const origin = (process.env['FRONTEND_ORIGIN'] ?? 'http://localhost:4200').replace(/\/+$/, '');
+    const eventUrl = `${origin}/eventos/detalles/${encodeURIComponent(id)}`;
+    await sendEventShareEmail({
+      to: email,
+      eventTitle: event.title,
+      eventLocation: event.location ?? '',
+      startsAt: event.startsAt,
+      eventUrl,
+    });
+
+    res.json({ message: 'Correo enviado.' });
   } catch (error) {
     next(error);
   }

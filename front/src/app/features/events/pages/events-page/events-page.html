@@ -359,10 +359,37 @@
         <a [href]="shareTarget('telegram')" target="_blank" rel="noopener noreferrer">
           <i class="pi pi-send" aria-hidden="true"></i> Telegram
         </a>
-        <a [href]="shareTarget('email')">
+        <button
+          type="button"
+          class="event-share-email-toggle"
+          [class.selected]="shareEmailOpen()"
+          [attr.aria-expanded]="shareEmailOpen()"
+          (click)="toggleShareEmail()"
+        >
           <i class="pi pi-envelope" aria-hidden="true"></i> Correo
-        </a>
+        </button>
       </div>
+      @if (shareEmailOpen()) {
+        <form class="event-share-email" (submit)="sendShareEmail($event)">
+          <label>
+            Correo del destinatario
+            <input
+              type="email"
+              name="shareEmail"
+              autocomplete="email"
+              required
+              placeholder="nombre@correo.com"
+              [value]="shareEmailAddress()"
+              (input)="shareEmailAddress.set($any($event.target).value)"
+              aria-label="Correo del destinatario"
+            />
+          </label>
+          <button type="submit" [disabled]="shareEmailSending()">
+            <i class="pi pi-send" aria-hidden="true"></i>
+            {{ shareEmailSending() ? 'Enviando...' : 'Enviar' }}
+          </button>
+        </form>
+      }
       <label class="event-share-link">
         Enlace del evento
         <input type="text" readonly [value]="shareUrl()" aria-label="Enlace del evento" />

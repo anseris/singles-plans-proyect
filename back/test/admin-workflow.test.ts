@@ -385,6 +385,21 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.equal((await api('/api/trips/identificador-invalido')).status, 404);
   });
 
+  test('valida los datos al compartir un evento por correo', async () => {
+    const event = await createEvent('published');
+    const invalidEmail = await api(`/api/events/${String(event._id)}/share`, {
+      method: 'POST',
+      body: { email: 'no-es-email' },
+    });
+    assert.equal(invalidEmail.status, 400);
+
+    const invalidId = await api('/api/events/identificador-invalido/share', {
+      method: 'POST',
+      body: { email: 'destino@example.com' },
+    });
+    assert.equal(invalidId.status, 404);
+  });
+
   test('archiva y restaura el evento sin confundirlo con una cancelación', async () => {
     const admin = await createTestUser({ role: 'admin' });
     const event = await createEvent('published');
