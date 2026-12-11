@@ -181,14 +181,13 @@
     }
 
     .header-actions {
-      flex: 1;
       flex-direction: column;
       align-items: stretch;
       justify-content: flex-start;
       gap: 4px;
       margin: 10px 0 0;
       padding-top: 14px;
-      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
     }
 
     .nav-label { display: inline; }
@@ -216,7 +215,7 @@
     .admin-link { color: var(--muted); }
     .admin-link:hover { color: var(--ocean); }
 
-    .messages-inbox { order: 5; }
+    .messages-inbox { order: 5; margin-left: 20px; }
     .messages-trigger { position: relative; }
     .messages-badge { position: static; margin-left: auto; border: 0; }
 
@@ -227,7 +226,7 @@
     }
 
     .user-menu {
-      order: 10;
+      order: 3;
       margin-top: auto;
       padding-top: 14px;
       border-top: 1px solid var(--line);
@@ -245,12 +244,7 @@
       .user-menu-chevron { margin-left: auto; transform: rotate(-90deg); }
     }
 
-    .user-menu-panel {
-      top: auto;
-      right: auto;
-      bottom: 0;
-      left: calc(100% + 12px);
-    }
+   
 
     .user-greeting { display: none; }
   }
