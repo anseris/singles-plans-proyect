@@ -43,6 +43,7 @@ export class EventsPage {
   readonly myPublishedCount = input(0);
   readonly myPendingCount = input(0);
   readonly myJoinedEventsCount = input(0);
+  readonly attendedEventsCount = input(0);
   readonly favoriteEvents = input<EventItem[]>([]);
   readonly savingFavoriteEventId = input<string | null>(null);
   readonly eventListView = input<EventListView>('groups');
@@ -71,6 +72,7 @@ export class EventsPage {
   readonly emptyTitle = computed(() => {
     if (this.eventListView() === 'saved') return 'No tienes eventos guardados';
     if (this.eventListView() === 'suggested') return 'No hay eventos sugeridos para tu perfil';
+    if (this.eventListView() === 'attended') return 'No tienes eventos asistidos recientes';
     return this.activeSection() === 'events' ? 'No hay eventos en esta vista' : 'Estamos preparando nuevos viajes';
   });
   readonly emptyMessage = computed(() => {

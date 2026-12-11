@@ -7,6 +7,7 @@ import { Event } from '../models/event.model.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
+import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
 import { TripCategory } from '../models/trip-category.model.js';
@@ -555,7 +556,10 @@ export async function deleteEvent(req: Request, res: Response, next: NextFunctio
       res.status(404).json({ message: 'No se encontró el plan.' });
       return;
     }
-    await Enrollment.deleteMany({ event: event.id });
+    await Promise.all([
+      Enrollment.deleteMany({ event: event.id }),
+      EventReview.deleteMany({ event: event.id }),
+    ]);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -650,6 +654,9 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   }
 
   await Enrollment.deleteMany({
+    $or: [{ user: user._id }, ...(eventIds.length ? [{ event: { $in: eventIds } }] : [])],
+  });
+  await EventReview.deleteMany({
     $or: [{ user: user._id }, ...(eventIds.length ? [{ event: { $in: eventIds } }] : [])],
   });
   await GroupMembership.deleteMany({

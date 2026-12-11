@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
+import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
@@ -452,7 +453,10 @@ export async function deleteCommunityEvent(req: AuthenticatedRequest, res: Respo
       res.status(404).json({ message: 'No se encontró el evento o no tienes permiso para eliminarlo.' });
       return;
     }
-    await Enrollment.deleteMany({ event: event._id });
+    await Promise.all([
+      Enrollment.deleteMany({ event: event._id }),
+      EventReview.deleteMany({ event: event._id }),
+    ]);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -535,6 +539,44 @@ async function notifyBlockedUsersAboutEnrollment(eventId: mongoose.Types.ObjectI
   }
 }
 
+
+export async function listPendingReviews(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.auth?.userId;
+    if (!userId) {
+      res.status(401).json({ message: 'No autenticado.' });
+      return;
+    }
+    const now = new Date();
+    const since = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
+    const enrollments = await Enrollment.find({ user: userId, status: { $ne: 'cancelled' } })
+      .populate({
+        path: 'event',
+        match: { status: { $in: ['published', 'cancelled'] }, endsAt: { $lt: now, $gte: since } },
+        select: 'title imageUrl group endsAt startsAt location',
+        populate: { path: 'group', select: 'name' }
+      })
+      .lean();
+
+    const events = enrollments.flatMap((enrollment) => {
+      const event = enrollment.event as { _id?: unknown } | null;
+      return event?._id ? [event as Record<string, unknown>] : [];
+    });
+    const eventIds = events.map((event) => event['_id']).filter(Boolean);
+    const reviewed = eventIds.length
+      ? await EventReview.find({ user: userId as any, event: { $in: eventIds as any } }).distinct('event')
+      : [];
+    const reviewedSet = new Set(reviewed.map(String));
+
+    res.json(
+      events
+        .filter((event) => !reviewedSet.has(String(event['_id'])))
+        .sort((a, b) => new Date(String(b['endsAt'] ?? 0)).getTime() - new Date(String(a['endsAt'] ?? 0)).getTime())
+    );
+  } catch (error) {
+    next(error);
+  }
+}
 export async function enroll(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!mongoose.isValidObjectId(req.params['id'])) {

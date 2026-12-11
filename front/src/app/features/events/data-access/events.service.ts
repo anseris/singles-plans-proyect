@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { EventAttendee, EventCreateInput, EventDetails, EventItem } from '../models/event.model';
+import type { EventReviewItem, EventReviewsResponse } from '../../groups/models/group.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventsService {
@@ -38,6 +39,22 @@ export class EventsService {
 
   eventAttendees(id: string): Observable<EventAttendee[]> {
     return this.http.get<EventAttendee[]>(`/api/events/${id}/attendees`);
+  }
+
+  pendingReviews(): Observable<EventItem[]> {
+    return this.http.get<EventItem[]>('/api/events/pending-reviews');
+  }
+
+  eventReviews(id: string): Observable<EventReviewsResponse> {
+    return this.http.get<EventReviewsResponse>(`/api/events/${id}/reviews`);
+  }
+
+  submitEventReview(id: string, payload: { rating: number; comment: string }): Observable<EventReviewItem> {
+    return this.http.post<EventReviewItem>(`/api/events/${id}/reviews`, payload);
+  }
+
+  replyEventReview(eventId: string, reviewId: string, content: string): Observable<EventReviewItem> {
+    return this.http.post<EventReviewItem>(`/api/events/${eventId}/reviews/${reviewId}/reply`, { content });
   }
 
   enroll(id: string, joinGroup = false): Observable<{ message: string; joinedGroup: boolean }> {

@@ -357,3 +357,96 @@
     </p>
   }
 </p-dialog>
+
+
+<p-dialog
+  [visible]="reviewListOpen()"
+  (visibleChange)="!$event && reviewListOpen.set(false)"
+  header="Eventos pendientes de valorar"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="review-prompt-dialog"
+>
+  <p class="dialog-subtitle">Has asistido a estos eventos. ¿Quieres dejar tu valoración?</p>
+  <ul class="review-event-list">
+    @for (event of pendingReviewEvents(); track event._id) {
+      <li class="review-event-item">
+        <div class="review-event-info">
+          <strong>{{ event.title }}</strong>
+          <small>{{ event.endsAt | date: "d 'de' MMMM" : '' : 'es-ES' }}</small>
+        </div>
+        <div class="review-event-actions">
+          <span class="review-attended-slot">
+            @if (attendance.isConfirmed(event._id)) {
+              <i class="pi pi-check-circle review-attended-check" aria-label="Asistencia confirmada"></i>
+            } @else {
+              <label class="review-attended-label">
+                <input type="checkbox" (change)="confirmAttended(event._id)" />
+                ¿Has asistido?
+              </label>
+            }
+          </span>
+          <p-button label="Valorar" icon="pi pi-star" size="small" [disabled]="!attendance.isConfirmed(event._id)" (onClick)="rateFromList(event)" />
+          <p-button label="Descartar" severity="secondary" size="small" (onClick)="dismissReviewEvent(event)" />
+        </div>
+      </li>
+    }
+  </ul>
+  <div class="review-prompt-actions">
+    <p-button label="No valorar" severity="secondary" (onClick)="dismissAllReviews()" />
+  </div>
+</p-dialog>
+
+<p-dialog
+  [visible]="reviewPromptOpen()"
+  (visibleChange)="!$event && backToReviewList()"
+  header="Valora tu último evento"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  styleClass="review-prompt-dialog"
+>
+  @if (currentReviewPromptEvent(); as event) {
+    <p class="dialog-subtitle">Has asistido a <strong>{{ event.title }}</strong>. ¿Qué tal fue la experiencia?</p>
+    <div class="star-picker" aria-label="Selecciona una puntuación de 1 a 5">
+      @for (star of [1,2,3,4,5]; track star) {
+        <button
+          type="button"
+          class="star-btn"
+          [class.active]="(reviewPromptHover() || reviewPromptRating()) >= star"
+          (mouseenter)="reviewPromptHover.set(star)"
+          (mouseleave)="reviewPromptHover.set(0)"
+          (click)="reviewPromptRating.set(star)"
+          [attr.aria-label]="star + ' estrellas'"
+        >★</button>
+      }
+      <span class="star-picker-label">{{ reviewPromptRating() ? reviewPromptRating() + ' / 5' : 'Elige una puntuación' }}</span>
+    </div>
+    <label class="review-label" for="app-review-comment">Reseña (opcional)</label>
+    <textarea
+      id="app-review-comment"
+      class="review-textarea"
+      rows="4"
+      maxlength="2000"
+      placeholder="Cuéntanos qué te pareció el evento..."
+      [ngModel]="reviewPromptComment()"
+      (ngModelChange)="reviewPromptComment.set($event)"
+    ></textarea>
+    @if (reviewPromptError()) {
+      <div class="alert error dialog-alert" role="alert">{{ reviewPromptError() }}</div>
+    }
+    <div class="review-prompt-actions">
+      <p-button
+        label="Enviar valoración"
+        icon="pi pi-send"
+        [loading]="reviewPromptSubmitting()"
+        [disabled]="reviewPromptRating() < 1 || reviewPromptSubmitting()"
+        (onClick)="submitReviewPrompt()"
+      />
+      <p-button label="Volver al listado" severity="secondary" [disabled]="reviewPromptSubmitting()" (onClick)="backToReviewList()" />
+      <button type="button" class="attendance-cancel" (click)="goToReviewEvent()">Ver evento</button>
+    </div>
+  }
+</p-dialog>

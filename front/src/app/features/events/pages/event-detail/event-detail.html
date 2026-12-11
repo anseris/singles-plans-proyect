@@ -27,6 +27,21 @@
             Este es tu evento
             @if (item.status === 'pending') { y está pendiente de aprobación. }
           </p>
+        } @else if (item.isEnrolled && hasEnded()) {
+          @if (attendanceConfirmed()) {
+            <p class="detail-owner-note">Has asistido a este evento.</p>
+          } @else {
+            <label class="attended-check">
+              <input type="checkbox" (change)="confirmAttended()" />
+              ¿Has asistido a este evento?
+            </label>
+          }
+          <p-button
+            label="Valorar"
+            icon="pi pi-star"
+            [disabled]="!attendanceConfirmed()"
+            (onClick)="scrollToReviews()"
+          />
         } @else if (item.isEnrolled) {
           <p class="detail-owner-note">Ya has confirmado tu asistencia.</p>
           <p-button
@@ -79,7 +94,115 @@
         }
       </section>
     </app-event-detail-view>
-  } @else {
+ï»¿    @if (showReviews()) {
+    <section class="event-reviews" id="event-reviews">
+      <div class="event-reviews-header">
+        <div>
+          <p class="eyebrow">VALORACIONES</p>
+          <h2>Reseñas del evento</h2>
+        </div>
+        @if (item.group?._id || item.groupId) {
+          <a class="group-reviews-link" [routerLink]="['/grupos', item.group?._id || item.groupId, 'resenas']">
+            Ver todas las reseñas del grupo <i class="pi pi-arrow-right"></i>
+          </a>
+        }
+      </div>
+
+      @if (reviewsLoading()) {
+        <p class="reviews-muted"><i class="pi pi-spin pi-spinner"></i> Cargando reseñas...</p>
+      } @else if (reviews(); as rv) {
+        <div class="reviews-summary">
+          <span class="stars" aria-hidden="true">{{ reviewStars(rv.averageRating) }}</span>
+          <span class="reviews-summary-text">
+            @if (rv.reviewCount > 0) {
+              <strong>{{ rv.averageRating.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }}</strong> / 5 · {{ rv.reviewCount }} {{ rv.reviewCount === 1 ? 'reseña' : 'reseñas' }}
+            } @else {
+              Todavía no hay reseñas para este evento.
+            }
+          </span>
+        </div>
+
+        @if (rv.canReview) {
+          <div class="review-form">
+            <h3>{{ myReview() ? 'Edita tu valoración' : 'Valora este evento' }}</h3>
+            <p class="reviews-muted">Tu valoración ayuda a otras personas a conocer la experiencia del grupo.</p>
+            <div class="star-picker" aria-label="Selecciona una puntuación de 1 a 5">
+              @for (star of [1,2,3,4,5]; track star) {
+                <button
+                  type="button"
+                  class="star-btn"
+                  [class.active]="(reviewHover() || reviewRating()) >= star"
+                  (mouseenter)="reviewHover.set(star)"
+                  (mouseleave)="reviewHover.set(0)"
+                  (click)="setRating(star)"
+                  [attr.aria-label]="star + ' estrellas'"
+                  [attr.aria-pressed]="reviewRating() === star"
+                >★</button>
+              }
+              <span class="star-picker-label">{{ reviewRating() ? reviewRating() + ' / 5' : 'Elige una puntuación' }}</span>
+            </div>
+            <label class="review-label" for="review-comment">Reseña (opcional)</label>
+            <textarea
+              id="review-comment"
+              class="review-textarea"
+              rows="4"
+              maxlength="2000"
+              placeholder="Cuéntanos qué te pareció el evento..."
+              [ngModel]="reviewComment()"
+              (ngModelChange)="setReviewComment($event)"
+            ></textarea>
+            @if (reviewError()) {
+              <div class="alert error" role="alert">{{ reviewError() }}</div>
+            }
+            @if (reviewNotice()) {
+              <div class="alert success" role="status">{{ reviewNotice() }}</div>
+            }
+            <div class="review-form-actions">
+              <p-button
+                [label]="myReview() ? 'Guardar cambios' : 'Enviar valoración'"
+                [icon]="myReview() ? 'pi pi-save' : 'pi pi-send'"
+                [loading]="reviewSubmitting()"
+                [disabled]="!canSubmitReview()"
+                (onClick)="submitReview()"
+              />
+            </div>
+          </div>
+        } @else if (item.isEnrolled && !rv.canReview) {
+          <p class="reviews-muted">Podrás valorar este evento cuando haya finalizado.</p>
+        }
+
+        @if (rv.reviews.length > 0) {
+          <div class="reviews-list">
+            @for (review of rv.reviews; track review.id) {
+              <article class="review-card">
+                <div class="review-card-top">
+                  <button type="button" class="review-user" (click)="openUserInfo(review.user.id)">
+                    <app-user-avatar [name]="review.user.name" [avatarUrl]="review.user.avatarUrl || ''" size="small" />
+                    <span>{{ review.user.name }}</span>
+                  </button>
+                  <span class="review-date">{{ formatReviewDate(review.createdAt) }}</span>
+                </div>
+                <div class="review-stars-row">
+                  <span class="stars" aria-hidden="true">{{ reviewStars(review.rating) }}</span>
+                  <span class="review-score">{{ review.rating }}/5</span>
+                </div>
+                @if (review.comment) {
+                  <p class="review-comment">{{ review.comment }}</p>
+                }
+                @if (review.organizerReply) {
+                  <div class="organizer-reply">
+                    <p class="organizer-reply-label"><i class="pi pi-reply"></i> Respuesta del organizador</p>
+                    <p class="organizer-reply-content">{{ review.organizerReply.content }}</p>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      }
+    </section>
+    }
+
     <div class="detail-empty">
       <h1>Evento no encontrado</h1>
       <a routerLink="/eventos">Volver a eventos</a>

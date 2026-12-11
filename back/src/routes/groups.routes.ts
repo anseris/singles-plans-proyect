@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
 import { cancelGroup, createGroup, deleteGroup, getGroupDetails, getPlanSettings, joinGroup, listAll, listInterests, listMine, updateGroup } from '../controllers/groups.controller.js';
+import { getGroupReviews } from '../controllers/reviews.controller.js';
 import { processDueSubscriptionCancellations } from '../services/subscriptions.js';
 
 const router = Router();
@@ -15,6 +16,7 @@ router.use(async (_req: Request, _res: Response, next: NextFunction) => {
 });
 router.get('/', listAll);
 router.get('/plans', getPlanSettings);
+router.get('/:id/reviews', optionalAuth, getGroupReviews);
 router.get('/:id/details', optionalAuth, getGroupDetails);
 router.get('/mine', requireAuth, listMine);
 router.get('/interests', requireAuth, listInterests);

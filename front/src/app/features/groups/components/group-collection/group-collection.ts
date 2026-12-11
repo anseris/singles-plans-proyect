@@ -3,13 +3,14 @@ import {
   computed,
   ElementRef,
   HostListener,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UiButton } from '../../../../shared/design-system';
 import type { GroupItem } from '../../models/group.model';
 import {
@@ -26,6 +27,7 @@ import {
   styleUrl: './group-collection.scss',
 })
 export class GroupCollection {
+  private readonly router = inject(Router);
   readonly myGroups = input.required<GroupItem[]>();
   readonly allGroups = input.required<GroupItem[]>();
   readonly authenticated = input.required<boolean>();
@@ -180,6 +182,20 @@ export class GroupCollection {
 
   groupInitial(name: string): string {
     return name.trim().charAt(0).toLocaleUpperCase('es-ES') || '?';
+  }
+
+  stars(rating: number): string {
+    const rounded = Math.round(rating);
+    return '★★★★★'.slice(0, rounded) + '☆☆☆☆☆'.slice(0, 5 - rounded);
+  }
+
+  ratingAverageLabel(group: GroupItem): string {
+    return (group.ratingAverage ?? 0).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  openReviews(group: GroupItem, event: MouseEvent): void {
+    event.stopPropagation();
+    void this.router.navigate(['/grupos', group._id, 'resenas']);
   }
 
   private uniqueValues(values: Array<string | undefined | null>): string[] {

@@ -160,6 +160,18 @@
                 Eventos que asistiré <span>{{ myJoinedEventsCount() }}</span>
               </button>
             }
+
+            @if (attendedEventsCount() > 0) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="eventListView() === 'attended'"
+                [class.active]="eventListView() === 'attended'"
+                (click)="eventListViewSelected.emit('attended')"
+              >
+                Eventos asistidos <span>{{ attendedEventsCount() }}</span>
+              </button>
+            }
           </div>
         }
         <a class="all-events-link" routerLink="/eventos/todos">

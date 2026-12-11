@@ -14,3 +14,27 @@
 .group-description { display: block; margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .group-description p { margin: 0 0 8px; }
 .group-description a { color: var(--sea); }
+
+.group-rating-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #eadfbe;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+}
+.group-rating-link:hover { border-color: #d89b2b; background: #fff6df; }
+.group-rating-link .stars { color: #d89b2b; font-size: 16px; letter-spacing: 1px; }
+.group-rating-link .rating-text { color: var(--muted); }
+.group-rating-link .rating-text strong { color: var(--ink); }
+.group-rating-link .rating-cta { margin-left: auto; color: var(--sea); font-weight: 700; white-space: nowrap; }
+.group-rating-link .rating-cta i { margin-left: 4px; font-size: 11px; }
+@media (max-width: 700px) {
+  .group-rating-link { flex-wrap: wrap; }
+  .group-rating-link .rating-cta { width: 100%; margin-left: 0; }
+}

@@ -18,7 +18,7 @@
   <div class="group-detail-meta">
     <span><i class="pi pi-map-marker"></i> {{ group().city }}</span>
     @if (group().ageRange) {
-      <span><i class="pi pi-users"></i> {{ group().ageRange?.min }}–{{ group().ageRange?.max }} años</span>
+      <span><i class="pi pi-users"></i> {{ group().ageRange?.min }}-{{ group().ageRange?.max }} años</span>
     }
     @if (createdByName()) {
       @if (createdById()) {
@@ -33,6 +33,18 @@
     <span><i class="pi pi-users"></i> {{ memberCount() }} miembros</span>
     <span><i class="pi pi-calendar"></i> {{ eventCount() }} eventos</span>
   </div>
+
+  <button type="button" class="group-rating-link" (click)="openReviews()" [attr.aria-label]="'Ver reseñas del grupo ' + group().name">
+    <span class="stars" aria-hidden="true">{{ stars(group().ratingAverage ?? 0) }}</span>
+    <span class="rating-text">
+      @if ((group().ratingCount ?? 0) > 0) {
+        <strong>{{ ratingAverageLabel() }}</strong> · {{ group().ratingCount }} {{ group().ratingCount === 1 ? 'reseña' : 'reseñas' }}
+      } @else {
+        Sin reseñas todavía
+      }
+    </span>
+    <span class="rating-cta">Ver reseñas <i class="pi pi-arrow-right"></i></span>
+  </button>
   @if (group().interests?.length) {
     <div class="group-detail-interests">
       @for (interest of group().interests; track interest) { <span>{{ interest }}</span> }

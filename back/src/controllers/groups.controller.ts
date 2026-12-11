@@ -9,6 +9,7 @@ import { User } from '../models/user.model.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
 import { GROUP_DESCRIPTION_MAX, isValidDescription, sanitizeDescription } from '../services/description.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
+import { getGroupRatingSummaries } from './reviews.controller.js';
 
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -32,7 +33,15 @@ export async function getPlanSettings(_req: Request, res: Response, next: NextFu
 export async function listAll(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const groups = await Group.find().select('name description city ageRange imageUrl interests status createdAt').sort({ createdAt: -1 }).lean();
-    res.json(groups);
+    const summaries = await getGroupRatingSummaries(groups.map((group) => group._id as mongoose.Types.ObjectId));
+    res.json(groups.map((group) => {
+      const summary = summaries.get(String(group._id));
+      return {
+        ...group,
+        ratingAverage: summary?.averageRating ?? 0,
+        ratingCount: summary?.reviewCount ?? 0,
+      };
+    }));
   } catch (error) {
     next(error);
   }
@@ -56,7 +65,7 @@ export async function getGroupDetails(req: AuthenticatedRequest, res: Response, 
     const [hiddenIds, blockedByMeIds] = req.auth?.userId
       ? await Promise.all([getHiddenUserIdsForViewer(req.auth.userId), getBlockedByViewerIds(req.auth.userId)])
       : [new Set<string>(), new Set<string>()];
-    const [organizer, upcomingEvents, pastEvents, members] = await Promise.all([
+    const [organizer, upcomingEvents, pastEvents, members, ratingSummaries] = await Promise.all([
       User.findById(group.createdBy).select('name avatarUrl').lean(),
       Event.find({ group: group._id, status: { $in: ['published', 'cancelled'] }, endsAt: { $gte: now } })
         .populate('group', 'name city status')
@@ -70,6 +79,7 @@ export async function getGroupDetails(req: AuthenticatedRequest, res: Response, 
         .populate({ path: 'user', select: 'name avatarUrl', match: { deactivatedAt: null } })
         .sort({ createdAt: 1 })
         .lean(),
+      getGroupRatingSummaries([group._id as mongoose.Types.ObjectId]),
     ]);
 
     const visibleMembers = members.flatMap((membership) => {
@@ -100,8 +110,13 @@ export async function getGroupDetails(req: AuthenticatedRequest, res: Response, 
       enrolledCount: Math.max(0, (event.enrolledCount ?? 0) - (hiddenByEvent.get(String(event._id)) ?? 0)),
     });
 
+    const ratingSummary = ratingSummaries.get(String(group._id));
     res.json({
-      group,
+      group: {
+        ...group,
+        ratingAverage: ratingSummary?.averageRating ?? 0,
+        ratingCount: ratingSummary?.reviewCount ?? 0,
+      },
       createdById: String(group.createdBy),
       createdByName: organizer?.name ?? '',
       createdByAvatarUrl: organizer?.avatarUrl ?? '',
@@ -118,7 +133,11 @@ export async function getGroupDetails(req: AuthenticatedRequest, res: Response, 
 export async function listMine(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const groups = await Group.find({ createdBy: req.auth?.userId }).sort({ createdAt: -1 }).lean();
-    res.json(groups);
+    const summaries = await getGroupRatingSummaries(groups.map((group) => group._id as mongoose.Types.ObjectId));
+    res.json(groups.map((group) => {
+      const summary = summaries.get(String(group._id));
+      return { ...group, ratingAverage: summary?.averageRating ?? 0, ratingCount: summary?.reviewCount ?? 0 };
+    }));
   } catch (error) {
     next(error);
   }
@@ -129,7 +148,11 @@ export async function listInterests(req: AuthenticatedRequest, res: Response, ne
     const userId = req.auth?.userId;
     const groupIds = await GroupMembership.find({ user: userId }).distinct('group');
     const groups = await Group.find({ _id: { $in: groupIds } }).sort({ createdAt: -1 }).lean();
-    res.json(groups);
+    const summaries = await getGroupRatingSummaries(groups.map((group) => group._id as mongoose.Types.ObjectId));
+    res.json(groups.map((group) => {
+      const summary = summaries.get(String(group._id));
+      return { ...group, ratingAverage: summary?.averageRating ?? 0, ratingCount: summary?.reviewCount ?? 0 };
+    }));
   } catch (error) {
     next(error);
   }

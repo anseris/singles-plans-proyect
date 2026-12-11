@@ -118,6 +118,21 @@
                 <i class="pi pi-map-marker"></i>{{ group.city || 'Comunidad online' }}
               </span>
             </button>
+            <button
+              class="group-card-rating"
+              type="button"
+              (click)="openReviews(group, $event)"
+              [attr.aria-label]="'Ver reseñas del grupo ' + group.name"
+            >
+              <span class="stars" aria-hidden="true">{{ stars(group.ratingAverage ?? 0) }}</span>
+              <span class="rating-text">
+                @if ((group.ratingCount ?? 0) > 0) {
+                  {{ ratingAverageLabel(group) }} ({{ group.ratingCount }} {{ group.ratingCount === 1 ? 'reseña' : 'reseñas' }})
+                } @else {
+                  Sin reseñas
+                }
+              </span>
+            </button>
             @if (isOwnGroup(group)) {
               <p-button
                 label="Crear evento"

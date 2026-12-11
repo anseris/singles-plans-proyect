@@ -23,7 +23,7 @@ import type {
 } from '../../features/groups/models/group.model';
 
 export type AuthStep = 'login' | 'register-choice' | 'register-form' | 'forgot-password';
-export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined' | 'saved';
+export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined' | 'attended' | 'saved';
 
 interface LoginFormState {
   email: string;
@@ -105,6 +105,16 @@ export class SinglesPlansFacade {
     this.myEvents().filter((event) => event.status === 'pending'),
   );
   readonly myEnrolledEvents = computed(() => this.enrolledEvents().filter(isUpcomingPublished));
+  readonly attendedRecentEvents = computed(() => {
+    const now = Date.now();
+    const since = now - 10 * 24 * 60 * 60 * 1000;
+    return this.enrolledEvents()
+      .filter((event) => {
+        const endsAt = new Date(event.endsAt).getTime();
+        return ['published', 'cancelled'].includes(event.status) && endsAt < now && endsAt >= since;
+      })
+      .sort((a, b) => new Date(b.endsAt).getTime() - new Date(a.endsAt).getTime());
+  });
   readonly visibleEvents = computed(() => {
     if (this.activeSection() !== 'events' || (this.isAdmin && this.adminView())) {
       return this.events();
@@ -118,6 +128,8 @@ export class SinglesPlansFacade {
         return this.myPendingEvents();
       case 'joined':
         return this.myEnrolledEvents();
+      case 'attended':
+        return this.attendedRecentEvents();
       case 'saved':
         return this.savedEvents();
       default:
@@ -725,6 +737,8 @@ export class SinglesPlansFacade {
         return this.myPendingEvents().length > 0;
       case 'joined':
         return this.myEnrolledEvents().length > 0;
+      case 'attended':
+        return this.attendedRecentEvents().length > 0;
       case 'saved':
         return true;
     }

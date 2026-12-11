@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
+import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 
@@ -28,6 +29,9 @@ export async function deleteGroupsWithEvents(groupIds: mongoose.Types.ObjectId[]
   await Promise.all([
     eventIds.length
       ? Enrollment.deleteMany({ event: { $in: eventIds } })
+      : Promise.resolve(),
+    eventIds.length
+      ? EventReview.deleteMany({ event: { $in: eventIds } })
       : Promise.resolve(),
     GroupMembership.deleteMany({ group: { $in: groupIds } }),
   ]);

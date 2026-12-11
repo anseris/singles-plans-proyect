@@ -2,7 +2,8 @@ import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { processDueSubscriptionCancellations } from '../services/subscriptions.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
-import { addFavoriteEvent, cancelCommunityEvent, createCommunityEvent, deleteCommunityEvent, enroll, getEventDetails, listEventAttendees, listFavoriteEvents, listMine, listPublic, removeFavoriteEvent, shareEventByEmail, unenroll, updateCommunityEvent } from '../controllers/events.controller.js';
+import { addFavoriteEvent, cancelCommunityEvent, createCommunityEvent, deleteCommunityEvent, enroll, getEventDetails, listEventAttendees, listFavoriteEvents, listMine, listPendingReviews, listPublic, removeFavoriteEvent, shareEventByEmail, unenroll, updateCommunityEvent } from '../controllers/events.controller.js';
+import { getEventReviews, replyToEventReview, upsertEventReview } from '../controllers/reviews.controller.js';
 
 const router = Router();
 
@@ -18,9 +19,13 @@ router.use(async (_req: Request, _res: Response, next: NextFunction) => {
 router.get('/', optionalAuth, listPublic);
 router.get('/mine', requireAuth, listMine);
 router.get('/favorites', requireAuth, listFavoriteEvents);
+router.get('/pending-reviews', requireAuth, listPendingReviews);
 router.post('/:id/favorite', requireAuth, addFavoriteEvent);
 router.delete('/:id/favorite', requireAuth, removeFavoriteEvent);
 router.get('/:id/attendees', requireAuth, listEventAttendees);
+router.get('/:id/reviews', optionalAuth, getEventReviews);
+router.post('/:id/reviews', requireAuth, upsertEventReview);
+router.post('/:id/reviews/:reviewId/reply', requireAuth, replyToEventReview);
 router.get('/:id/details', optionalAuth, getEventDetails);
 router.post('/:id/share', shareEventByEmail);
 router.post('/', requireAuth, createCommunityEvent);

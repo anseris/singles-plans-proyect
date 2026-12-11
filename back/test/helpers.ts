@@ -8,6 +8,7 @@ import { ChatConversation } from '../src/models/chat-conversation.model.js';
 import { ChatMessage } from '../src/models/chat-message.model.js';
 import { Enrollment } from '../src/models/enrollment.model.js';
 import { Event } from '../src/models/event.model.js';
+import { EventReview } from '../src/models/event-review.model.js';
 import { Group } from '../src/models/group.model.js';
 import { GroupInterest } from '../src/models/group-interest.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
@@ -25,6 +26,7 @@ const MODELS = [
   GroupInterest,
   GroupMembership,
   Event,
+  EventReview,
   Trip,
   TripCategory,
   TripInsurancePlan,

@@ -3,6 +3,7 @@ import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
+import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
@@ -35,6 +36,7 @@ export async function connectDatabase(): Promise<void> {
     'groupmemberships',
     'groupinterests',
     'events',
+    'eventreviews',
     'trips',
     'tripbookings',
     'tripcategories',
@@ -56,6 +58,7 @@ export async function connectDatabase(): Promise<void> {
     GroupInterest.createIndexes(),
     GroupMembership.createIndexes(),
     Event.createIndexes(),
+    EventReview.createIndexes(),
     Trip.createIndexes(),
     TripBooking.createIndexes(),
     TripCategory.createIndexes(),

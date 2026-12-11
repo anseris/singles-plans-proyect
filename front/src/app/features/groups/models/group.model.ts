@@ -48,6 +48,8 @@ export interface GroupItem {
   proBillingPeriod?: ProBillingPeriod;
   status?: GroupStatus;
   subscriptionCancelAt?: string | null;
+  ratingAverage?: number;
+  ratingCount?: number;
 }
 
 export interface CreateGroupInput extends Omit<GroupItem, '_id' | 'ageRange' | 'imageUrl' | 'interests' | 'status'> {
@@ -81,4 +83,46 @@ export interface GroupDetails {
   pastEvents: EventItem[];
   members: GroupMember[];
   memberCount: number;
+}
+
+export interface ReviewUser {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+export interface ReviewReply {
+  content: string;
+  repliedAt: string | null;
+}
+
+export interface EventReviewItem {
+  id: string;
+  event: string;
+  eventId?: string;
+  eventTitle?: string;
+  eventStartsAt?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+  user: ReviewUser;
+  isMine: boolean;
+  canReply: boolean;
+  organizerReply: ReviewReply | null;
+}
+
+export interface EventReviewsResponse {
+  eventId: string;
+  averageRating: number;
+  reviewCount: number;
+  canReview: boolean;
+  reviews: EventReviewItem[];
+}
+
+export interface GroupReviewsResponse {
+  group: { id: string; name: string };
+  averageRating: number;
+  reviewCount: number;
+  reviews: EventReviewItem[];
 }

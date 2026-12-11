@@ -18,6 +18,9 @@ export class EventCard {
   readonly favoriteDisabled = input(false);
   readonly unenrolling = input(false);
   readonly unenrollDisabled = input(false);
+  hasEnded(): boolean {
+    return new Date(this.event().endsAt).getTime() < Date.now();
+  }
   readonly favoriteToggleRequested = output<EventItem>();
   readonly shareRequested = output<EventItem>();
   readonly unenrollRequested = output<EventItem>();

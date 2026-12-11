@@ -1,17 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { UiButton, UiDialog, UiTag } from '../../../../shared/design-system';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { EventDetailView } from '../../../../shared/components/event-detail-view/event-detail-view';
+import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
 import { EventsService } from '../../data-access/events.service';
+import { AttendanceConfirmationService } from '../../data-access/attendance-confirmation.service';
 import type { EventDetails } from '../../models/event.model';
+import type { EventReviewItem, EventReviewsResponse } from '../../../groups/models/group.model';
 
 @Component({
   selector: 'app-event-detail',
-  imports: [RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserInfo],
+  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -34,8 +38,42 @@ export class EventDetailPage {
   readonly managementError = signal('');
   readonly selectedUserId = signal('');
 
+  readonly reviews = signal<EventReviewsResponse | null>(null);
+  readonly reviewsLoading = signal(false);
+  readonly reviewRating = signal(0);
+  readonly reviewHover = signal(0);
+  readonly reviewComment = signal('');
+  readonly reviewSubmitting = signal(false);
+  readonly reviewNotice = signal('');
+  readonly reviewError = signal('');
+  readonly myReview = computed(() => this.reviews()?.reviews.find((review) => review.isMine) ?? null);
+  private readonly attendance = inject(AttendanceConfirmationService);
+  readonly hasEnded = computed(() => {
+    const endsAt = this.event()?.endsAt;
+    return !!endsAt && new Date(endsAt).getTime() < Date.now();
+  });
+  readonly attendanceConfirmed = computed(() => {
+    const event = this.event();
+    return !!event && this.attendance.isConfirmed(event._id);
+  });
+  readonly showReviews = computed(() => {
+    const event = this.event();
+    return !!event && !(event.isEnrolled && this.hasEnded() && !this.attendanceConfirmed());
+  });
+
+  confirmAttended(): void {
+    const event = this.event();
+    if (event) this.attendance.confirm(event._id);
+  }
+
+  scrollToReviews(): void {
+    setTimeout(() => document.getElementById('event-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
   async ngOnInit(): Promise<void> {
     await this.vm.ensureSession();
+    const user = this.vm.user();
+    if (user) this.attendance.load(user.id);
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
       this.error.set('No se encontró el evento.');
@@ -49,12 +87,68 @@ export class EventDetailPage {
     this.loading.set(true);
     this.error.set('');
     try {
-      this.event.set(await firstValueFrom(this.eventsApi.eventDetails(id)));
+      const event = await firstValueFrom(this.eventsApi.eventDetails(id));
+      this.event.set(event);
+      await this.loadReviews(id);
     } catch {
       this.error.set('No se pudo cargar el evento. Puede que ya no esté disponible.');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async loadReviews(eventId: string): Promise<void> {
+    this.reviewsLoading.set(true);
+    try {
+      const reviews = await firstValueFrom(this.eventsApi.eventReviews(eventId));
+      this.reviews.set(reviews);
+      const mine = reviews.reviews.find((review) => review.isMine);
+      if (mine) {
+        this.reviewRating.set(mine.rating);
+      }
+    } catch {
+      this.reviews.set(null);
+    } finally {
+      this.reviewsLoading.set(false);
+    }
+  }
+
+  setRating(value: number): void { this.reviewRating.set(value); }
+  setReviewComment(value: string): void { this.reviewComment.set(value); }
+  canSubmitReview(): boolean {
+    return !!this.reviews()?.canReview && this.reviewRating() >= 1 && this.reviewRating() <= 5 && !this.reviewSubmitting();
+  }
+
+  async submitReview(): Promise<void> {
+    const event = this.event();
+    if (!event || !this.canSubmitReview()) return;
+    this.reviewSubmitting.set(true);
+    this.reviewError.set('');
+    this.reviewNotice.set('');
+    try {
+      await firstValueFrom(this.eventsApi.submitEventReview(event._id, { rating: this.reviewRating(), comment: this.reviewComment().trim() }));
+      this.reviewNotice.set(this.myReview() ? 'Tu reseña se ha actualizado.' : 'Gracias por valorar el evento.');
+      this.reviewComment.set('');
+      await this.loadReviews(event._id);
+    } catch (error) {
+      this.reviewError.set(
+        error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo guardar tu reseña. Inténtalo de nuevo.',
+      );
+    } finally {
+      this.reviewSubmitting.set(false);
+    }
+  }
+
+  reviewStars(rating: number): string {
+    const rounded = Math.round(rating);
+    return '★★★★★'.slice(0, rounded) + '☆☆☆☆☆'.slice(0, 5 - rounded);
+  }
+
+  formatReviewDate(value: string | null | undefined): string {
+    if (!value) return '';
+    return new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   openUserInfo(id: string): void {

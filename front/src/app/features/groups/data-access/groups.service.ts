@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { CreateGroupInput, GroupDetails, GroupItem, InterestItem, PlanSettings } from '../models/group.model';
+import type { CreateGroupInput, GroupDetails, GroupItem, GroupReviewsResponse, InterestItem, PlanSettings } from '../models/group.model';
 
 @Injectable({ providedIn: 'root' })
 export class GroupsService {
@@ -13,6 +13,10 @@ export class GroupsService {
 
   groupDetails(id: string): Observable<GroupDetails> {
     return this.http.get<GroupDetails>(`/api/groups/${id}/details`);
+  }
+
+  groupReviews(id: string): Observable<GroupReviewsResponse> {
+    return this.http.get<GroupReviewsResponse>(`/api/groups/${id}/reviews`);
   }
 
   adminGroups(): Observable<GroupItem[]> {

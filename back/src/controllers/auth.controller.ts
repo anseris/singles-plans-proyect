@@ -10,6 +10,7 @@ import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
+import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
@@ -746,6 +747,12 @@ export async function deleteAccount(
     }
 
     await Enrollment.deleteMany({
+      $or: [
+        { user: user._id },
+        ...(eventIds.length ? [{ event: { $in: eventIds } }] : []),
+      ],
+    });
+    await EventReview.deleteMany({
       $or: [
         { user: user._id },
         ...(eventIds.length ? [{ event: { $in: eventIds } }] : []),

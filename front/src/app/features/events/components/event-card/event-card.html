@@ -21,9 +21,9 @@
         <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
       }
       @if (event().isEnrolled) {
-        <div class="attendance-overlay" aria-label="Asistirás a este evento">
+        <div class="attendance-overlay" [attr.aria-label]="hasEnded() ? 'Has asistido a este evento' : 'Asistirás a este evento'">
           <i class="pi pi-check-circle"></i>
-          <span>Asistirás</span>
+          <span>{{ hasEnded() ? 'Ha asistido' : 'Asistirás' }}</span>
         </div>
       }
     </div>

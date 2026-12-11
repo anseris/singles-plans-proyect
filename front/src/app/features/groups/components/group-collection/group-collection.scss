@@ -47,3 +47,19 @@
 @media (max-width: 760px) {
   .community-groups { padding-right: 20px; padding-left: 20px; }
 }
+
+.group-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.group-card-rating:hover .rating-text { color: var(--sea); text-decoration: underline; }
+.group-card-rating .stars { color: #d89b2b; font-size: 11px; letter-spacing: 1px; }
+.group-card-rating .rating-text { color: var(--muted); font-weight: 600; }
