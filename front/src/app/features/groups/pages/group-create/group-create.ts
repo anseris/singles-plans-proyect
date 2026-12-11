@@ -30,6 +30,7 @@ export class GroupCreatePage {
   readonly createdGroup = signal<GroupItem | null>(null);
   readonly editingId = signal<string | null>(null);
   readonly loadingEdit = signal(false);
+  readonly furthestStep = signal(1);
   readonly proBillingOptions = computed(() => getProBillingOptions(this.vm.planSettings()));
   interestDraft = '';
 
@@ -52,6 +53,27 @@ export class GroupCreatePage {
     } else {
       this.vm.groupOpen.set(true);
       this.vm.error.set('');
+      this.furthestStep.set(this.vm.groupStep());
+    }
+  }
+
+  nextStep(skip = false): void {
+    if (skip) this.vm.skipGroupStep();
+    else this.vm.nextGroupStep();
+    this.furthestStep.update((step) => Math.max(step, this.vm.groupStep()));
+  }
+
+  goToStep(target: number): void {
+    if (this.loadingEdit() || this.createdGroup() || target < 1 || target > this.furthestStep()) return;
+    if (target < this.vm.groupStep()) {
+      this.vm.error.set('');
+      this.vm.groupStep.set(target);
+      return;
+    }
+    while (this.vm.groupStep() < target) {
+      const previous = this.vm.groupStep();
+      this.nextStep();
+      if (this.vm.groupStep() === previous) break;
     }
   }
 

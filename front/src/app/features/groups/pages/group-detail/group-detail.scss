@@ -10,6 +10,13 @@
 .group-detail-meta span { display: flex; align-items: center; gap: 6px; }
 .group-detail-meta i { color: var(--sea); }
 .group-detail-actions,.group-delete-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.group-actions-menu { position:absolute; top:16px; right:16px; z-index:2; }
+.group-actions-trigger { display:grid; width:40px; height:40px; place-items:center; border:1px solid var(--line); border-radius:10px; background:white; color:var(--ink); cursor:pointer; }
+.group-actions-dropdown { position:absolute; top:46px; right:0; width:190px; padding:6px; border:1px solid var(--line); border-radius:12px; background:white; box-shadow:0 12px 30px rgb(15 23 42 / .16); }
+.group-actions-dropdown button { display:flex; align-items:center; gap:9px; width:100%; padding:10px; border:0; border-radius:8px; background:transparent; color:var(--ink); text-align:left; cursor:pointer; font:inherit; font-size:13px; }
+.group-actions-dropdown button:hover:not(:disabled) { background:#eef2ff; }
+.group-actions-dropdown button:disabled { opacity:.5; cursor:not-allowed; }
+.group-actions-dropdown button.danger { color:#b42318; }
 .group-detail-description { display: block; margin: 22px 0; }
 .group-detail-interests { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
 .group-detail-interests span { padding: 6px 10px; border-radius: 999px; background: #eef2ff; color: var(--sea); font-size: 11px; font-weight: 700; }

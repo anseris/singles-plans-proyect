@@ -29,6 +29,9 @@ describe('EventCreatePage', () => {
     }),
     editingId: signal<string | null>(null),
     error: signal(''),
+    eventStep: signal(1),
+    nextEventStep: vi.fn(),
+    skipEventStep: vi.fn(),
     standardFreeEventsRemaining: vi.fn(),
     submitEvent: vi.fn(),
     isAdmin: false,
@@ -40,6 +43,9 @@ describe('EventCreatePage', () => {
     facade.standardFreeEventsRemaining.mockReset().mockReturnValue(1);
     facade.submitEvent.mockReset().mockResolvedValue({ status: 'pending' });
     router.navigate.mockClear();
+    facade.eventStep.set(1);
+    facade.nextEventStep.mockReset().mockImplementation(() => facade.eventStep.update((step) => step + 1));
+    facade.skipEventStep.mockReset().mockImplementation(() => facade.eventStep.update((step) => step + 1));
 
     await TestBed.configureTestingModule({
       imports: [EventCreatePage],
@@ -96,5 +102,21 @@ describe('EventCreatePage', () => {
 
     expect(page.standardPlanDialogOpen()).toBe(false);
     expect(facade.submitEvent).toHaveBeenCalledOnce();
+  });
+
+  it('solo permite visitar pasos alcanzados y vuelve a validar al avanzar', () => {
+    const page = TestBed.createComponent(EventCreatePage).componentInstance;
+    page.goToStep(2);
+    expect(facade.eventStep()).toBe(1);
+    page.nextStep();
+    page.nextStep(true);
+    page.goToStep(1);
+    expect(facade.eventStep()).toBe(1);
+    facade.nextEventStep.mockImplementation(() => {});
+    page.goToStep(3);
+    expect(facade.eventStep()).toBe(1);
+    facade.nextEventStep.mockImplementation(() => facade.eventStep.update((step) => step + 1));
+    page.goToStep(3);
+    expect(facade.eventStep()).toBe(3);
   });
 });

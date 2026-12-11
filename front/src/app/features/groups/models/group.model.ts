@@ -81,6 +81,7 @@ export interface GroupDetails {
   createdByAvatarUrl?: string;
   upcomingEvents: EventItem[];
   pastEvents: EventItem[];
+  isMember?: boolean;
   members: GroupMember[];
   memberCount: number;
 }

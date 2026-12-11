@@ -56,14 +56,21 @@
   font-size: 12px;
 }
 
-.wizard-progress li > span {
+.wizard-progress li > button {
   display: grid;
   width: 30px;
   height: 30px;
+  flex: 0 0 30px;
   place-items: center;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
+.wizard-progress li > button:disabled { cursor: default; }
 
 .wizard-progress li.current {
   background: var(--mist);
@@ -71,8 +78,8 @@
   font-weight: 800;
 }
 
-.wizard-progress li.current > span,
-.wizard-progress li.completed > span {
+.wizard-progress li.current > button,
+.wizard-progress li.completed > button {
   border-color: var(--sea);
   background: var(--sea);
   color: white;

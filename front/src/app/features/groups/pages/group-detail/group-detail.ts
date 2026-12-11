@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
@@ -34,6 +34,17 @@ export class GroupDetail {
     return this.vm.myEvents().filter((event) => this.eventGroupId(event) === group._id);
   });
   readonly isCancelled = computed(() => this.group()?.status === 'cancelled');
+  readonly actionsMenuOpen = signal(false);
+  readonly membershipLoading = signal(false);
+  readonly membershipError = signal('');
+  readonly membershipNotice = signal('');
+  readonly detailsUserId = signal<string | null>(null);
+  readonly isMember = computed(() => {
+    const user = this.vm.user();
+    if (!user) return false;
+    if (this.detailsUserId() === user.id) return !!this.details()?.isMember;
+    return this.vm.interestGroups().some((group) => group._id === this.group()?._id);
+  });
   readonly deleteDialogOpen = signal(false);
   readonly deleteLoading = signal(false);
   readonly deleteError = signal('');
@@ -59,8 +70,10 @@ export class GroupDetail {
       return;
     }
     try {
+      const requestUserId = this.vm.user()?.id ?? null;
       const details = await firstValueFrom(this.groupsApi.groupDetails(id));
       this.details.set(details);
+      this.detailsUserId.set(requestUserId);
       this.group.set(details.group);
       this.canCreateEvent.set(
         this.vm.isAdmin ||
@@ -80,6 +93,52 @@ export class GroupDetail {
 
   openUserInfo(id: string): void {
     this.selectedUserId.set(id);
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closeActionsMenu(): void {
+    this.actionsMenuOpen.set(false);
+  }
+
+  async toggleMembership(): Promise<void> {
+    const group = this.group();
+    const details = this.details();
+    const user = this.vm.user();
+    if (!group || !details || this.membershipLoading()) return;
+    if (!user) {
+      this.vm.openAuth('login');
+      return;
+    }
+    const leaving = this.isMember();
+    if (!leaving && this.isCancelled()) return;
+    this.membershipLoading.set(true);
+    this.membershipError.set('');
+    this.membershipNotice.set('');
+    try {
+      const result = await firstValueFrom(
+        leaving ? this.groupsApi.leaveGroup(group._id) : this.groupsApi.joinGroup(group._id),
+      );
+      this.vm.interestGroups.update((groups) => leaving
+        ? groups.filter((item) => item._id !== group._id)
+        : groups.some((item) => item._id === group._id) ? groups : [...groups, group]);
+      this.details.update((current) => {
+        if (!current) return current;
+        const members = current.members.filter((member) => member.id !== user.id);
+        if (!leaving) members.push({ id: user.id, name: user.name, avatarUrl: user.avatarUrl });
+        return { ...current, isMember: !leaving, members, memberCount: members.length };
+      });
+      this.detailsUserId.set(user.id);
+      this.membershipNotice.set(result.message);
+    } catch (error) {
+      this.membershipError.set(
+        error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo actualizar tu pertenencia al grupo. Inténtalo de nuevo.',
+      );
+    } finally {
+      this.membershipLoading.set(false);
+    }
   }
 
   createEvent(group: GroupItem): void {

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
-import { cancelGroup, createGroup, deleteGroup, getGroupDetails, getPlanSettings, joinGroup, listAll, listInterests, listMine, updateGroup } from '../controllers/groups.controller.js';
+import { cancelGroup, createGroup, deleteGroup, getGroupDetails, getPlanSettings, joinGroup, leaveGroup, listAll, listInterests, listMine, updateGroup } from '../controllers/groups.controller.js';
 import { getGroupReviews } from '../controllers/reviews.controller.js';
 import { processDueSubscriptionCancellations } from '../services/subscriptions.js';
 
@@ -21,6 +21,7 @@ router.get('/:id/details', optionalAuth, getGroupDetails);
 router.get('/mine', requireAuth, listMine);
 router.get('/interests', requireAuth, listInterests);
 router.post('/:id/join', requireAuth, joinGroup);
+router.post('/:id/leave', requireAuth, leaveGroup);
 router.post('/:id/cancel', requireAuth, cancelGroup);
 router.post('/', requireAuth, createGroup);
 router.patch('/:id', requireAuth, updateGroup);

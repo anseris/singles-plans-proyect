@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Event } from '../src/models/event.model.js';
 import { Group } from '../src/models/group.model.js';
+import { GroupMembership } from '../src/models/group-membership.model.js';
 import { Trip } from '../src/models/trip.model.js';
 import { TripCategory } from '../src/models/trip-category.model.js';
 import { TripInsurancePlan } from '../src/models/trip-insurance.model.js';
@@ -40,6 +41,23 @@ describe('Administración de viajes y archivo de eventos', () => {
   before(setupTestApi);
   after(teardownTestApi);
   beforeEach(resetDatabase);
+
+  test('permite consultar y abandonar solo la propia pertenencia a un grupo', async () => {
+    const owner = await createTestUser();
+    const member = await createTestUser();
+    const other = await createTestUser();
+    const group = await Group.create({ name: 'Grupo', description: 'Descripción', city: 'Madrid', createdBy: owner._id });
+    await GroupMembership.create([{ group: group._id, user: member._id }, { group: group._id, user: other._id }]);
+    const path = `/api/groups/${group._id}`;
+    assert.equal((await api(`${path}/leave`, { method: 'POST' })).status, 401);
+    assert.equal((await api(`${path}/details`, { token: tokenFor(member) })).body.isMember, true);
+    assert.equal((await api(`${path}/leave`, { method: 'POST', token: tokenFor(member) })).status, 200);
+    assert.equal((await api(`${path}/details`, { token: tokenFor(member) })).body.isMember, false);
+    assert.equal(await GroupMembership.countDocuments({ group: group._id, user: other._id }), 1);
+    assert.equal((await api(`${path}/join`, { method: 'POST', token: tokenFor(member) })).status, 200);
+    assert.equal((await api(`${path}/details`, { token: tokenFor(member) })).body.isMember, true);
+    assert.equal((await api('/api/groups/invalid/leave', { method: 'POST', token: tokenFor(member) })).status, 404);
+  });
 
   test('protege los viajes y permite crear, listar y eliminar viajes sin grupo', async () => {
     const user = await createTestUser();

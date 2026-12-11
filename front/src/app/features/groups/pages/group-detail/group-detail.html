@@ -24,38 +24,37 @@
         [eventCount]="(details()?.upcomingEvents?.length ?? 0) + (details()?.pastEvents?.length ?? 0)"
         (creatorSelected)="openUserInfo($event)"
       >
+        @if (canCreateEvent() || canManageGroup()) {
+          <div group-actions-menu class="group-actions-menu" (click)="$event.stopPropagation()">
+            <button type="button" class="group-actions-trigger" aria-label="Opciones del grupo"
+              [attr.aria-expanded]="actionsMenuOpen()" aria-controls="group-actions"
+              (click)="actionsMenuOpen.set(!actionsMenuOpen())">
+              <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+            </button>
+            @if (actionsMenuOpen()) {
+              <div id="group-actions" class="group-actions-dropdown">
+                @if (canCreateEvent()) {
+                  <button type="button" [disabled]="isCancelled()" (click)="closeActionsMenu(); createEvent(currentGroup)"><i class="pi pi-plus"></i> Crear evento</button>
+                }
+                @if (canManageGroup()) {
+                  <button type="button" (click)="closeActionsMenu(); editGroup(currentGroup)"><i class="pi pi-pencil"></i> Editar grupo</button>
+                  @if (!isCancelled()) {
+                    <button type="button" (click)="closeActionsMenu(); cancelDialogOpen.set(true); cancelError.set('')"><i class="pi pi-ban"></i> Cancelar grupo</button>
+                  }
+                  <button type="button" class="danger" (click)="closeActionsMenu(); deleteDialogOpen.set(true); deleteError.set('')"><i class="pi pi-trash"></i> Eliminar grupo</button>
+                }
+              </div>
+            }
+          </div>
+        }
         <div class="group-detail-actions">
-        @if (canCreateEvent()) {
-          <p-button
-            label="Crear evento"
-            icon="pi pi-plus"
-            [disabled]="isCancelled()"
-            (onClick)="createEvent(currentGroup)"
-          />
-        }
-        @if (canManageGroup()) {
-          <p-button
-            label="Editar grupo"
-            icon="pi pi-pencil"
-            severity="secondary"
-            (onClick)="editGroup(currentGroup)"
-          />
-          @if (!isCancelled()) {
-            <p-button
-              label="Cancelar grupo"
-              icon="pi pi-ban"
-              severity="secondary"
-              (onClick)="cancelDialogOpen.set(true); cancelError.set('')"
-            />
-          }
-          <p-button
-            label="Eliminar grupo"
-            icon="pi pi-trash"
-            severity="danger"
-            (onClick)="deleteDialogOpen.set(true); deleteError.set('')"
-          />
-        }
+          <p-button [label]="isMember() ? 'Borrarme del grupo' : 'Unirme al grupo'"
+            [icon]="isMember() ? 'pi pi-sign-out' : 'pi pi-user-plus'"
+            [disabled]="membershipLoading() || (isCancelled() && !isMember())"
+            [loading]="membershipLoading()" (onClick)="toggleMembership()" />
         </div>
+        @if (membershipError()) { <div class="alert error" role="alert">{{ membershipError() }}</div> }
+        @if (membershipNotice()) { <div class="alert success" role="status">{{ membershipNotice() }}</div> }
       </app-group-detail-view>
     </article>
 

@@ -6,9 +6,10 @@
 .event-wizard-layout { display: grid; grid-template-columns: 220px minmax(0, 720px); justify-content: center; align-items: start; gap: 28px; }
 .event-wizard-progress { display: grid; gap: 5px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 18px; list-style: none; }
 .event-wizard-progress li { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 8px; border-radius: 9px; color: var(--muted); font-size: 11px; }
-.event-wizard-progress li > span { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border: 1px solid var(--line); border-radius: 50%; }
+.event-wizard-progress li > button { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.event-wizard-progress li > button:disabled { cursor: default; }
 .event-wizard-progress li.current { background: var(--mist); color: var(--ink); font-weight: 800; }
-.event-wizard-progress li.current > span, .event-wizard-progress li.completed > span { border-color: var(--sea); background: var(--sea); color: white; }
+.event-wizard-progress li.current > button, .event-wizard-progress li.completed > button { border-color: var(--sea); background: var(--sea); color: white; }
 .event-wizard-card { display: grid; min-height: 430px; align-content: start; gap: 22px; padding: 34px; border: 1px solid var(--line); border-radius: 24px; background: white; box-shadow: 0 24px 60px rgba(15,23,42,.08); }
 .event-wizard-card label { display: grid; gap: 8px; color: var(--ink); font-size: 12px; font-weight: 800; }
 .event-wizard-card input, .event-wizard-card textarea, .event-wizard-card select { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 0 14px; color: var(--ink); font: 500 14px Inter, sans-serif; }

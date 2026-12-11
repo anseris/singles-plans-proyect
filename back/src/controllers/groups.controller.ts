@@ -122,6 +122,10 @@ export async function getGroupDetails(req: AuthenticatedRequest, res: Response, 
       createdByAvatarUrl: organizer?.avatarUrl ?? '',
       upcomingEvents: upcomingEvents.map(adjustEvent),
       pastEvents: pastEvents.map(adjustEvent),
+      isMember: !!req.auth?.userId && members.some((membership) => {
+        const user = membership.user as { _id?: unknown } | null;
+        return user && String(user._id) === req.auth?.userId;
+      }),
       members: visibleMembers,
       memberCount: visibleMembers.length
     });
@@ -185,6 +189,24 @@ export async function joinGroup(req: AuthenticatedRequest, res: Response, next: 
       }
     }
     res.status(200).json({ message: `Ya formas parte de «${group.name}».` });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function leaveGroup(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró el grupo.' });
+      return;
+    }
+    const group = await Group.findById(req.params['id']).select('name').lean();
+    if (!group) {
+      res.status(404).json({ message: 'No se encontró el grupo.' });
+      return;
+    }
+    await GroupMembership.deleteOne({ group: group._id, user: req.auth?.userId });
+    res.json({ message: `Ya no formas parte de «${group.name}».` });
   } catch (error) {
     next(error);
   }

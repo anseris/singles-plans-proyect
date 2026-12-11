@@ -9,13 +9,13 @@
     @if (loadingEdit()) { <div class="alert">Cargando los datos del evento...</div> }
     <ol class="event-wizard-progress" aria-label="Pasos del evento">
       @for (label of vm.eventStepLabels; track $index) {
-        <li [class.current]="vm.eventStep() === $index + 1" [class.completed]="vm.eventStep() > $index + 1">
-          <span>{{ $index + 1 }}</span><small>{{ label }}</small>
+        <li [class.current]="vm.eventStep() === $index + 1" [class.completed]="furthestStep() > $index + 1">
+          <button type="button" [disabled]="$index + 1 > furthestStep() || loadingEdit()" [attr.aria-label]="'Paso ' + ($index + 1) + ': ' + label" [attr.aria-current]="vm.eventStep() === $index + 1 ? 'step' : null" (click)="goToStep($index + 1)">{{ $index + 1 }}</button><small>{{ label }}</small>
         </li>
       }
     </ol>
 
-    <form class="event-wizard-card" (ngSubmit)="vm.eventStep() === 10 ? submit() : vm.nextEventStep()">
+    <form class="event-wizard-card" (ngSubmit)="vm.eventStep() === 10 ? submit() : nextStep()">
       @if (vm.error()) { <div class="alert error">{{ vm.error() }}</div> }
       <label>Grupo
         <select name="groupId" [(ngModel)]="vm.newEvent.groupId" required>
@@ -91,7 +91,7 @@
 
       <div class="event-wizard-actions">
         @if (vm.eventStep() > 1) { <button type="button" class="wizard-text" (click)="vm.previousEventStep()"><i class="pi pi-arrow-left"></i> Atrás</button> }
-        @if (vm.eventStep() === 4 || vm.eventStep() === 5) { <button type="button" class="wizard-text" (click)="vm.skipEventStep()">Omitir</button> }
+        @if (vm.eventStep() === 4 || vm.eventStep() === 5) { <button type="button" class="wizard-text" (click)="nextStep(true)">Omitir</button> }
         @if (vm.eventStep() < 10) { <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" /> }
         @else { <p-button [label]="vm.editingId() ? 'Guardar cambios' : 'Publicar experiencia'" icon="pi pi-send" type="submit" /> }
       </div>

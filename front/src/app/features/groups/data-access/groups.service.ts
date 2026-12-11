@@ -47,6 +47,10 @@ export class GroupsService {
     return this.http.post<{ message: string }>(`/api/groups/${id}/join`, {});
   }
 
+  leaveGroup(id: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`/api/groups/${id}/leave`, {});
+  }
+
   createGroup(group: CreateGroupInput): Observable<GroupItem> {
     return this.http.post<GroupItem>('/api/groups', group);
   }

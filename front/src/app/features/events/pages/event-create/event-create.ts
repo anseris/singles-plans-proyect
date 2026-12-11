@@ -33,6 +33,7 @@ export class EventCreatePage {
   readonly eventConfirmationOpen = signal(false);
   readonly standardPlanDialogOpen = signal(false);
   readonly loadingEdit = signal(false);
+  readonly furthestStep = signal(1);
   readonly confirmationMessage = signal('');
   readonly selectedGroup = computed(
     () => this.vm.groups().find((group) => group._id === this.vm.newEvent.groupId) ?? null,
@@ -72,12 +73,35 @@ export class EventCreatePage {
       void this.loadEventForEdit(editingId);
       return;
     }
-    if (this.route.snapshot.queryParamMap.get('continuarPago') === 'true') return;
+    if (this.route.snapshot.queryParamMap.get('continuarPago') === 'true') {
+      this.furthestStep.set(this.vm.eventStep());
+      return;
+    }
     const groupId = this.route.snapshot.queryParamMap.get('grupo');
     if (groupId) {
       this.vm.createEventForGroupId(groupId);
     } else {
       this.vm.openCreateEvent();
+    }
+  }
+
+  nextStep(skip = false): void {
+    if (skip) this.vm.skipEventStep();
+    else this.vm.nextEventStep();
+    this.furthestStep.update((step) => Math.max(step, this.vm.eventStep()));
+  }
+
+  goToStep(target: number): void {
+    if (this.loadingEdit() || target < 1 || target > this.furthestStep()) return;
+    if (target < this.vm.eventStep()) {
+      this.vm.error.set('');
+      this.vm.eventStep.set(target);
+      return;
+    }
+    while (this.vm.eventStep() < target) {
+      const previous = this.vm.eventStep();
+      this.nextStep();
+      if (this.vm.eventStep() === previous) break;
     }
   }
 
