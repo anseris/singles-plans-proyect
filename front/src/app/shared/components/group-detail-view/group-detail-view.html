@@ -18,27 +18,44 @@
   <div class="group-detail-meta">
     <span><i class="pi pi-map-marker"></i> {{ group().city }}</span>
     @if (group().ageRange) {
-      <span><i class="pi pi-users"></i> {{ group().ageRange?.min }}-{{ group().ageRange?.max }} años</span>
+      <span
+        ><i class="pi pi-users"></i> {{ group().ageRange?.min }}-{{
+          group().ageRange?.max
+        }}
+        años</span
+      >
     }
     @if (createdByName()) {
       @if (createdById()) {
-        <button type="button" class="group-organizer group-organizer-button" (click)="openCreator()">
+        <button
+          type="button"
+          class="group-organizer group-organizer-button"
+          (click)="openCreator()"
+        >
           <i class="pi pi-user"></i> Creado por {{ createdByName() }}
           <i class="pi pi-arrow-up-right"></i>
         </button>
       } @else {
-        <span class="group-organizer"><i class="pi pi-user"></i> Creado por {{ createdByName() }}</span>
+        <span class="group-organizer"
+          ><i class="pi pi-user"></i> Creado por {{ createdByName() }}</span
+        >
       }
     }
     <span><i class="pi pi-users"></i> {{ memberCount() }} miembros</span>
     <span><i class="pi pi-calendar"></i> {{ eventCount() }} eventos</span>
   </div>
 
-  <button type="button" class="group-rating-link" (click)="openReviews()" [attr.aria-label]="'Ver reseñas del grupo ' + group().name">
+  <button
+    type="button"
+    class="group-rating-link"
+    (click)="openReviews()"
+    [attr.aria-label]="'Ver reseñas del grupo ' + group().name"
+  >
     <span class="stars" aria-hidden="true">{{ stars(group().ratingAverage ?? 0) }}</span>
     <span class="rating-text">
       @if ((group().ratingCount ?? 0) > 0) {
-        <strong>{{ ratingAverageLabel() }}</strong> · {{ group().ratingCount }} {{ group().ratingCount === 1 ? 'reseña' : 'reseñas' }}
+        <strong>{{ ratingAverageLabel() }}</strong> · {{ group().ratingCount }}
+        {{ group().ratingCount === 1 ? 'reseña' : 'reseñas' }}
       } @else {
         Sin reseñas todavía
       }
@@ -47,9 +64,11 @@
   </button>
   @if (group().interests?.length) {
     <div class="group-detail-interests">
-      @for (interest of group().interests; track interest) { <span>{{ interest }}</span> }
+      @for (interest of group().interests; track interest) {
+        <span>{{ interest }}</span>
+      }
     </div>
   }
-  <app-rich-text class="group-description" [html]="group().description" />
+  <!-- <app-rich-text class="group-description" [html]="group().description" /> -->
   <ng-content></ng-content>
 </div>

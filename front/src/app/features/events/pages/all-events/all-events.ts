@@ -38,7 +38,9 @@ export class AllEventsPage {
   readonly draftFilters = signal<EventFilters>(emptyEventFilters());
   readonly activeFilterCount = computed(() => countActiveEventFilters(this.filters()));
   readonly draftActiveFilterCount = computed(() => countActiveEventFilters(this.draftFilters()));
-  readonly draftResultCount = computed(() => filterEvents(this.events(), this.draftFilters()).length);
+  readonly draftResultCount = computed(
+    () => filterEvents(this.events(), this.draftFilters()).length,
+  );
   readonly filteredEvents = computed(() => filterEvents(this.events(), this.filters()));
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
 
@@ -66,7 +68,9 @@ export class AllEventsPage {
     this.rangePercent(this.priceMaxValue(), 0, this.priceCeiling()),
   );
 
-  readonly availableLocations = computed(() => this.uniqueValues(this.events().map((event) => event.location)));
+  readonly availableLocations = computed(() =>
+    this.uniqueValues(this.events().map((event) => event.location)),
+  );
   readonly availableMeetingPoints = computed(() =>
     this.uniqueValues(this.events().map((event) => event.meetingPoint?.name)),
   );
@@ -76,6 +80,7 @@ export class AllEventsPage {
   readonly availableInterests = computed(() =>
     this.uniqueValues(this.events().flatMap((event) => event.interests ?? [])),
   );
+  isFilterOpen = false;
 
   async ngOnInit(): Promise<void> {
     try {
@@ -93,8 +98,14 @@ export class AllEventsPage {
   }
 
   openFilters(): void {
-    this.draftFilters.set({ ...this.filters(), interests: [...this.filters().interests] });
-    this.filtersOpen.set(true);
+    if (!this.isFilterOpen) {
+      this.isFilterOpen = true;
+      this.draftFilters.set({ ...this.filters(), interests: [...this.filters().interests] });
+      this.filtersOpen.set(true);
+    } else {
+      this.isFilterOpen = false;
+      this.closeFilters();
+    }
   }
 
   closeFilters(): void {
@@ -185,8 +196,8 @@ export class AllEventsPage {
   }
 
   private uniqueValues(values: Array<string | undefined | null>): string[] {
-    return [...new Set(values.filter((value): value is string => !!value?.trim()))].sort((first, second) =>
-      first.localeCompare(second, 'es'),
+    return [...new Set(values.filter((value): value is string => !!value?.trim()))].sort(
+      (first, second) => first.localeCompare(second, 'es'),
     );
   }
 

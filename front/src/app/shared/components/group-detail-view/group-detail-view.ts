@@ -1,11 +1,10 @@
 import { Component, inject, input, output } from '@angular/core';
 import { Router } from '@angular/router';
 import type { GroupItem } from '../../../features/groups/models/group.model';
-import { RichText } from '../rich-text/rich-text';
 
 @Component({
   selector: 'app-group-detail-view',
-  imports: [RichText],
+  imports: [],
   templateUrl: './group-detail-view.html',
   styleUrl: './group-detail-view.scss',
 })
