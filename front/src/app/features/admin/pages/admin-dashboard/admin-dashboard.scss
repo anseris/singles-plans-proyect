@@ -2,9 +2,9 @@
 .group-help,.group-empty { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .group-chip-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .group-chip { display: flex; align-items: center; gap: 10px; min-width: 190px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-.group-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #e7f0ec; color: var(--sea); }
+.group-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #eef2ff; color: var(--sea); }
 .group-chip strong,.group-chip small { display: block; }
-.group-chip strong { color: var(--ink); font: 700 11px Fraunces,sans-serif; }
+.group-chip strong { color: var(--ink); font: 700 11px Inter,sans-serif; }
 .group-chip small { margin-top: 4px; color: var(--muted); font-size: 9px; }
 .interest-create-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .interest-create-form input { flex: 1 1 220px; min-width: 0; }
@@ -26,7 +26,7 @@
 .report-list { display: grid; gap: 14px; margin-top: 16px; }
 .report-card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); display: grid; gap: 12px; }
 .report-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.report-head strong { display: block; color: var(--ink); font: 700 14px Fraunces, sans-serif; }
+.report-head strong { display: block; color: var(--ink); font: 700 14px Inter, sans-serif; }
 .report-head small { color: var(--muted); font-size: 11px; }
 .report-reason { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
 .report-admin-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
@@ -62,7 +62,7 @@
   text-align: center;
   text-decoration: none;
 }
-.admin-travel-card-actions a:hover { border-color: var(--sea); background: #edf4f1; }
+.admin-travel-card-actions a:hover { border-color: var(--sea); background: #eef2ff; }
 @media (max-width: 420px) {
   .admin-travel-card-actions { grid-template-columns: 1fr; }
 }

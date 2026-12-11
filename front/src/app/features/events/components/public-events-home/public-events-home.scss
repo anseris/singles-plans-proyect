@@ -24,7 +24,7 @@
 }
 
 .public-home-intro-copy { position: relative; z-index: 1; max-width: 600px; }
-.public-home-intro .eyebrow { color: #a7d6ca; }
+.public-home-intro .eyebrow { color: #9f9be2; }
 .public-home-intro h1 { margin: 12px 0 18px; color: white; font: 800 clamp(38px, 5vw, 62px)/1.02 var(--font-heading); }
 .public-home-intro h1 span { color: #f7bd83; }
 .public-home-intro-copy > p:not(.eyebrow) { max-width: 480px; margin-bottom: 24px; color: rgb(255 255 255 / 78%); font-size: 15px; line-height: 1.7; }
@@ -50,8 +50,8 @@
 .public-home-intro-art { position: relative; min-height: 270px; height: 100%; }
 .intro-art-sun { position: absolute; top: 18%; right: 18%; width: 130px; aspect-ratio: 1; border-radius: 50%; background: #f7bd83; box-shadow: 0 0 0 24px rgb(247 189 131 / 12%); }
 .intro-art-hill { position: absolute; right: -12%; bottom: -30%; width: 120%; height: 75%; border-radius: 50% 50% 0 0; transform: rotate(-12deg); }
-.intro-art-hill-back { right: 7%; bottom: -24%; background: #287c73; transform: rotate(12deg); }
-.intro-art-hill-front { background: #4aa18b; }
+.intro-art-hill-back { right: 7%; bottom: -24%; background: #29257f; transform: rotate(12deg); }
+.intro-art-hill-front { background: #3b35b6; }
 .intro-art-note { position: absolute; top: 22%; left: 0; display: inline-flex; align-items: center; gap: 10px; padding: 13px 17px; border: 1px solid rgb(255 255 255 / 25%); border-radius: 16px; background: rgb(255 255 255 / 14%); color: white; font-size: 12px; font-weight: 700; backdrop-filter: blur(8px); }
 .intro-art-note i { color: #f7bd83; font-size: 18px; }
 .intro-art-sparkle { position: absolute; top: 7%; right: 4%; color: #f7bd83; font-size: 28px; }
@@ -66,7 +66,7 @@
 .public-home-popular i { color: var(--sea); }
 .public-home-privacy { margin: -10px 0 0; color: var(--muted); font-size: 11px; }
 .public-home-privacy a { color: var(--sea); text-decoration: underline; text-underline-offset: 2px; }
-.public-home-state { display: grid; min-height: 142px; justify-items: center; align-content: center; gap: 10px; padding: 24px; border: 1px dashed var(--line); border-radius: 18px; background: rgb(255 253 248 / 76%); color: var(--muted); text-align: center; }
+.public-home-state { display: grid; min-height: 142px; justify-items: center; align-content: center; gap: 10px; padding: 24px; border: 1px dashed var(--line); border-radius: 18px; background: rgb(255 255 255 / 76%); color: var(--muted); text-align: center; }
 .public-home-state > i { color: var(--sea); font-size: 22px; }
 .public-home-state p { margin: 0; }
 .public-home-retry { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--sea); font-weight: 700; }

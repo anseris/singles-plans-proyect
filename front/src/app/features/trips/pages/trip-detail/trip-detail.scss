@@ -6,13 +6,13 @@
 
 .trip-hero {
   overflow: hidden;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 24px;
   background: var(--paper);
 }
 
 .trip-hero-media {
-  background: #e7f0ec;
+  background: #eef2ff;
 }
 
 .trip-hero-media img {
@@ -86,7 +86,7 @@
   width: fit-content;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
-  background: #edf4f1;
+  background: #eef2ff;
   color: var(--sea);
   font-size: 11px;
   font-weight: 800;
@@ -110,7 +110,7 @@
 
 .trip-tabs-panel {
   overflow: hidden;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 20px;
   background: var(--paper);
 }
@@ -173,7 +173,7 @@
 }
 
 .trip-day.open {
-  border-color: rgb(14 124 123 / 35%);
+  border-color: rgb(79 70 229 / 35%);
 }
 
 .trip-day-toggle {
@@ -205,9 +205,9 @@
   flex: 0 0 36px;
   place-items: center;
   border-radius: 50%;
-  background: #e7f0ec;
+  background: #eef2ff;
   color: var(--sea);
-  font: 800 14px Fraunces, sans-serif;
+  font: 800 14px Inter, sans-serif;
 }
 
 .trip-day-heading {
@@ -225,7 +225,7 @@
 }
 
 .trip-day-heading strong {
-  font: 700 16px Fraunces, sans-serif;
+  font: 700 16px Inter, sans-serif;
 }
 
 .trip-day-body {
@@ -295,7 +295,7 @@
 }
 
 .trip-option:hover {
-  border-color: #b9d7cd;
+  border-color: #c7d2fe;
 }
 
 .trip-option.selected {
@@ -365,7 +365,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fbfcfa;
+  background: #f8fafc;
   cursor: pointer;
 }
 
@@ -406,7 +406,7 @@
 }
 
 .trip-switch input:focus-visible + .trip-switch-ui {
-  outline: 3px solid rgb(14 124 123 / 38%);
+  outline: 3px solid rgb(79 70 229 / 38%);
   outline-offset: 2px;
 }
 
@@ -424,7 +424,7 @@
   display: grid;
   gap: 14px;
   padding: 24px;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 20px;
   background: var(--paper);
 }
@@ -453,7 +453,7 @@
 }
 
 .trip-booking-base strong {
-  font: 700 22px Fraunces, sans-serif;
+  font: 700 22px Inter, sans-serif;
 }
 
 .trip-booking-extras {
@@ -503,7 +503,7 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: rgb(16 29 43 / 6%);
+  background: rgb(15 23 42 / 6%);
   color: var(--muted);
   font-size: 9px;
 }
@@ -520,7 +520,7 @@
 
 .trip-booking-total strong {
   color: var(--night);
-  font: 700 30px Fraunces, sans-serif;
+  font: 700 30px Inter, sans-serif;
 }
 
 .trip-booking-note {
@@ -562,7 +562,7 @@ app-rich-text {
     padding: 12px 16px;
     border-top: 1px solid var(--line);
     background: var(--paper);
-    box-shadow: 0 -8px 30px rgb(16 29 43 / 12%);
+    box-shadow: 0 -8px 30px rgb(15 23 42 / 12%);
   }
 
   .trip-price-dock small {
@@ -572,7 +572,7 @@ app-rich-text {
   }
 
   .trip-price-dock strong {
-    font: 700 22px Fraunces, sans-serif;
+    font: 700 22px Inter, sans-serif;
   }
 
   .trip-hero-panel {

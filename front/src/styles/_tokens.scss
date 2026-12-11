@@ -1,35 +1,40 @@
 :root {
-  --night: #101d2b;
-  --night-soft: #1b2f42;
-  --cream: #f7f3ea;
-  --paper: #fffdf8;
-  --coral: #ff6b5e;
-  --coral-dark: #e65347;
-  --ocean: #0e7c7b;
-  --ocean-light: #4fb3a7;
-  --sand: #f4debb;
-  --danger: #b42318;
-  --warning: #a15c00;
+  // Paleta SaaS: slate neutros + índigo como color de marca.
+  --night: #0f172a;
+  --night-soft: #1e293b;
+  --cream: #f6f7fb;
+  --paper: #ffffff;
+  --coral: #f43f5e;
+  --coral-dark: #e11d48;
+  --ocean: #4f46e5;
+  --ocean-light: #818cf8;
+  --sand: #e0e7ff;
+  --danger: #dc2626;
+  --warning: #b45309;
+  --success: #16a34a;
 
   // Aliases conservados para los componentes existentes.
   --ink: var(--night);
   --sea: var(--ocean);
   --sage: var(--ocean-light);
-  --mist: #d9e9e4;
-  --muted: #5d7180;
-  --line: #e5e0d5;
+  --mist: #e0e7ff;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --brand-soft: #eef2ff;
+  --brand-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
 
-  --font-ui: 'Outfit', 'Segoe UI', sans-serif;
-  --font-heading: 'Fraunces', Georgia, serif;
+  --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-heading: 'Inter', 'Segoe UI', system-ui, sans-serif;
 
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
-  --shadow-sm: 0 3px 14px rgb(16 29 43 / 7%);
-  --shadow-md: 0 14px 38px rgb(16 29 43 / 11%);
-  --shadow-lg: 0 24px 70px rgb(16 29 43 / 22%);
-  --header-height: 76px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 6%), 0 1px 3px rgb(15 23 42 / 8%);
+  --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 7%), 0 12px 28px -6px rgb(15 23 42 / 12%);
+  --shadow-lg: 0 24px 60px -12px rgb(15 23 42 / 32%);
+  --header-height: 68px;
+  --sidebar-width: 268px;
 }
 
 *,
@@ -48,8 +53,9 @@ body {
   margin: 0;
   background: var(--cream);
   background-image:
-    radial-gradient(circle at 8% 4%, rgb(255 107 94 / 8%), transparent 27rem),
-    radial-gradient(circle at 94% 13%, rgb(14 124 123 / 9%), transparent 31rem);
+    radial-gradient(circle at 0% 0%, rgb(79 70 229 / 7%), transparent 32rem),
+    radial-gradient(circle at 100% 0%, rgb(124 58 237 / 6%), transparent 30rem);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-ui);
   font-synthesis: none;
@@ -67,8 +73,8 @@ h4 {
   color: var(--ink);
   font-family: var(--font-heading);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.12;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
 }
 
 p {
@@ -100,12 +106,12 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid rgb(14 124 123 / 38%);
+  outline: 3px solid rgb(79 70 229 / 38%);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgb(255 107 94 / 22%);
+  background: rgb(244 63 94 / 22%);
   color: var(--night);
 }
 

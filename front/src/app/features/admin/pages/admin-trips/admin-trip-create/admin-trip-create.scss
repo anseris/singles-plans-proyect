@@ -20,7 +20,7 @@
   margin: 0;
   padding: 12px;
   overflow: auto;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 18px;
   background: var(--paper);
   box-shadow: var(--shadow-sm);
@@ -45,7 +45,7 @@
 }
 
 .trip-wizard-progress li button:hover:not(:disabled) {
-  background: #f2f7f4;
+  background: #eeeffb;
   color: var(--ink);
 }
 
@@ -84,10 +84,10 @@
   align-content: start;
   gap: 22px;
   padding: 34px;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 24px;
   background: white;
-  box-shadow: 0 24px 60px rgb(27 58 52 / 8%);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 8%);
 }
 
 .trip-step-heading {
@@ -167,7 +167,7 @@
   padding: 16px;
   border: 1px dashed var(--line);
   border-radius: 14px;
-  background: #fbfcfa;
+  background: #f8fafc;
 }
 
 .trip-file-input {
@@ -229,9 +229,9 @@
   width: fit-content;
   padding: 8px 13px;
   border-radius: 999px;
-  background: #e7f0ec;
+  background: #eef2ff;
   color: var(--sea);
-  font: 800 18px Fraunces, sans-serif;
+  font: 800 18px Inter, sans-serif;
 }
 
 .trip-day-badge span {
@@ -281,7 +281,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fbfcfa;
+  background: #f8fafc;
   cursor: pointer;
 }
 
@@ -331,13 +331,13 @@
 }
 
 .trip-insurance-card:hover {
-  border-color: #b9d7cd;
+  border-color: #c7d2fe;
   transform: translateY(-1px);
 }
 
 .trip-insurance-card.selected {
   border-color: var(--sea);
-  box-shadow: 0 0 0 2px rgb(14 124 123 / 12%);
+  box-shadow: 0 0 0 2px rgb(79 70 229 / 12%);
 }
 
 .trip-insurance-head {
@@ -352,7 +352,7 @@
 }
 
 .trip-insurance-head strong {
-  font: 700 16px Fraunces, sans-serif;
+  font: 700 16px Inter, sans-serif;
 }
 
 .trip-insurance-price {
@@ -397,7 +397,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fbfcfa;
+  background: #f8fafc;
 }
 
 .trip-bus-editor h3,
@@ -415,7 +415,7 @@
   height: 22px;
   place-items: center;
   border-radius: 999px;
-  background: #e7f0ec;
+  background: #eef2ff;
   color: var(--sea);
   font-size: 10px;
 }
@@ -459,7 +459,7 @@
   flex: 0 0 28px;
   place-items: center;
   border-radius: 50%;
-  background: #e7f0ec;
+  background: #eef2ff;
   color: var(--sea);
   font-size: 10px;
   font-weight: 800;

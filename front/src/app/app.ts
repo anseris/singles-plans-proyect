@@ -28,6 +28,7 @@ import type { EventItem } from './features/events/models/event.model';
     UiPassword,
   ],
   templateUrl: './app.html',
+  host: { '[class.with-sidebar]': '!!vm.user()' },
   styleUrl: './app.scss'
 })
 export class App implements OnInit {

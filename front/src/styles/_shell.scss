@@ -1,0 +1,287 @@
+// Shell: cabecera superior (invitados y móvil) y barra lateral (usuarios con sesión en escritorio).
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: var(--header-height);
+  padding: 0 max(4vw, 20px);
+  border-bottom: 1px solid var(--line);
+  background: rgb(255 255 255 / 86%);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--night);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--brand-gradient);
+  box-shadow: 0 6px 14px -4px rgb(79 70 229 / 55%);
+  color: #fff;
+  font-size: 18px;
+
+  img { width: 100%; height: 100%; object-fit: contain; }
+}
+
+.brand-highlight { color: var(--ocean); }
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.16s, color 0.16s;
+
+    &:hover { background: #f1f5f9; color: var(--night); }
+
+    &.active {
+      background: var(--brand-soft);
+      color: var(--ocean);
+    }
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.text-button,
+.admin-link {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--night);
+  font-size: 13.5px;
+  font-weight: 600;
+
+  &:hover { background: #f1f5f9; color: var(--ocean); }
+}
+
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ocean);
+}
+.admin-link .pi {
+  width: 18px;
+  height: 18px;
+}
+
+.user-greeting { color: var(--muted); font-size: 13px; }
+
+.site-header .nav-label { display: none; }
+.site-header .main-nav .nav-label { display: inline; }
+
+// Barra lateral
+@media (min-width: 1024px) {
+  app-root.with-sidebar {
+    display: block;
+    padding-left: var(--sidebar-width);
+  }
+
+  .site-header.has-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    width: var(--sidebar-width);
+    height: 100vh;
+    padding: 22px 16px 16px;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+    background: #fff;
+    backdrop-filter: none;
+
+    .brand { padding: 0 8px 18px; font-size: 20px; }
+    .brand-mark { width: 38px; height: 38px; }
+
+    .main-nav {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      width: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+
+      &::before {
+        content: 'Menú';
+        padding: 4px 12px 6px;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      a,
+      button {
+        position: relative;
+        gap: 12px;
+        padding: 11px 14px;
+        font-size: 14px;
+        text-align: left;
+
+        .pi { font-size: 18px; width: 18px; height: 18px; }
+
+        &.active {
+          background: var(--brand-soft);
+          color: var(--ocean);
+          box-shadow: inset 0 0 0 1px rgb(79 70 229 / 12%);
+
+          &::before {
+            content: '';
+            position: absolute;
+            top: 9px;
+            bottom: 9px;
+            left: -16px;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background: var(--ocean);
+          }
+        }
+      }
+    }
+
+    .header-actions {
+      flex: 1;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 4px;
+      margin: 10px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .nav-label { display: inline; }
+
+    .admin-link,
+    .messages-trigger {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      height: auto;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+
+      .pi { width: 18px; height: 18px; font-size: 18px; }
+      &:hover,
+      &[aria-expanded='true'] { background: #f1f5f9; color: var(--night); border-color: transparent; }
+    }
+
+    .admin-link { color: var(--muted); }
+    .admin-link:hover { color: var(--ocean); }
+
+    .messages-inbox { order: 5; }
+    .messages-trigger { position: relative; }
+    .messages-badge { position: static; margin-left: auto; border: 0; }
+
+    .messages-panel {
+      top: 0;
+      right: auto;
+      left: calc(100% + 12px);
+    }
+
+    .user-menu {
+      order: 10;
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .user-menu-trigger {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      justify-content: flex-start;
+
+      .user-menu-name { max-width: none; flex: 1; text-align: left; }
+      .user-menu-chevron { margin-left: auto; transform: rotate(-90deg); }
+    }
+
+    .user-menu-panel {
+      top: auto;
+      right: auto;
+      bottom: 0;
+      left: calc(100% + 12px);
+    }
+
+    .user-greeting { display: none; }
+  }
+
+  app-root.with-sidebar app-site-footer .site-footer { padding-left: 32px; padding-right: 32px; }
+}
+
+// Tablet y móvil: la cabecera superior se compacta.
+@media (max-width: 1023px) {
+  .site-header .main-nav a .nav-label,
+  .site-header .main-nav button .nav-label { display: inline; }
+}
+
+@media (max-width: 620px) {
+  .site-header .main-nav { gap: 2px; }
+  .site-header .main-nav a { padding: 8px 10px; font-size: 13px; }
+  .site-header .main-nav a .pi { display: none; }
+}
+
+// Pie de página
+.site-footer {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 22px max(4vw, 24px);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+
+  .footer-brand { font-size: 16px; }
+  .footer-brand .brand-mark { width: 28px; height: 28px; border-radius: 8px; }
+  > span:last-child { margin-left: auto; }
+}

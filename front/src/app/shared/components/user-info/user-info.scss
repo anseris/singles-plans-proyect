@@ -1,34 +1,34 @@
 .user-info-profile { display: grid; gap: 18px; max-width: 520px; }
 .user-info-header { display: flex; align-items: center; gap: 16px; position: relative; }
 .user-info-heading { flex: 1; min-width: 0; }
-.user-info-header h2 { margin: 0 0 4px; color: var(--ink); font: 800 22px Fraunces, sans-serif; }
+.user-info-header h2 { margin: 0 0 4px; color: var(--ink); font: 800 22px Inter, sans-serif; }
 .user-info-header small { color: var(--muted); font-size: 11px; }
 .user-info-menu { position: relative; margin-left: auto; align-self: flex-start; }
 .user-info-menu-trigger { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--muted); cursor: pointer; }
 .user-info-menu-trigger:hover { color: var(--sea); border-color: var(--sea); }
 .user-info-menu-panel { position: absolute; top: calc(100% + 6px); right: 0; min-width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.08)); z-index: 20; display: grid; gap: 2px; }
 .user-info-menu-panel button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
-.user-info-menu-panel button:hover:not(:disabled) { background: #f3f7f5; color: var(--sea); }
+.user-info-menu-panel button:hover:not(:disabled) { background: #efeffb; color: var(--sea); }
 .user-info-menu-panel button:disabled { opacity: .6; cursor: wait; }
 .user-info-chat { display: grid; gap: 7px; }
 .user-info-chat-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--sea); color: #fff; font-size: 13px; font-weight: 750; transition: background .18s, transform .18s; }
-.user-info-chat-button:hover:not(:disabled) { background: #315f65; transform: translateY(-1px); }
+.user-info-chat-button:hover:not(:disabled) { background: #262274; transform: translateY(-1px); }
 .user-info-chat-button:disabled { cursor: wait; opacity: .7; }
 .user-info-chat-blocked, .user-info-chat-error { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .user-info-chat-error { color: #9c3e3e; }
 .user-info-state { display: flex; align-items: center; gap: 10px; padding: 20px 0; color: var(--muted); font-size: 12px; }
 .user-info-data { display: grid; gap: 14px; margin: 0; }
 .user-info-data > div { display: grid; gap: 5px; }
-.user-info-data dt { display: flex; align-items: center; gap: 7px; color: var(--sea); font: 800 11px Fraunces, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.user-info-data dt { display: flex; align-items: center; gap: 7px; color: var(--sea); font: 800 11px Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .user-info-data dd { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; }
 .user-info-about { white-space: pre-wrap; overflow-wrap: anywhere; }
 .user-info-interests { display: flex; flex-wrap: wrap; gap: 6px; }
-.user-info-interests span { padding: 5px 9px; border-radius: 999px; background: #e7f0ec; color: var(--sea); font-size: 10px; font-weight: 700; }
+.user-info-interests span { padding: 5px 9px; border-radius: 999px; background: #eef2ff; color: var(--sea); font-size: 10px; font-weight: 700; }
 .user-info-socials { display: flex; flex-wrap: wrap; gap: 8px; }
 .user-info-socials a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--sea); font-size: 11px; font-weight: 700; text-decoration: none; }
-.user-info-socials a:hover { border-color: var(--sea); background: #edf4f1; }
+.user-info-socials a:hover { border-color: var(--sea); background: #eef2ff; }
 .user-info-socials .pi { font-size: 13px; }
-.user-info-groups h3 { margin: 0 0 10px; font: 800 14px Fraunces, sans-serif; }
+.user-info-groups h3 { margin: 0 0 10px; font: 800 14px Inter, sans-serif; }
 .user-info-groups ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .user-info-groups a { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); text-decoration: none; }
 .user-info-groups a:hover { border-color: var(--sea); }
@@ -43,7 +43,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(8 17 26 / 88%);
+  background: rgb(15 23 42 / 88%);
   backdrop-filter: blur(6px);
   animation: sp-fade-in 0.18s ease-out;
 }

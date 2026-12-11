@@ -11,7 +11,7 @@
 
 .wizard-heading h1 {
   margin: 8px 0;
-  font: 800 42px/1.05 Fraunces, sans-serif;
+  font: 800 42px/1.05 Inter, sans-serif;
 }
 
 .wizard-heading p:last-child {
@@ -107,7 +107,7 @@
   border-radius: 12px;
   background: #fff;
   color: var(--ink);
-  font: 500 14px Fraunces, sans-serif;
+  font: 500 14px Inter, sans-serif;
   text-transform: none;
   letter-spacing: 0;
 }
@@ -193,7 +193,7 @@
 }
 
 .group-preview-wrap { display:grid; gap:10px; padding:4px 0 10px; }
-.group-preview-wrap .eyebrow { margin:0; color:var(--sea); font:800 11px Fraunces,sans-serif; letter-spacing:.08em; }
+.group-preview-wrap .eyebrow { margin:0; color:var(--sea); font:800 11px Inter,sans-serif; letter-spacing:.08em; }
 .group-detail-card { display:grid; grid-template-columns:minmax(220px,35%) 1fr; overflow:hidden; border:1px solid var(--line); border-radius:18px; background:white; }
 .group-preview-card {
   display: grid;
@@ -215,9 +215,9 @@
 .group-preview-placeholder {
   display: grid;
   place-items: center;
-  background: #e7f0ec;
+  background: #eef2ff;
   color: var(--sea);
-  font: 800 68px Fraunces, sans-serif;
+  font: 800 68px Inter, sans-serif;
 }
 
 .group-preview-content {
@@ -227,7 +227,7 @@
 
 .group-preview-content h2 {
   margin: 8px 0 12px;
-  font: 800 30px Fraunces, sans-serif;
+  font: 800 30px Inter, sans-serif;
 }
 
 .group-preview-meta {
@@ -249,7 +249,7 @@
 .group-preview-interests span {
   padding: 6px 10px;
   border-radius: 999px;
-  background: #e7f0ec;
+  background: #eef2ff;
   color: var(--sea);
   font-size: 11px;
   font-weight: 700;
@@ -330,7 +330,7 @@
 .group-plan-card.selected {
   border: 2px solid var(--sea);
   background: var(--mist);
-  box-shadow: 0 12px 30px rgba(27,58,52,.08);
+  box-shadow: 0 12px 30px rgba(15,23,42,.08);
 }
 
 .group-plan-card input {
@@ -341,7 +341,7 @@
 }
 
 .group-plan-card .plan-name {
-  font: 800 21px Fraunces, sans-serif;
+  font: 800 21px Inter, sans-serif;
 }
 
 .group-plan-card strong {
@@ -398,7 +398,7 @@
 
 .pro-billing-option.selected {
   border-color: var(--sea);
-  background: #e7f0ec;
+  background: #eef2ff;
 }
 
 .pro-billing-option-main {
@@ -426,7 +426,7 @@
   align-items: center;
   padding: 4px 8px;
   border-radius: 999px;
-  background: #dff0e6;
+  background: #d9daf6;
   color: #1b6b4a;
   font-size: 11px;
   font-weight: 800;

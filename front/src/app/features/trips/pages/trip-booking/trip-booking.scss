@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: calc(100vh - var(--header-height));
-  background: linear-gradient(180deg, #eef3ec 0, var(--cream) 280px);
+  background: linear-gradient(180deg, #f1f5f9 0, var(--cream) 280px);
 }
 
 .trip-booking-page {
@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 22px;
   background: var(--paper);
   box-shadow: var(--shadow-md);
@@ -22,7 +22,7 @@
 
 .booking-hero-media {
   min-height: 220px;
-  background: #e7f0ec;
+  background: #eef2ff;
 }
 
 .booking-hero-media img {
@@ -98,7 +98,7 @@
   display: grid;
   gap: 18px;
   padding: 24px;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 18px;
   background: var(--paper);
   box-shadow: var(--shadow-sm);
@@ -185,7 +185,7 @@
   display: grid;
   gap: 14px;
   padding: 24px;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 20px;
   background: var(--paper);
   box-shadow: var(--shadow-md);
@@ -218,7 +218,7 @@
 }
 
 .booking-summary-trip strong {
-  font: 700 16px Fraunces, sans-serif;
+  font: 700 16px Inter, sans-serif;
   line-height: 1.25;
 }
 
@@ -259,7 +259,7 @@
 }
 
 .booking-summary-line > strong {
-  font: 700 22px Fraunces, sans-serif;
+  font: 700 22px Inter, sans-serif;
 }
 
 .booking-summary-extras {
@@ -310,7 +310,7 @@
 
 .booking-summary-total > strong {
   color: var(--night);
-  font: 700 30px Fraunces, sans-serif;
+  font: 700 30px Inter, sans-serif;
 }
 
 .booking-summary p-button {
@@ -336,7 +336,7 @@
   max-width: 720px;
   margin: 26px auto 0;
   padding: 44px 32px;
-  border: 1px solid rgb(16 29 43 / 8%);
+  border: 1px solid rgb(15 23 42 / 8%);
   border-radius: 24px;
   background: var(--paper);
   box-shadow: var(--shadow-md);
@@ -349,7 +349,7 @@
   height: 66px;
   place-items: center;
   border-radius: 50%;
-  background: #e2f3ea;
+  background: #dedff7;
   color: #176b4e;
   font-size: 28px;
 }
@@ -377,7 +377,7 @@
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fbfcfa;
+  background: #f8fafc;
   text-align: left;
 }
 
@@ -415,7 +415,7 @@
 
 .booking-success-total dd {
   color: var(--night);
-  font: 700 24px Fraunces, sans-serif;
+  font: 700 24px Inter, sans-serif;
 }
 
 .booking-success-actions {
@@ -472,7 +472,7 @@
     padding: 12px 16px;
     border-top: 1px solid var(--line);
     background: var(--paper);
-    box-shadow: 0 -8px 30px rgb(16 29 43 / 12%);
+    box-shadow: 0 -8px 30px rgb(15 23 42 / 12%);
   }
 
   .booking-dock small {
@@ -482,7 +482,7 @@
   }
 
   .booking-dock strong {
-    font: 700 22px Fraunces, sans-serif;
+    font: 700 22px Inter, sans-serif;
   }
 }
 
