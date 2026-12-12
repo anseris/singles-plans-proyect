@@ -197,6 +197,8 @@ export async function getConversation(
       id: String(message._id),
       senderId: String(message.sender),
       content: message.content,
+      kind: message.kind,
+      eventId: message.event ? String(message.event) : null,
       createdAt: message.createdAt.toISOString(),
       readAt: message.readAt?.toISOString() ?? null,
     }));
@@ -322,6 +324,8 @@ export async function sendMessage(
       id: String(message._id),
       senderId,
       content: message.content,
+      kind: message.kind,
+      eventId: null,
       createdAt: message.createdAt.toISOString(),
       readAt: null,
     });

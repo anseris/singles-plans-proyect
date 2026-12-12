@@ -5,6 +5,10 @@ import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
+import {
+  notifyOrganizersAboutReview,
+  notifyReviewerAboutReply,
+} from '../services/review-notifications.js';
 import { getHiddenUserIdsForViewer } from '../services/user-blocks.js';
 
 type ReviewLean = {
@@ -156,6 +160,7 @@ export async function upsertEventReview(req: AuthenticatedRequest, res: Response
       return;
     }
 
+    const isNewReview = !(await EventReview.exists({ event: event._id, user: userId }));
     const review = await EventReview.findOneAndUpdate(
       { event: event._id, user: userId },
       { $set: { rating, comment } },
@@ -166,6 +171,22 @@ export async function upsertEventReview(req: AuthenticatedRequest, res: Response
 
     const group = await Group.findById(event.group).select('createdBy').lean();
     const canReply = canReplyToReview(group?.createdBy, event.createdBy, req.auth);
+
+    if (isNewReview) {
+      try {
+        await notifyOrganizersAboutReview({
+          eventId: event._id,
+          eventTitle: event.title,
+          reviewerId: userId,
+          reviewerName: review?.user?.name ?? 'Un asistente',
+          rating,
+          comment,
+          organizerIds: [event.createdBy ? String(event.createdBy) : null, group?.createdBy ? String(group.createdBy) : null],
+        });
+      } catch {
+        // La reseña se guarda aunque no se pueda enviar el aviso.
+      }
+    }
 
     res.status(201).json(serializeReview(review as ReviewLean, canReply, userId));
   } catch (error) {
@@ -242,6 +263,21 @@ export async function replyToEventReview(req: AuthenticatedRequest, res: Respons
     if (!review) {
       res.status(404).json({ message: 'No se encontró la reseña.' });
       return;
+    }
+
+    const reviewerId = review.user?._id ? String(review.user._id) : '';
+    if (reviewerId) {
+      try {
+        await notifyReviewerAboutReply({
+          eventId: event._id,
+          eventTitle: event.title,
+          organizerId: userId,
+          reviewerId,
+          replyContent: content,
+        });
+      } catch {
+        // La respuesta se guarda aunque no se pueda enviar el aviso.
+      }
     }
 
     res.json(serializeReview(review, true, userId));

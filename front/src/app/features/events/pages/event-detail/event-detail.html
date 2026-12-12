@@ -221,6 +221,34 @@
                       </p>
                       <p class="organizer-reply-content">{{ review.organizerReply.content }}</p>
                     </div>
+                  } @else if (review.canReply) {
+                    <div class="reply-box">
+                      <label class="reply-label" [attr.for]="'reply-' + review.id">
+                        Responder como organizador
+                      </label>
+                      <textarea
+                        [id]="'reply-' + review.id"
+                        class="reply-input"
+                        rows="3"
+                        maxlength="2000"
+                        placeholder="Escribe una respuesta para esta reseña..."
+                        [value]="replyDraft(review.id)"
+                        (input)="setReplyDraft(review.id, $any($event.target).value)"
+                      ></textarea>
+                      @if (replyError()) {
+                        <div class="alert error" role="alert">{{ replyError() }}</div>
+                      }
+                      <div class="reply-actions">
+                        <p-button
+                          label="Responder"
+                          icon="pi pi-send"
+                          size="small"
+                          [disabled]="!canSubmitReply(review)"
+                          [loading]="replyingId() === review.id"
+                          (onClick)="submitReply(review)"
+                        />
+                      </div>
+                    </div>
                   }
                 </article>
               }

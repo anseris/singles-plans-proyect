@@ -88,8 +88,28 @@
           <div class="messages-thread-body" aria-live="polite">
             @if (thread.messages.length) {
               @for (message of thread.messages; track message.id) {
-                <article class="message-bubble" [class.is-own]="isOwnMessage(message)">
+                <article
+                  class="message-bubble"
+                  [class.is-own]="isOwnMessage(message)"
+                  [class.is-system]="
+                    message.kind === 'event-review' || message.kind === 'event-review-reply'
+                  "
+                >
                   <p>{{ message.content }}</p>
+                  @if (message.eventId; as eventId) {
+                    <a
+                      class="message-review-link"
+                      [routerLink]="['/eventos/detalles', eventId]"
+                      fragment="event-reviews"
+                    >
+                      <i class="pi pi-star" aria-hidden="true"></i>
+                      {{
+                        message.kind === 'event-review-reply'
+                          ? 'Ver la respuesta en el evento'
+                          : 'Ver la valoración y responder'
+                      }}
+                    </a>
+                  }
                   <time [attr.datetime]="message.createdAt">{{ message.createdAt | date: 'shortTime' }}</time>
                 </article>
               }

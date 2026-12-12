@@ -21,9 +21,12 @@
         <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
       }
       @if (event().isEnrolled) {
-        <div class="attendance-overlay" [attr.aria-label]="hasEnded() ? 'Has asistido a este evento' : 'Asistirás a este evento'">
+        <div
+          class="attendance-overlay"
+          [attr.aria-label]="hasEnded() ? 'Has asistido a este evento' : 'Asistirás a este evento'"
+        >
           <i class="pi pi-check-circle"></i>
-          <span>{{ hasEnded() ? 'Ha asistido' : 'Asistirás' }}</span>
+          <span>{{ hasEnded() ? 'Has asistido' : 'Asistirás' }}</span>
         </div>
       }
     </div>
@@ -52,11 +55,18 @@
         [disabled]="favoriteDisabled()"
         [class.active]="isFavorite()"
         [attr.aria-pressed]="isFavorite()"
-        [attr.aria-label]="isFavorite() ? 'Quitar de eventos guardados' : 'Guardar en eventos guardados'"
+        [attr.aria-label]="
+          isFavorite() ? 'Quitar de eventos guardados' : 'Guardar en eventos guardados'
+        "
         [title]="isFavorite() ? 'Quitar de eventos guardados' : 'Guardar en eventos guardados'"
         (click)="favoriteToggleRequested.emit(event())"
       >
-        <i [class.pi-heart-fill]="isFavorite()" [class.pi-heart]="!isFavorite()" class="pi" aria-hidden="true"></i>
+        <i
+          [class.pi-heart-fill]="isFavorite()"
+          [class.pi-heart]="!isFavorite()"
+          class="pi"
+          aria-hidden="true"
+        ></i>
       </button>
       <button
         class="event-card-action"
@@ -69,7 +79,7 @@
       </button>
     </div>
   }
-  @if (event().isEnrolled) {
+  @if (event().isEnrolled && !hasEnded()) {
     <div class="event-card-attendance">
       <button
         type="button"

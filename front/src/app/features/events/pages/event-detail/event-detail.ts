@@ -46,6 +46,9 @@ export class EventDetailPage {
   readonly reviewSubmitting = signal(false);
   readonly reviewNotice = signal('');
   readonly reviewError = signal('');
+  readonly replyDrafts = signal<Record<string, string>>({});
+  readonly replyingId = signal('');
+  readonly replyError = signal('');
   readonly myReview = computed(() => this.reviews()?.reviews.find((review) => review.isMine) ?? null);
   private readonly attendance = inject(AttendanceConfirmationService);
   readonly hasEnded = computed(() => {
@@ -81,6 +84,7 @@ export class EventDetailPage {
       return;
     }
     await this.loadEvent(id);
+    if (this.route.snapshot.fragment === 'event-reviews') this.scrollToReviews();
   }
 
   async loadEvent(id: string): Promise<void> {
@@ -138,6 +142,50 @@ export class EventDetailPage {
       );
     } finally {
       this.reviewSubmitting.set(false);
+    }
+  }
+
+  setReplyDraft(reviewId: string, value: string): void {
+    this.replyDrafts.update((drafts) => ({ ...drafts, [reviewId]: value }));
+  }
+
+  replyDraft(reviewId: string): string {
+    return this.replyDrafts()[reviewId] ?? '';
+  }
+
+  canSubmitReply(review: EventReviewItem): boolean {
+    return (
+      review.canReply &&
+      !review.organizerReply &&
+      this.replyDraft(review.id).trim().length > 0 &&
+      this.replyingId() !== review.id
+    );
+  }
+
+  async submitReply(review: EventReviewItem): Promise<void> {
+    const content = this.replyDraft(review.id).trim();
+    const eventId = this.event()?._id;
+    if (!content || !eventId) return;
+    this.replyingId.set(review.id);
+    this.replyError.set('');
+    try {
+      const updated = await firstValueFrom(
+        this.eventsApi.replyEventReview(eventId, review.id, content),
+      );
+      this.reviews.update((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          reviews: current.reviews.map((item) =>
+            item.id === review.id ? { ...item, ...updated } : item,
+          ),
+        };
+      });
+      this.setReplyDraft(review.id, '');
+    } catch {
+      this.replyError.set('No se pudo enviar la respuesta. Inténtalo de nuevo.');
+    } finally {
+      this.replyingId.set('');
     }
   }
 

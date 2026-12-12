@@ -4,10 +4,21 @@ export interface ChatUser {
   avatarUrl: string;
 }
 
+export type ChatMessageKind =
+  | 'user'
+  | 'event-cancelled'
+  | 'event-reactivated'
+  | 'event-deleted'
+  | 'block-notice'
+  | 'event-review'
+  | 'event-review-reply';
+
 export interface ChatMessage {
   id: string;
   senderId: string;
   content: string;
+  kind?: ChatMessageKind;
+  eventId?: string | null;
   createdAt: string;
   readAt: string | null;
 }
