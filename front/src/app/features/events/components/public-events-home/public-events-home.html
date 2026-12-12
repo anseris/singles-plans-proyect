@@ -1,25 +1,16 @@
 <div class="public-events-home">
   <section class="public-home-intro" aria-labelledby="public-home-title">
     <div class="public-home-intro-copy">
-      <p class="eyebrow">EVENTOS PARA COMPARTIR</p>
-      <h1 id="public-home-title">Encuentra tu gente.<br /><span>Haz un plan.</span></h1>
-      <p>
-        En Plandeando descubres actividades cerca de ti, conoces personas con intereses
-        parecidos y compartes experiencias a tu ritmo.
-      </p>
-      <p-button
-        label="Regístrate gratis"
-        icon="pi pi-arrow-right"
-        iconPos="right"
-        (onClick)="registerRequested.emit()"
-      />
+      <h1 id="public-home-title">Encuentra tu gente.<br />Haz un <em>plan.</em></h1>
+      <p>Descubre experiencias cerca de ti y conoce gente con tus mismos intereses.</p>
+      <div class="intro-links">
+        <a routerLink="/eventos/todos"><i class="pi pi-search"></i>Explorar eventos</a>
+        <a routerLink="/viajes"><i class="pi pi-send"></i>Descubrir viajes</a>
+      </div>
     </div>
-    <div class="public-home-intro-art" aria-hidden="true">
-      <span class="intro-art-sun"></span>
-      <span class="intro-art-hill intro-art-hill-back"></span>
-      <span class="intro-art-hill intro-art-hill-front"></span>
-      <span class="intro-art-note"><i class="pi pi-map-marker"></i> Tu próximo plan empieza aquí</span>
-      <i class="pi pi-sparkles intro-art-sparkle"></i>
+    <div class="intro-note">
+      <span>Un plan para<br />recordar</span>
+      <p-button label="Regístrate gratis" (onClick)="registerRequested.emit()" />
     </div>
   </section>
 
@@ -30,7 +21,7 @@
   <section class="public-home-section" aria-labelledby="nearby-events-title">
     <header class="public-home-section-heading">
       <div>
-        <p class="eyebrow">DESCUBRE POR TU ZONA</p>
+        <i class="pi pi-calendar" aria-hidden="true"></i>
         <h2 id="nearby-events-title">Eventos cerca de ti</h2>
       </div>
       <div class="public-home-section-tools">
@@ -104,10 +95,12 @@
     }
   </section>
 
+  <ng-content />
+
   <section class="public-home-section" aria-labelledby="featured-events-title">
     <header class="public-home-section-heading">
       <div>
-        <p class="eyebrow">LOS FAVORITOS DE LA COMUNIDAD</p>
+        <i class="pi pi-star" aria-hidden="true"></i>
         <h2 id="featured-events-title">Eventos destacados</h2>
       </div>
       <div class="public-home-section-tools">

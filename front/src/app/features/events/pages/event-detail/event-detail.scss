@@ -26,7 +26,7 @@
   padding: 12px 15px;
   border: 1px solid #d1d2f3;
   border-radius: 13px;
-  background: #eef2ff
+  background: var(--brand-soft)
 }
 
 .event-owner-actions {
@@ -88,10 +88,10 @@
 .star-picker-label { margin-left:10px; color:var(--muted); font-size:13px; font-weight:600; }
 .review-label { display:block; margin: 10px 0 8px; color:var(--ink); font-size:13px; font-weight:700; }
 .review-textarea { width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:12px; font:inherit; font-size:14px; resize:vertical; min-height:100px; background:#fff; }
-.review-textarea:focus { outline:2px solid #c7d2fe; border-color:var(--sea); }
+.review-textarea:focus { outline:2px solid #a5dace; border-color:var(--sea); }
 .review-form-actions { display:flex; justify-content:flex-end; margin-top:14px; }
 .reviews-list { display:grid; gap:14px; margin-top:18px; }
-.review-card { padding:18px; border:1px solid var(--line); border-radius:14px; background:#f8fafc; }
+.review-card { padding:18px; border:1px solid var(--line); border-radius:14px; background:#f8faf7; }
 .review-card-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; flex-wrap:wrap; }
 .review-user { display:inline-flex; align-items:center; gap:10px; padding:0; border:0; background:transparent; color:var(--ink); font-weight:700; cursor:pointer; }
 .review-date { color:var(--muted); font-size:12px; }
@@ -99,14 +99,14 @@
 .review-stars-row .stars { font-size:16px; }
 .review-score { color:var(--muted); font-size:12px; font-weight:700; }
 .review-comment { margin:0; color:var(--ink); line-height:1.7; white-space:pre-wrap; }
-.organizer-reply { margin-top:14px; padding:14px 16px; border-left:4px solid #c7d2fe; border-radius:0 12px 12px 0; background:#f8fafc; }
+.organizer-reply { margin-top:14px; padding:14px 16px; border-left:4px solid #a5dace; border-radius:0 12px 12px 0; background:#f8faf7; }
 .organizer-reply-label { margin:0 0 6px; color:var(--sea); font-size:12px; font-weight:800; }
 .organizer-reply-label i { margin-right:6px; }
 .organizer-reply-content { margin:0; color:var(--ink); line-height:1.65; white-space:pre-wrap; }
 .reply-box { margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
 .reply-label { display:block; margin-bottom:8px; color:var(--ink); font-size:13px; font-weight:700; }
 .reply-input { width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:12px; font:inherit; font-size:14px; resize:vertical; min-height:84px; }
-.reply-input:focus { outline:2px solid #c7d2fe; border-color:var(--sea); }
+.reply-input:focus { outline:2px solid #a5dace; border-color:var(--sea); }
 .reply-actions { display:flex; justify-content:flex-end; margin-top:10px; }
 @media (max-width: 700px) {
   .event-reviews { padding: 18px; }

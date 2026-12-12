@@ -9,17 +9,17 @@
 .attendees-tabs button{display:flex;align-items:center;gap:8px;padding:11px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);cursor:pointer;font:700 12px Inter,sans-serif}
 .attendees-tabs button.active{border-bottom-color:var(--sea);color:var(--sea)}
 .attendees-tabs button:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
-.attendees-tabs button span{display:grid;min-width:21px;height:21px;place-items:center;padding:0 6px;border-radius:999px;background:#eef2ff;color:var(--sea);font-size:10px}
+.attendees-tabs button span{display:grid;min-width:21px;height:21px;place-items:center;padding:0 6px;border-radius:999px;background:var(--brand-soft);color:var(--sea);font-size:10px}
 .attendees-summary{margin-bottom:10px;color:var(--muted);font-size:11px;font-weight:700}
 .attendee-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
 .attendee-list li{min-width:0;border:1px solid var(--line);border-radius:13px;background:#fff;overflow:hidden}
 .person-button{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:12px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;text-align:left}
-.person-button:hover{background:#f1f5f9}
+.person-button:hover{background:#eff5f1}
 .person-button:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
 .person-button>i:last-child{color:var(--sea);font-size:11px}
-.attendee-avatar{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:50%;background:#eef2ff;color:var(--sea);font:800 15px Inter,sans-serif}
+.attendee-avatar{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:50%;background:var(--brand-soft);color:var(--sea);font:800 15px Inter,sans-serif}
 .attendee-name{overflow:hidden;flex:1;color:var(--ink);font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-.organizer-attendee{display:inline-flex;margin-left:7px;padding:3px 7px;border-radius:999px;background:#eef2ff;color:var(--sea);font-size:9px}
+.organizer-attendee{display:inline-flex;margin-left:7px;padding:3px 7px;border-radius:999px;background:var(--brand-soft);color:var(--sea);font-size:9px}
 .blocked-attendee{display:inline-flex;margin-left:7px;padding:3px 7px;border-radius:999px;background:#fdeaea;color:#b45858;font-size:9px;font-weight:700}
 .attendee-list li>i{color:var(--sea);font-size:14px}
 .attendee-list li>.pi-times-circle{color:#b45858}

@@ -47,8 +47,23 @@ describe('EventsPage', () => {
     fixture.componentRef.setInput('searchTerm', '');
     fixture.componentRef.setInput('adminView', false);
     fixture.componentRef.setInput('favoriteEvents', []);
+    fixture.componentRef.setInput('upcomingPlans', [plan]);
+    fixture.componentRef.setInput('myJoinedEventsCount', 1);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.event-card-large')).not.toBeNull();
+
+    const next = fixture.nativeElement.querySelector('.personal-highlights a') as HTMLAnchorElement;
+    expect(next.pathname).toBe('/eventos/detalles/event-1');
+    const selectView = vi.fn();
+    const scrollToPlans = vi.fn();
+    fixture.componentInstance.eventListViewSelected.subscribe(selectView);
+    fixture.componentInstance.plansRequested.subscribe(scrollToPlans);
+    const summary = fixture.nativeElement.querySelector('.plan-summary') as HTMLElement;
+    const favorites = summary.querySelector('.pi-heart-fill')?.closest('button');
+    expect(favorites?.textContent).toContain('Favoritos');
+    favorites?.click();
+    expect(selectView).toHaveBeenCalledWith('saved');
+    expect(scrollToPlans).toHaveBeenCalledOnce();
 
     const savedTab = Array.from(
       fixture.nativeElement.querySelectorAll(

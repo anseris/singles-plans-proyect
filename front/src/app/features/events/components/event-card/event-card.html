@@ -17,6 +17,9 @@
           {{ eventInitial(event().title) }}
         </div>
       }
+      <span class="event-kind">
+        {{ event().type === 'trip' ? 'Viaje' : event().type === 'excursion' ? 'Excursión' : 'Evento' }}
+      </span>
       @if (event().status === 'cancelled') {
         <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
       }
@@ -32,6 +35,12 @@
     </div>
     <div class="card-content">
       <h3>{{ event().title }}</h3>
+      <div class="event-facts">
+        <span><i class="pi pi-calendar"></i>{{ eventDateTimeLabel(event()) }}</span>
+        @if (event().location) {
+          <span><i class="pi pi-map-marker"></i>{{ event().location }}</span>
+        }
+      </div>
       <p class="event-card-group">
         <i class="pi pi-users"></i>{{ event().group?.name || 'Grupo sin nombre' }}
         @if (event().group?.status === 'cancelled') {
@@ -39,8 +48,8 @@
         }
       </p>
       <div class="event-card-footer">
-        <span><i class="pi pi-calendar"></i>{{ eventDateTimeLabel(event()) }}</span>
-        <span><i class="pi pi-user"></i>{{ event().enrolledCount ?? 0 }} asistentes</span>
+        <span><i class="pi pi-users"></i>{{ event().enrolledCount ?? 0 }} asistentes</span>
+        <span class="event-open-label">Ver detalle <i class="pi pi-arrow-right"></i></span>
       </div>
       @if ((isOwner() || adminView()) && event().status === 'pending') {
         <span class="event-card-status">Pendiente de aprobación</span>

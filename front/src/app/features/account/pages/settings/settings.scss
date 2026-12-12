@@ -1,11 +1,11 @@
 .settings-page { display: grid; place-items: start center; padding: 42px 20px 72px; }
-.settings-card { width: min(900px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 16px 48px rgb(15 23 42 / 7%); }
+.settings-card { width: min(900px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 16px 48px rgb(16 53 56 / 7%); }
 .settings-header { display: flex; align-items: center; gap: 18px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .avatar-edit { position: relative; display: inline-flex; border-radius: 50%; cursor: pointer; }
 .avatar-edit-badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: var(--sea); color: #fff; font-size: 12px; }
 .file-input { display: none; }
 .settings-identity h1 { margin: 4px 0 8px; font: 800 clamp(24px, 4vw, 32px) Inter, sans-serif; letter-spacing: -1.2px; }
-.role-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: #eef2ff; color: var(--sea); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; }
+.role-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--brand-soft); color: var(--sea); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; }
 .remove-avatar { margin-left: auto; padding: 8px 12px; border: 1px solid #e7bdbd; border-radius: 999px; background: #fff; color: #8d3939; font-size: 12px; font-weight: 700; }
 .avatar-hint { display: block; margin: 10px 0 2px; color: var(--muted); font-size: 11px; }
 .settings-tabs { display: flex; gap: 4px; margin: 16px 0 20px; overflow-x: auto; border-bottom: 1px solid var(--line); }
@@ -55,11 +55,11 @@
 .settings-submit.danger:hover:not(:disabled) { background: #862828; }
 .interest-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .interest-tag { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
-.interest-tag.selected { border-color: var(--sea); background: #eef2ff; color: var(--sea); }
+.interest-tag.selected { border-color: var(--sea); background: var(--brand-soft); color: var(--sea); }
 .custom-interest-add { display: flex; gap: 8px; }
 .custom-interest-add input { flex: 1 1 auto; min-width: 0; }
 .custom-interest-add button { padding: 0 16px; border: 1px solid var(--sea); border-radius: 10px; background: #fff; color: var(--sea); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.custom-interest-add button:hover { background: #eef2ff; }
+.custom-interest-add button:hover { background: var(--brand-soft); }
 .settings-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .settings-switch > span { display: grid; gap: 4px; }
 .settings-switch small { color: var(--muted); font-size: 10px; font-weight: 400; }

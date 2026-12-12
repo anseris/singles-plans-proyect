@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
 import { UiButton } from '../../shared/design-system';
 import { AuthService } from '../../core/auth/auth.service';
@@ -10,7 +10,7 @@ import { UserAvatar } from '../../shared/components/user-avatar/user-avatar';
 
 @Component({
   selector: 'app-site-header',
-  imports: [UiButton, RouterLink, UserAvatar],
+  imports: [UiButton, RouterLink, RouterLinkActive, UserAvatar],
   templateUrl: './site-header.html',
   styleUrl: './site-header.scss',
 })

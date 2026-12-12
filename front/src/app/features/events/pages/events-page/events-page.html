@@ -13,9 +13,16 @@
     (locationRetryRequested)="locationRetryRequested.emit()"
     (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
     (shareRequested)="openShareDialog($event)"
-  />
+  >
+    <app-group-collection
+      [myGroups]="[]" [allGroups]="allGroups()" [authenticated]="false"
+      [loading]="loading()" (createRequested)="createGroupRequested.emit()"
+      (loginRequested)="loginRequested.emit()" (groupSelected)="groupSelected.emit($event)"
+      (joinRequested)="joinRequested.emit($event)"
+    />
+  </app-public-events-home>
 } @else {
-  <section class="hero">
+  <section class="hero discovery-cover" [class.travel-cover]="activeSection() === 'trips'">
     <div class="hero-content">
       @if (activeSection() === 'events') {
         <div class="hero-pill"><span></span> EVENTOS CREADOS POR LA COMUNIDAD</div>
@@ -44,32 +51,54 @@
           </button>
         }
       </div>
-      <div class="social-proof">
-        <div class="avatar-stack">
-          <span>M</span><span>L</span><span>J</span><span><i class="pi pi-heart-fill"></i></span>
-        </div>
-        <span>{{
-          activeSection() === 'events'
-            ? 'Eventos de la comunidad, para la comunidad'
-            : 'Viajes en grupo organizados por Plandeando'
-        }}</span>
-      </div>
-    </div>
-    <div class="hero-art" aria-label="Ilustración decorativa de una escapada">
-      <div class="sun-disc"></div>
-      <div class="hill hill-back"></div>
-      <div class="hill hill-front"></div>
-      <div class="route-line"></div>
-      <div class="floating-note">
-        <span class="note-icon"><i class="pi pi-map-marker"></i></span
-        ><span><strong>Rutas con encanto</strong><small>Hay una esperándote</small></span>
-      </div>
-      <div class="floating-star"><i class="pi pi-sparkles"></i></div>
-    </div>
-    <div class="hero-bottom">
-      <span>VIAJES EN GRUPO · EVENTOS · NUEVAS CONEXIONES</span><i class="pi pi-arrow-down"></i>
+      <form class="cover-search" role="search" (submit)="$event.preventDefault(); plansRequested.emit()">
+        <i class="pi pi-search"></i>
+        <input type="search" [value]="searchTerm()" (input)="searchChanged.emit($event)"
+          [placeholder]="activeSection() === 'events' ? 'Buscar eventos o lugares' : 'Buscar viajes o destinos'"
+          aria-label="Buscar en el listado" />
+        <button type="submit">Buscar</button>
+      </form>
     </div>
   </section>
+
+  @if (authenticated() && activeSection() === 'events') {
+    <nav class="plan-summary" aria-label="Resumen personal">
+      <button type="button" (click)="eventListViewSelected.emit('joined'); plansRequested.emit()"
+        [disabled]="!myJoinedEventsCount()">
+        <span><i class="pi pi-calendar"></i></span>Mis próximos planes<strong>{{ myJoinedEventsCount() }}</strong>
+      </button>
+      <button type="button" (click)="eventListViewSelected.emit('groups'); plansRequested.emit()"
+        [disabled]="!joinedEventsCount()">
+        <span><i class="pi pi-users"></i></span>De mis grupos<strong>{{ joinedEventsCount() }}</strong>
+      </button>
+      <button type="button" (click)="eventListViewSelected.emit('saved'); plansRequested.emit()">
+        <span><i class="pi pi-heart-fill"></i></span>Favoritos<strong>{{ favoriteEvents().length }}</strong>
+      </button>
+      <button type="button" (click)="eventListViewSelected.emit('attended'); plansRequested.emit()"
+        [disabled]="!attendedEventsCount()">
+        <span><i class="pi pi-check-circle"></i></span>Asistidos<strong>{{ attendedEventsCount() }}</strong>
+      </button>
+    </nav>
+    @if (highlights().length) {
+      <div class="personal-highlights">
+        @for (item of highlights(); track item.title) {
+          @if (item.event; as plan) {
+            <a [routerLink]="['/eventos/detalles', plan._id]">
+              @if (plan.imageUrl) {
+                <img [src]="plan.imageUrl" alt="" />
+              }
+              <div>
+                <span>{{ item.title }}</span>
+                <strong>{{ plan.title }}</strong>
+                <small>{{ plan.startsAt | date: "d MMM · HH:mm" : '' : 'es-ES' }} · {{ plan.location }}</small>
+              </div>
+              <i class="pi pi-arrow-right" aria-hidden="true"></i>
+            </a>
+          }
+        }
+      </div>
+    }
+  }
 
   @if (activeSection() === 'events') {
     <app-group-collection

@@ -17,7 +17,7 @@
 .detail-cover-placeholder {
   display: grid;
   place-items: center;
-  background: #eef2ff;
+  background: var(--brand-soft);
   color: var(--sea);
   font-size: 60px;
   font-weight: 800
@@ -32,7 +32,7 @@
   padding: 20px 24px;
   border: 1px solid var(--line);
   border-radius: 17px;
-  background: #f1f5f9
+  background: #eff5f1
 }
 
 .event-heading h1 {
@@ -140,7 +140,7 @@ button.detail-fact {
 .detail-interests span {
   padding: 5px 9px;
   border-radius: 999px;
-  background: #eef2ff;
+  background: var(--brand-soft);
   color: var(--sea);
   font-size: 10px;
   font-weight: 700
@@ -172,7 +172,7 @@ button.detail-fact {
 }
 
 .detail-clickable-card:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, .35);
+  outline: 3px solid rgba(0, 110, 104, .35);
   outline-offset: 2px
 }
 

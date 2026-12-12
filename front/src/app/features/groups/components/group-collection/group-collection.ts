@@ -72,11 +72,11 @@ export class GroupCollection {
 
   private readonly sourceGroups = computed(() => {
     if (this.displayMode() === 'all') return this.allGroups();
-    if (!this.authenticated()) return [];
+    if (!this.authenticated()) return this.allGroups();
     return this.visibleTab() === 'suggested' ? this.suggestedGroups() : this.personalGroups();
   });
   readonly visibleGroups = computed(() =>
-    this.displayMode() === 'all'
+    this.displayMode() === 'all' || this.filters().search
       ? filterGroups(this.sourceGroups(), this.filters())
       : this.sourceGroups(),
   );

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="18" fill="#101D2B"/>
-  <rect x="12" y="13" width="40" height="39" rx="9" fill="#F7F3EA"/>
-  <path d="M21 13h22a9 9 0 0 1 9 9v2H12v-2a9 9 0 0 1 9-9Z" fill="#0E7C7B"/>
-  <path d="M22 10v8m20-8v8" fill="none" stroke="#F7F3EA" stroke-width="4" stroke-linecap="round"/>
-  <path d="M32 28c-5.8 0-10 4-10 9.2C22 43 32 54 32 54s10-11 10-16.8C42 32 37.8 28 32 28Z" fill="#FF6B5E"/>
-  <circle cx="32" cy="37" r="3.3" fill="#F7F3EA"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" role="img" aria-labelledby="title">
+  <title id="title">Plandeando</title>
+  <path fill="#f46a45" d="M32 71C21 60 2 45 2 31a30 30 0 1 1 60 0c0 14-19 29-30 40Z"/>
+  <circle cx="32" cy="31" r="21" fill="#fff8ee"/>
+  <circle cx="34" cy="22" r="4" fill="#ffb24c"/>
+  <path fill="#0c6471" d="m15 43 12-17 8 10 5-7 9 14a21 21 0 0 1-34 0Z"/>
+  <path fill="#1e9e9a" d="m23 50 17-21 9 14a21 21 0 0 1-26 7Z"/>
 </svg>

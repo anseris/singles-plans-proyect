@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: calc(100vh - var(--header-height));
-  background: linear-gradient(180deg, #f1f5f9 0, var(--cream) 280px);
+  background: linear-gradient(180deg, #eff5f1 0, var(--cream) 280px);
 }
 
 .trip-booking-page {
@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid rgb(15 23 42 / 8%);
+  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 22px;
   background: var(--paper);
   box-shadow: var(--shadow-md);
@@ -22,7 +22,7 @@
 
 .booking-hero-media {
   min-height: 220px;
-  background: #eef2ff;
+  background: var(--brand-soft);
 }
 
 .booking-hero-media img {
@@ -98,7 +98,7 @@
   display: grid;
   gap: 18px;
   padding: 24px;
-  border: 1px solid rgb(15 23 42 / 8%);
+  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 18px;
   background: var(--paper);
   box-shadow: var(--shadow-sm);
@@ -185,7 +185,7 @@
   display: grid;
   gap: 14px;
   padding: 24px;
-  border: 1px solid rgb(15 23 42 / 8%);
+  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 20px;
   background: var(--paper);
   box-shadow: var(--shadow-md);
@@ -336,7 +336,7 @@
   max-width: 720px;
   margin: 26px auto 0;
   padding: 44px 32px;
-  border: 1px solid rgb(15 23 42 / 8%);
+  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 24px;
   background: var(--paper);
   box-shadow: var(--shadow-md);
@@ -377,7 +377,7 @@
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #f8fafc;
+  background: #f8faf7;
   text-align: left;
 }
 
@@ -472,7 +472,7 @@
     padding: 12px 16px;
     border-top: 1px solid var(--line);
     background: var(--paper);
-    box-shadow: 0 -8px 30px rgb(15 23 42 / 12%);
+    box-shadow: 0 -8px 30px rgb(16 53 56 / 12%);
   }
 
   .booking-dock small {

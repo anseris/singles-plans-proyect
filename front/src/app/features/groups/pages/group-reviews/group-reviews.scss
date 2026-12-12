@@ -29,14 +29,14 @@
 .review-event i { margin-right:6px; color:var(--sea); }
 .review-event a { color:var(--sea); font-weight:700; text-decoration:none; }
 .review-event a:hover { text-decoration:underline; }
-.organizer-reply { margin-top:14px; padding:14px 16px; border-left:4px solid #c7d2fe; border-radius:0 12px 12px 0; background:#f8fafc; }
+.organizer-reply { margin-top:14px; padding:14px 16px; border-left:4px solid #a5dace; border-radius:0 12px 12px 0; background:#f8faf7; }
 .organizer-reply-label { margin:0 0 6px; color:var(--sea); font-size:12px; font-weight:800; }
 .organizer-reply-label i { margin-right:6px; }
 .organizer-reply-content { margin:0; color:var(--ink); line-height:1.65; white-space:pre-wrap; }
 .reply-box { margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
 .reply-label { display:block; margin-bottom:8px; color:var(--ink); font-size:13px; font-weight:700; }
 .reply-input { width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:12px; font:inherit; font-size:14px; resize:vertical; min-height:84px; }
-.reply-input:focus { outline:2px solid #c7d2fe; border-color:var(--sea); }
+.reply-input:focus { outline:2px solid #a5dace; border-color:var(--sea); }
 .reply-actions { display:flex; justify-content:flex-end; margin-top:10px; }
 @media (max-width: 700px) {
   .group-reviews-page { padding: 24px 16px 48px; }

@@ -4,9 +4,10 @@
   }
   <div class="section-heading">
     <div>
+      <i class="pi pi-users group-heading-icon" aria-hidden="true"></i>
       <p class="eyebrow">{{ displayMode() === 'all' ? 'COMUNIDADES DE LA PLATAFORMA' : 'CREA TU PROPIA COMUNIDAD' }}</p>
-      <h2>{{ displayMode() === 'all' ? 'Todos los grupos' : 'Grupos' }}</h2>
-      <p>{{ displayMode() === 'all' ? 'Explora todas las comunidades y encuentra gente con quien compartir tus próximos planes.' : 'Descubre comunidades y encuentra gente con quien compartir tus próximos planes.' }}</p>
+      <h2>{{ displayMode() === 'all' ? 'Todos los grupos' : 'Grupos para compartir' }}</h2>
+      <p>{{ displayMode() === 'all' ? 'Explora todas las comunidades y encuentra gente con quien compartir tus próximos planes.' : 'Encuentra tu grupo y comparte una afición.' }}</p>
     </div>
     <div class="section-heading-actions all-events-heading-actions">
       @if (displayMode() === 'all') {
@@ -40,6 +41,13 @@
             <span aria-hidden="true">{{ activeFilterCount() }}</span>
           }
         </button>
+      }
+      @if (displayMode() === 'carousel') {
+        <label class="group-search">
+          <i class="pi pi-search"></i>
+          <input type="search" placeholder="Buscar grupos…" aria-label="Buscar grupos"
+            [ngModel]="filters().search" (ngModelChange)="setSearch($event)" />
+        </label>
       }
       <p-button label="Crear grupo" icon="pi pi-users" (onClick)="createRequested.emit()" />
     </div>
@@ -167,6 +175,8 @@
         </button>
       }
     </div>
+  } @else if (filters().search) {
+    <p class="community-group-empty" role="status">No hay grupos para esa búsqueda.</p>
   } @else if (!authenticated() && displayMode() === 'carousel') {
     <div class="community-group-empty">
       <i class="pi pi-lock"></i><span>Inicia sesión para ver tus grupos.</span>

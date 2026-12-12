@@ -4,10 +4,25 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 28px;
+  padding: 164px 28px 28px;
   border: 1px solid var(--line);
   border-radius: 22px 22px 0 0;
-  background: #fff;
+  position: relative;
+  background: white;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 145px;
+    background: url('/costa.jpg') center / cover;
+    border-radius: 22px 22px 0 0;
+  }
+  app-user-avatar {
+    position: relative; margin-top: -66px;
+    padding: 5px;
+    background: white;
+    border-radius: 50%;
+  }
 }
 
 .profile-heading h1 {
@@ -25,7 +40,7 @@
   margin-left: auto;
   padding: 10px 16px;
   border-radius: 999px;
-  background: #eef2ff;
+  background: var(--brand-soft);
   color: var(--sea);
   font-size: 13px;
   font-weight: 700;
@@ -44,7 +59,7 @@
 .profile-row:last-child { border-bottom: 0; }
 .profile-row strong { font-size: 14px; overflow-wrap: anywhere; }
 
-.profile-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #eef2ff; color: var(--sea); }
+.profile-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--brand-soft); color: var(--sea); }
 
 .profile-group-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
 .profile-group-tabs button { padding: 9px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 700; }
@@ -52,10 +67,10 @@
 
 .profile-group-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .profile-group-list a { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; transition: background 0.18s, border-color 0.18s; }
-.profile-group-list a:hover { border-color: var(--mist); background: #f8fafc; }
+.profile-group-list a:hover { border-color: var(--mist); background: #f8faf7; }
 
 .profile-group-image { width: 46px; height: 46px; flex: none; border-radius: 12px; object-fit: cover; }
-.profile-group-placeholder { display: grid; place-items: center; background: #eef2ff; color: var(--sea); font: 800 18px Inter, sans-serif; }
+.profile-group-placeholder { display: grid; place-items: center; background: var(--brand-soft); color: var(--sea); font: 800 18px Inter, sans-serif; }
 .profile-group-info { display: grid; gap: 2px; min-width: 0; }
 .profile-group-info strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-group-info small { color: var(--muted); font-size: 12px; }
@@ -72,7 +87,7 @@
 
 @media (max-width: 620px) {
   .profile-page { padding: 24px 14px 56px; }
-  .profile-header { align-items: flex-start; flex-wrap: wrap; gap: 14px; padding: 20px 18px; }
+  .profile-header { align-items: flex-start; flex-wrap: wrap; gap: 14px; padding: 164px 18px 20px; }
   .profile-edit-link { margin-left: 0; }
   .profile-column { padding: 22px 18px; }
 }

@@ -588,6 +588,7 @@
                       [attr.aria-pressed]="interests().includes(interest)"
                       (click)="toggleInterest(interest)"
                     >
+                      <i [class]="interests().includes(interest) ? 'pi pi-check-circle' : 'pi pi-star'" aria-hidden="true"></i>
                       {{ interest }}
                     </button>
                   }

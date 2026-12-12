@@ -222,7 +222,7 @@
 .group-preview-placeholder {
   display: grid;
   place-items: center;
-  background: #eef2ff;
+  background: var(--brand-soft);
   color: var(--sea);
   font: 800 68px Inter, sans-serif;
 }
@@ -256,7 +256,7 @@
 .group-preview-interests span {
   padding: 6px 10px;
   border-radius: 999px;
-  background: #eef2ff;
+  background: var(--brand-soft);
   color: var(--sea);
   font-size: 11px;
   font-weight: 700;
@@ -405,7 +405,7 @@
 
 .pro-billing-option.selected {
   border-color: var(--sea);
-  background: #eef2ff;
+  background: var(--brand-soft);
 }
 
 .pro-billing-option-main {

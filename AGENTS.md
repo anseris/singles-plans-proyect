@@ -1,0 +1,135 @@
+# Plandeando
+
+Guía para trabajar en todo el repositorio. Responde en español y mantén en español los textos visibles. «SinglesPlans» y «singles-plans» aparecen en nombres técnicos, almacenamiento y documentación histórica. Conserva esos identificadores salvo que la tarea incluya su migración.
+
+## Arquitectura y fuentes de referencia
+
+Dos proyectos npm independientes, cada uno con su propio package.json, package-lock.json y tsconfig.json. No hay scripts npm en la raíz. La SPA Angular consume una API REST Express que persiste en MongoDB. El contrato se mantiene en ambos proyectos mediante tipos separados. Para resolver discrepancias con los README, consulta los manifiestos, las rutas, los controladores y los esquemas actuales. Por ejemplo, el frontend actual usa componentes propios y SCSS. PrimeNG y PrimeFlex no figuran en sus dependencias.
+
+- `front/` usa Angular y CLI 21.2, TypeScript 5.9, RxJS 7.8, SCSS, Vitest y jsdom. `angular.json` define compilación, presupuestos de tamaño, servidor, proxy y pruebas.
+- `back/` usa Node.js, TypeScript 5.9 estricto, ESM, Express 5, Mongoose 9, dotenv, cors, bcryptjs, jsonwebtoken, Multer y Nodemailer. Desarrollo con tsx y pruebas con node:test y mongodb-memory-server.
+- Flujo habitual de lectura o escritura en la web: página o componente → fachada o servicio de dominio → HttpClient → interceptor → router Express → middleware → controlador → servicios y modelos Mongoose. Los controladores también consultan directamente los modelos.
+
+## Preparación y comandos
+
+Usa Node.js 22 actualizado y npm (el frontend declara npm 11.21.1). Necesitas una instancia de MongoDB accesible para ejecutar la API. Emplea una base de desarrollo aislada. El arranque escribe en ella y algunas lecturas disparan limpiezas.
+
+Desde la raíz, en una terminal PowerShell para la API:
+
+```powershell
+Set-Location back
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Configura .env antes de arrancar
+npm run dev
+```
+
+Define `MONGODB_URI` y un `JWT_SECRET` aleatorio de al menos 32 caracteres. Por defecto la API escucha en el puerto 3000 y permite el origen http://localhost:4200. Comprueba `GET http://localhost:3000/api/health` y el campo `ok`.
+
+Desde la raíz, en otra terminal para la web:
+
+```powershell
+Set-Location front
+npm ci
+npm start
+```
+
+Abre http://localhost:4200. `front/proxy.conf.json` redirige `/api` y `/uploads` a http://localhost:3000. Si cambias el puerto revisa también el proxy, los orígenes y los callbacks. En despliegue configura esas rutas en el servidor web y permite recargar rutas Angular profundas.
+
+| Directorio | Comando | Resultado |
+| --- | --- | --- |
+| back | `npm run build` | tsc compila src en dist con ES2022 y NodeNext |
+| back | `npm start` | Ejecuta dist/server.js tras compilar |
+| back | `npm test` | Ejecuta en serie los archivos enumerados en package.json |
+| front | `npm run build` | Compila la aplicación con Angular CLI |
+| front | `npm run watch` | Recompila en modo desarrollo al cambiar archivos |
+| front | `npm test` o `npm test -- --watch=false` | Pruebas Angular interactivas o en una sola pasada |
+
+No hay script npm de lint. Para instalar dependencias nuevas usa npm en el subproyecto afectado y revisa su archivo de bloqueo. No edites dist ni node_modules.
+
+### Configuración e integraciones
+
+- Usa `back/.env.example` como plantilla. `PORT`, `FRONTEND_ORIGIN` y `API_ORIGIN` configuran puertos y URL. Revisa las variables de Google, Facebook y Apple en `oauth.controller.ts`, incluidas las redirecciones por proveedor. Reserva `OAUTH_DEMO=1` para desarrollo.
+- El correo de recuperación y de difusión de eventos utiliza la configuración SMTP. Para Turnstile coordina `TURNSTILE_SECRET_KEY` del servidor con la clave pública `turnstileSiteKey`. Consulta `front/public/singlesplans-config.js` y `core/runtime-config.d.ts` para `window.SINGLESPLANS_CONFIG` y `apiOrigin`. Todo lo que se entrega al navegador es público.
+- En `back/src/scripts/`, `npm run seed:admin` usa `ADMIN_EMAIL` para promover una cuenta existente. Para crearla proporciona también `ADMIN_PASSWORD`. Ejecuta los comandos desde `back/`. Renueva la sesión tras cambiar el rol. `npm run seed:events` y `npm run seed:organizers` generan datos. Comprueba el destino antes de usar estos scripts. No los ejecutes como parte de una verificación ordinaria.
+- No versiones secretos, archivos .env, tokens, avatares locales ni datos personales de pruebas. Evita registrar documentos de identidad, credenciales o conversaciones.
+
+## Frontend
+
+Las rutas siguientes de archivos Angular son relativas a `front/src/app/`. `front/src/main.ts` arranca la aplicación. `app.config.ts` registra los datos regionales es-ES, router, gestión de errores globales y HttpClient. `app.ts` y `app.html` componen la cabecera, router-outlet, pie, formularios de sesión y diálogos compartidos.
+
+### Estado y componentes
+
+- `core/auth/auth.service.ts` mantiene el usuario en una señal. Busca `singles-plans-token` primero en sessionStorage y después en localStorage para sesiones recordadas. El cierre limpia ambos. `auth.interceptor.ts` añade Bearer únicamente a URL que empiezan por `/api/`. Una URL absoluta cambia ese comportamiento.
+- `core/application/singles-plans.facade.ts` contiene SinglesPlansFacade. Coordina Router, AuthService, EventsService, GroupsService y TripsService, el estado compartido y los formularios. Antes de duplicar una carga, comprueba los datos derivados y las recargas de la fachada. Varias páginas consultan servicios directamente.
+- `features/<dominio>/` agrupa páginas en pages, componentes locales en components, clientes HTTP en data-access, tipos en models y lógica auxiliar en utils o directives cuando procede.
+- `layout/site-header/` consume AuthService, MessagesService y Router. `shared/components/` contiene site-footer, user-avatar, user-info, vistas de detalle de grupo y evento, editor y visor de texto enriquecido y turnstile-widget. UserInfo conecta perfil público, sesión, mensajería y fachada.
+- `shared/design-system/` exporta button, checkbox, dialog, input, password y tag. Revisa `shared/utils/` para texto, contenido enriquecido y detalle de evento. Los estilos globales parten de `front/src/styles.scss` y los parciales de `front/src/styles/` separan tokens, iconos, estructura, páginas y componentes.
+
+### Navegación y dependencias por funcionalidad
+
+`app.routes.ts` asigna componentes directamente. La raíz y el comodín redirigen a `/eventos`. Mantén las rutas específicas antes de las parametrizadas y el comodín al final. No hay guardas canActivate declaradas en esta tabla. La autorización se comprueba en la API.
+
+| Rutas de la SPA | Componentes y responsabilidades |
+| --- | --- |
+| `/eventos`, `/viajes` | EventsList elige la sección mediante data.section. Usa fachada, Router e IpGeolocationService. Revisa event-card, trip-card, group-collection y los filtros, sugerencias y agrupación por día al cambiar los listados. |
+| `/eventos/todos`, `/eventos/crear`, `/eventos/detalles/:id` y su sufijo `/asistentes` | AllEventsPage, EventCreatePage, EventDetailPage y EventAttendeesPage combinan fachada y EventsService. App y el detalle comparten AttendanceConfirmationService. La directiva Photon y sus tipos gestionan el autocompletado de lugares. |
+| `/grupos/todos`, `/grupos/crear`, `/grupos/:id`, `/grupos/:id/resenas` | Listado, formulario, detalle, membresía y reseñas. GroupReviewsPage usa GroupsService y EventsService. |
+| `/grupos/crear/pago`, `/eventos/crear/pago` | GroupPaymentPage distingue eventos mediante data.paymentMode. Simula el pago y llama a submitGroup o submitEvent de la fachada. No hay confirmación de cobro real en este flujo. |
+| `/viajes/detalles/:id` y su sufijo `/inscripcion` | TripDetailPage y TripBookingPage consultan TripsService. La inscripción también usa la fachada. |
+| `/organizador` | OrganizerPage usa fachada y Router para la gestión propia. Organizador no es un tercer rol JWT. |
+| `/cuenta/perfil`, `/cuenta/configuracion`, `/cuenta/restablecer`, `/cuenta/oauth/callback` | Perfil y configuración usan AuthService y GroupsService. SettingsPage gestiona también suscripciones. ResetPassword y OAuthCallback completan los flujos de acceso. |
+| `/mensajes` | MessagesPage usa MessagesService, AuthService, fachada y parámetros de navegación para conversaciones, lectura y envío. |
+| `/administracion` | AdminPage selecciona vistas con data.adminPage. Revisa admin-page-view.model.ts, AdminDashboard, AdminService, AdminTrips y AdminTripCreate al añadir una vista. |
+
+Bajo `/administracion/eventos` existen `lista`, `intereses`, `planes`, `grupos` y `denuncias`. Bajo `/administracion/viajes` existen `gestionar`, `anadir`, `editar/:id`, `listado`, `categorias` y `seguros`. Los dos últimos incluyen `lista` y `anadir`.
+
+## Backend
+
+En `back/src/`, `server.ts` carga dotenv, valida el secreto, conecta MongoDB, programa la limpieza horaria de suscripciones y abre el puerto. `app.ts` configura CORS, desactiva ETag y caché de la API, admite JSON de hasta 12 MB y formularios, sirve `/uploads/avatars` desde el directorio de trabajo y devuelve un mensaje genérico ante errores internos. Arranca desde back para resolver correctamente las rutas locales.
+
+- `routes/*.routes.ts` enlaza métodos HTTP y middleware con `controllers/*.controller.ts`. Las reseñas se reparten entre eventos y grupos. Las reservas de viaje tienen su propio controlador.
+- `middleware/auth.middleware.ts` verifica JWT y coloca userId y role en req.auth. optionalAuth permite continuar como visitante, requireAuth exige token válido (401) y requireAdmin exige rol admin (403). Comprueba además propiedad, pertenencia y permisos sobre cada recurso en el controlador. `middleware/upload.middleware.ts` gestiona avatares.
+- `services/` concentra emisión de tokens, ciclo de vida de cuentas, permisos de contacto, bloqueos, tratamiento de descripciones, validación de entradas de eventos y viajes, correo, notificaciones de reseñas, Turnstile y suscripciones.
+- `models/*.model.ts` define esquemas e índices. `config/database.ts` crea colecciones faltantes e índices de los modelos enumerados y asigna active a inscripciones y grupos antiguos sin estado. PlanSettings tiene esquema propio y no figura en esa lista explícita.
+
+### Mapa de la API
+
+Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de petición y respuestas exactas consulta juntos el router, el controlador y el cliente Angular correspondiente.
+
+| Prefijo | Operaciones |
+| --- | --- |
+| `/auth` | Registro, login, password/forgot y password/reset, OAuth por proveedor y callback GET o POST. Con sesión, GET/PATCH/DELETE me, desactivación, reactivación y cambio de contraseña. |
+| `/users` | GET /:id con sesión opcional. Con sesión, POST o DELETE /:id/block y POST /:id/report. |
+| `/groups`, `/interests` | Listado, planes, detalles y reseñas. Intereses públicos en /interests. Con sesión, /groups/mine, /groups/interests, creación, edición, eliminación y acciones join, leave y cancel. |
+| `/events` | Listado, /:id/details y /:id/reviews con sesión opcional. POST /:id/share para correo. Con sesión, mine, favorites, pending-reviews, asistentes, creación, edición, cancelación, eliminación, reseñas y respuestas. POST y DELETE sobre /:id/enroll y /:id/favorite. |
+| `/trips` | GET listado y /:id públicos. POST /:id/bookings requiere sesión. |
+| `/subscriptions` | Con sesión, GET resumen, PATCH /:groupId para cambiar de plan y POST /:groupId/cancel para solicitar la baja. |
+| `/messages` | Todo requiere sesión. GET lista, POST /conversations inicia conversación, GET o POST /:id consulta o envía y POST /:id/read marca lectura. |
+| `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, eventos con archive y restore, trips, trip-categories, trip-insurances y reports con dismiss, message o delete-user. |
+
+### Relaciones e invariantes
+
+1. **Cuenta y privacidad.** User tiene correo único, roles user y admin y preferencias de contacto. UserBlock es direccional y único por blocker y blocked. UserReport admite pending, reviewed y dismissed. Al cambiar visibilidad revisa perfiles, asistentes, recuentos, conversaciones y moderación. Examina `account-lifecycle.ts` antes de cambiar desactivación o borrado.
+2. **Grupos.** Group tiene nombre único, creador, estado active o cancelled y plan standard o pro. GroupMembership es único por grupo y usuario. GroupInterest usa una clave única. PlanSettings centraliza precios y eventos gratuitos. Revisa la fachada y la configuración del administrador antes de modificar los límites. Pro admite periodos monthly, semiannual y annual.
+3. **Bajas.** La baja programada usa subscriptionCancelAt y el fin de mes del servidor. `services/subscriptions.ts` elimina grupos vencidos, sus eventos, inscripciones, reseñas y membresías. Se ejecuta cada hora y al pasar por las rutas de grupos, eventos y suscripciones. Distingue este borrado de la cancelación por estado. Prueba fechas límite y ejecuciones repetidas en una base aislada.
+4. **Eventos.** La creación comunitaria exige un grupo activo del creador y genera un Event pending. Los demás estados son published, rejected, cancelled y archived. El listado público contempla eventos futuros publicados y cancelados. Revisa el estado previo al restaurar archivados. Los favoritos pertenecen al usuario. Enrollment y EventReview tienen cada uno índice único por evento y usuario. Las reseñas admiten actualización y respuesta.
+5. **Aforo.** Mantén coordinados Enrollment, su estado active o cancelled y enrolledCount. Conserva la actualización condicional de capacidad y la compensación ante errores. Prueba doble inscripción, última plaza concurrente, baja y reinscripción.
+6. **Viajes.** Aunque Event admite event, trip y excursion, el catálogo de viajes usa Trip, TripCategory, TripInsurancePlan y TripBooking. La reserva es única por viaje y usuario y conserva datos personales, seguros, parada, importes desglosados, total y aceptación de condiciones. Valida opciones e importes en el servidor y evita exponer estos datos en el catálogo público.
+7. **Mensajería.** ChatConversation identifica la pareja con pairKey única e inmutable. ChatMessage indexa conversación y fecha, además de destinatario, lectura y conversación. Al cambiar mensajes revisa permisos de contacto, bloqueos, avisos de reseñas y contador de la cabecera.
+
+## Convenciones y procedimiento de cambio
+
+- Sigue el estilo local de TypeScript estricto, nombres técnicos en inglés, clases PascalCase, miembros camelCase, archivos en kebab-case y sufijos como .service.ts, .model.ts y .controller.ts. En back conserva las extensiones .js de los imports relativos de TypeScript por NodeNext.
+- En Angular usa componentes standalone, inject, señales para estado y computed para derivados según el patrón vecino. Mantén plantillas HTML y estilos SCSS junto al componente. Respeta `front/.prettierrc` (100 columnas, comillas simples y parser Angular para HTML). Reutiliza tokens y controles compartidos. Conserva accesibilidad por teclado, etiquetas y estados de carga, vacío y error.
+- Para cambiar un campo sigue el recorrido esquema → validación de entrada → controlador y serialización → modelo Angular → servicio HTTP → fachada o página → plantilla y pruebas. Verifica nombres de identificadores, fechas, valores opcionales y compatibilidad con documentos existentes. Si añades un modelo revisa índices, inicialización, datos antiguos y borrados relacionados.
+- Para añadir una ruta revisa método, orden, autenticación, permisos y errores en Express. Actualiza el cliente de data-access y, si hay pantalla, app.routes.ts, navegación y datos de ruta. Conserva las respuestas de error con message. No confíes en que ocultar un botón proteja una operación.
+- Para modificar event-card revisa sus entradas y salidas y localiza todos los usos del selector en plantillas. Comprueba navegación al detalle, interacción con acciones internas y representación en móvil y escritorio. Mantén el filtrado y las sugerencias en las utilidades de dominio.
+- Para contenido enriquecido revisa juntos editor, visor, `shared/utils/rich-text.ts` y `back/src/services/description.ts`. Mantén la sanitización al guardar y representar contenido.
+- Antes de editar revisa `git status --short`. Respeta cambios ajenos y limita el alcance al encargo. Evita reformateos globales. Actualiza esta guía cuando cambien contratos, rutas, comandos o reglas de negocio.
+
+### Comprobación antes de entregar cambios de código
+
+- Ejecuta compilación y pruebas de cada lado afectado. Si cambia un contrato, verifica ambos. En Angular añade pruebas .spec.ts junto al código. En back usa `test/helpers.ts` y registra los nuevos archivos .test.ts en el script test, que enumera explícitamente cuenta, administración, favoritos, perfil público, reseñas y suscripciones. MongoDB en memoria puede requerir descargar el binario en la primera ejecución.
+- Prueba los recorridos afectados como visitante, usuario, propietario y administrador según corresponda. Incluye acceso directo por URL, recarga, sesión caducada y errores de permisos. Para cambios visuales revisa los distintos tamaños de pantalla.
+- Revisa `git diff --check`, `git diff` y `git status --short`. Indica qué verificaste y qué quedó sin ejecutar. No ejecutes semillas ni operaciones de borrado sobre datos compartidos para validar una modificación.

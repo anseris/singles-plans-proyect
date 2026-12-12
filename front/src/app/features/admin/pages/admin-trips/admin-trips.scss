@@ -26,7 +26,7 @@
   display: inline-flex;
   align-items: center;
   padding: 8px 14px;
-  border: 1px solid rgb(79 70 229 / 18%);
+  border: 1px solid rgb(0 110 104 / 18%);
   border-radius: var(--radius-pill);
   background: var(--mist);
   color: var(--night);
@@ -58,7 +58,7 @@
 
 .trip-management-card:hover {
   transform: translateY(-2px);
-  border-color: rgb(79 70 229 / 35%);
+  border-color: rgb(0 110 104 / 35%);
 }
 
 .trip-management-card > span:nth-child(2) {
@@ -213,7 +213,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #f8fafc;
+  background: #f8faf7;
 }
 
 .admin-trip-row .icon-action {
@@ -237,7 +237,7 @@
 .admin-trip-placeholder {
   display: grid;
   place-items: center;
-  background: #e0e7ff;
+  background: var(--mist);
   color: var(--ocean);
   font-size: 24px;
 }

@@ -41,6 +41,8 @@ describe('PublicEventsHome', () => {
     const carousels = fixture.nativeElement.querySelectorAll(
       '.public-home-event-carousel',
     ) as NodeListOf<HTMLElement>;
+    const links = fixture.nativeElement.querySelectorAll('.intro-links a') as NodeListOf<HTMLAnchorElement>;
+    expect(Array.from(links, (link) => link.pathname)).toEqual(['/eventos/todos', '/viajes']);
     expect(carousels.length).toBe(2);
     expect(carousels[0].querySelectorAll('app-event-card').length).toBe(2);
     expect(carousels[1].querySelectorAll('app-event-card').length).toBe(2);

@@ -167,10 +167,10 @@
         }
       </div>
     } @else {
-      <button class="text-button desktop-only" type="button" (click)="loginRequested.emit()">
-        Iniciar sesión
+      <button class="text-button login-link" type="button" (click)="loginRequested.emit()">
+        <i class="pi pi-user"></i> Iniciar sesión
       </button>
-      <p-button label="Crear cuenta" (onClick)="registerRequested.emit()" />
+      <p-button label="Crear cuenta" icon="pi pi-plus" (onClick)="registerRequested.emit()" />
     }
   </div>
   <nav class="main-nav" aria-label="Navegación principal">
@@ -184,7 +184,18 @@
       routerLink="/viajes"
       (click)="sectionSelected.emit('trips')"
       [class.active]="activeSection() === 'trips' && !adminView() && !organizerView()"
-      ><i class="pi pi-map" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
+      ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
     >
+    @if (user()) {
+      <a class="account-link" routerLink="/grupos/todos" routerLinkActive="active">
+        <i class="pi pi-users"></i> Grupos
+      </a>
+      <a class="account-link" routerLink="/cuenta/perfil" routerLinkActive="active">
+        <i class="pi pi-user"></i> Mi perfil
+      </a>
+      <a class="account-link" routerLink="/cuenta/configuracion" routerLinkActive="active">
+        <i class="pi pi-cog"></i> Configuración
+      </a>
+    }
   </nav>
 </header>

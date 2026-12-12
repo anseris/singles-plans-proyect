@@ -42,6 +42,17 @@ export class EventsPage {
   readonly joinedEventsCount = input(0);
   readonly myPublishedCount = input(0);
   readonly myPendingCount = input(0);
+  readonly upcomingPlans = input<EventItem[]>([]);
+  readonly highlights = computed(() => {
+    const next = [...this.upcomingPlans()].sort(
+      (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
+    )[0];
+    const favorite = this.favoriteEvents().find((event) => event._id !== next?._id);
+    return [
+      { title: 'Tu próximo plan', event: next },
+      { title: 'De tus favoritos', event: favorite },
+    ].filter((item) => item.event !== undefined);
+  });
   readonly myJoinedEventsCount = input(0);
   readonly attendedEventsCount = input(0);
   readonly favoriteEvents = input<EventItem[]>([]);
