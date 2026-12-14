@@ -56,6 +56,7 @@ export interface ProfileInput {
   twitterUrl: string;
   linkedinUrl: string;
   avatar?: File | null;
+  avatarOptionId?: string;
   removeAvatar?: boolean;
 }
 
@@ -131,6 +132,7 @@ export class AuthService {
     body.append('twitterUrl', input.twitterUrl);
     body.append('linkedinUrl', input.linkedinUrl);
     if (input.avatar) body.append('avatar', input.avatar, input.avatar.name);
+    if (input.avatarOptionId) body.append('avatarOptionId', input.avatarOptionId);
     if (input.removeAvatar) body.append('removeAvatar', 'true');
     this.user.set(await firstValueFrom(this.http.patch<AppUser>('/api/auth/me', body)));
   }

@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import app from '../src/app.js';
+import { AvatarOption } from '../src/models/avatar-option.model.js';
 import { ChatConversation } from '../src/models/chat-conversation.model.js';
 import { ChatMessage } from '../src/models/chat-message.model.js';
 import { Enrollment } from '../src/models/enrollment.model.js';
@@ -24,6 +25,7 @@ const MODELS = [
   User,
   Group,
   GroupInterest,
+  AvatarOption,
   GroupMembership,
   Event,
   EventReview,
@@ -99,6 +101,7 @@ interface ApiOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   token?: string;
   body?: unknown;
+  form?: FormData;
 }
 
 export interface ApiResponse {
@@ -110,8 +113,10 @@ export async function api(path: string, options: ApiOptions = {}): Promise<ApiRe
   const headers: Record<string, string> = {};
   if (options.token) headers['Authorization'] = `Bearer ${options.token}`;
 
-  let body: string | undefined;
-  if (options.body !== undefined) {
+  let body: string | FormData | undefined;
+  if (options.form !== undefined) {
+    body = options.form;
+  } else if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(options.body);
   }

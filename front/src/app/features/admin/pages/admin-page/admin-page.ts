@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
+import { AdminAvatarsPage } from '../admin-avatars/admin-avatars';
 import { AdminDashboard } from '../admin-dashboard/admin-dashboard';
 import { AdminTripsPage } from '../admin-trips/admin-trips';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
@@ -23,7 +24,7 @@ interface AdminNavigationGroup {
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
+  imports: [AdminAvatarsPage, AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
@@ -38,7 +39,11 @@ export class AdminPage {
   readonly adminNavigationGroups: AdminNavigationGroup[] = [
     {
       title: 'General',
-      links: [{ label: 'Inicio de administración', route: '/administracion' }],
+            links: [
+        { label: 'Inicio de administración', route: '/administracion' },
+        { label: 'Notificaciones', route: '/administracion/notificaciones' },
+        { label: 'Avatares', route: '/administracion/avatares' },
+      ],
     },
     {
       title: 'Eventos',
@@ -107,7 +112,7 @@ export class AdminPage {
   async ngOnInit(): Promise<void> {
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
       this.page.set((data['adminPage'] as AdminPageView | undefined) ?? 'home');
-      if (this.ready() && this.page() === 'reports') void this.loadReports();
+      if (this.ready() && (this.page() === 'reports' || this.page() === 'notifications')) void this.loadReports();
     });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.tripId.set(params.get('id'));
@@ -118,7 +123,7 @@ export class AdminPage {
       return;
     }
     this.ready.set(true);
-    if (this.page() === 'reports') await this.loadReports();
+    void this.loadReports();
   }
 
   toggleAdminMenu(): void {

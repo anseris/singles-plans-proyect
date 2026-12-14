@@ -37,6 +37,15 @@ export class EventDetailPage {
   readonly managementSubmitting = signal(false);
   readonly managementError = signal('');
   readonly selectedUserId = signal('');
+  readonly organizerId = computed(() => {
+    const creator = this.event()?.createdBy;
+    return creator?._id ?? creator?.id ?? '';
+  });
+  readonly canContactOrganizer = computed(() => {
+    const organizerId = this.organizerId();
+    const user = this.vm.user();
+    return !!organizerId && (!user || organizerId !== user.id);
+  });
 
   readonly reviews = signal<EventReviewsResponse | null>(null);
   readonly reviewsLoading = signal(false);
@@ -205,6 +214,21 @@ export class EventDetailPage {
       return;
     }
     this.selectedUserId.set(id);
+  }
+
+  contactOrganizer(): void {
+    const organizerId = this.organizerId();
+    if (!organizerId) return;
+    if (!this.vm.user()) {
+      this.vm.openAuth('login');
+      return;
+    }
+    void this.router.navigate(['/mensajes'], {
+      queryParams: {
+        usuario: organizerId,
+        origen: `/eventos/detalles/${this.event()?._id ?? ''}`,
+      },
+    });
   }
 
   requestGuestAuthentication(): void {

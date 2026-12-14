@@ -1,4 +1,4 @@
-﻿<main class="admin-page">
+<main class="admin-page">
   <div class="admin-heading">
     <div>
       <p class="eyebrow">PANEL DE ADMINISTRACIÓN</p>
@@ -31,13 +31,37 @@
         >
         <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
       </a>
-      <a class="admin-navigation-card" routerLink="/administracion/viajes">
+      <a class="admin-navigation-card" routerLink="/administracion/notificaciones">
+        <span class="admin-navigation-icon pending"
+          ><i class="pi pi-bell" aria-hidden="true"></i
+        ></span>
+        <span class="admin-navigation-copy">
+          <strong>Notificaciones</strong>
+          <small>Revisa eventos pendientes de publicar y denuncias de usuarios.</small>
+          @if ((pendingReviewEvents().length + pendingReports().length) > 0) {
+            <span class="admin-notification-badge">{{ pendingReviewEvents().length + pendingReports().length }} pendientes</span>
+          } @else {
+            <span class="admin-notification-ok">No hay pendientes</span>
+          }
+        </span>
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a><a class="admin-navigation-card" routerLink="/administracion/viajes">
         <span class="admin-navigation-icon trip"
           ><i class="pi pi-send" aria-hidden="true"></i
         ></span>
         <span
           ><strong>Gestionar Viajes</strong
           ><small>Añadir viajes y consultar los que ya has creado.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/avatares">
+        <span class="admin-navigation-icon avatars"
+          ><i class="pi pi-image" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Avatares</strong
+          ><small>Añadir ilustraciones disponibles para los perfiles.</small></span
         >
         <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
       </a>
@@ -152,6 +176,79 @@
   @if (notice()) {
     <div class="alert success"><i class="pi pi-check-circle"></i>{{ notice() }}</div>
   }
+  <section class="admin-list group-management" [hidden]="page() !== 'notifications'">
+    <div class="list-heading">
+      <div>
+        <h2>Notificaciones</h2>
+        <span>{{ pendingReviewEvents().length + pendingReports().length }} pendientes</span>
+      </div>
+    </div>
+
+    <div class="notification-block">
+      <div class="notification-block-head">
+        <h3><i class="pi pi-calendar"></i> Eventos pendientes de publicación</h3>
+        <p-tag [value]="pendingReviewEvents().length + ''" [severity]="pendingReviewEvents().length ? 'warn' : 'secondary'" />
+      </div>
+      @if (pendingReviewEvents().length === 0) {
+        <p class="group-empty">No hay eventos pendientes de revisión.</p>
+      } @else {
+        <div class="notification-list">
+          @for (event of pendingReviewEvents(); track event._id) {
+            <article class="notification-item">
+              <div class="notification-item-copy">
+                <strong>{{ event.title }}</strong>
+                <small>
+                  {{ event.group?.name || 'Sin grupo asignado' }} · {{ event.location }} · {{ formatDate(event.startsAt) }}
+                </small>
+              </div>
+              <div class="notification-item-actions">
+                <button class="icon-action" type="button" [attr.aria-label]="isEventExpanded(event._id) ? 'Ocultar evento' : 'Ver evento'" [attr.title]="isEventExpanded(event._id) ? 'Ocultar evento' : 'Ver evento'" (click)="toggleEventPreview(event._id)">
+                  <i class="pi" [class.pi-eye]="!isEventExpanded(event._id)" [class.pi-eye-slash]="isEventExpanded(event._id)"></i>
+                </button>
+                <p-button label="Publicar" icon="pi pi-check" size="small" (onClick)="statusChanged.emit({ event, status: 'published' })" />
+                <p-button label="Rechazar" severity="secondary" size="small" (onClick)="statusChanged.emit({ event, status: 'rejected' })" />
+              </div>
+            </article>
+            @if (isEventExpanded(event._id)) {
+              <div class="admin-preview-panel">
+                <app-event-detail-view [event]="event" [interactive]="false" [authenticated]="true" />
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <div class="notification-block">
+      <div class="notification-block-head">
+        <h3><i class="pi pi-flag"></i> Denuncias pendientes</h3>
+        <p-tag [value]="pendingReports().length + ''" [severity]="pendingReports().length ? 'warn' : 'secondary'" />
+      </div>
+      @if (reportsLoading()) {
+        <p class="group-empty">Cargando denuncias...</p>
+      } @else if (pendingReports().length === 0) {
+        <p class="group-empty">No hay denuncias pendientes.</p>
+      } @else {
+        <div class="notification-list">
+          @for (report of pendingReports(); track report._id) {
+            <article class="notification-item">
+              <div class="notification-item-copy">
+                <strong>{{ report.reported?.name || 'Usuario eliminado' }}</strong>
+                <small>Denunciado por {{ report.reporter?.name || 'Usuario' }} · {{ formatDate(report.createdAt) }}</small>
+                <p class="notification-reason">{{ report.reason }}</p>
+              </div>
+              <div class="notification-item-actions">
+                <a class="icon-action" routerLink="/administracion/eventos/denuncias" aria-label="Ir a denuncias" title="Ir a denuncias">
+                  <i class="pi pi-arrow-right"></i>
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+        <p class="notification-more"><a routerLink="/administracion/eventos/denuncias">Ver todas las denuncias</a></p>
+      }
+    </div>
+  </section>
   <section class="admin-list group-management" [hidden]="page() !== 'groups'">
     <div class="list-heading">
       <div>
@@ -170,11 +267,11 @@
       apartado.
     </p>
     @if (groups().length > 0) {
-      <div class="group-chip-list">
+            <div class="group-chip-list">
         @for (group of groups(); track group._id) {
-          <article class="group-chip">
+          <article class="group-chip group-chip-card">
             <span class="group-avatar"><i class="pi pi-users"></i></span>
-            <span>
+            <span class="group-chip-copy">
               <strong>
                 {{ group.name }}
                 @if (group.status === 'cancelled') {
@@ -184,11 +281,33 @@
               <small
                 >{{ group.city || 'Comunidad Plandeando' }}
                 @if (group.ageRange; as ageRange) {
-                  · {{ ageRange.min }}–{{ ageRange.max }} años
+                  · {{ ageRange.min }}-{{ ageRange.max }} años
                 }
               </small>
             </span>
+            <button
+              class="icon-action group-chip-action"
+              type="button"
+              [attr.aria-label]="isGroupExpanded(group._id) ? 'Ocultar grupo' : 'Ver grupo'"
+              [attr.title]="isGroupExpanded(group._id) ? 'Ocultar grupo' : 'Ver grupo'"
+              (click)="toggleGroupPreview(group._id)"
+            >
+              <i class="pi" [class.pi-eye]="!isGroupExpanded(group._id)" [class.pi-eye-slash]="isGroupExpanded(group._id)"></i>
+            </button>
           </article>
+          @if (isGroupExpanded(group._id)) {
+            <div class="admin-preview-panel admin-preview-panel-group">
+              <div class="group-preview-card">
+                <app-group-detail-view
+                  [group]="group"
+                  [createdByName]="''"
+                  [createdById]="''"
+                  [memberCount]="0"
+                  [eventCount]="0"
+                />
+              </div>
+            </div>
+          }
         }
       </div>
     } @else {
@@ -447,7 +566,15 @@
                 (onClick)="archiveChanged.emit({ event, archived: true })"
               />
             }
-            <button
+                        <button
+              class="icon-action"
+              type="button"
+              [attr.aria-label]="isEventExpanded(event._id) ? 'Ocultar evento' : 'Ver evento'"
+              [attr.title]="isEventExpanded(event._id) ? 'Ocultar evento' : 'Ver evento'"
+              (click)="toggleEventPreview(event._id)"
+            >
+              <i class="pi" [class.pi-eye]="!isEventExpanded(event._id)" [class.pi-eye-slash]="isEventExpanded(event._id)"></i>
+            </button><button
               class="icon-action"
               type="button"
               aria-label="Editar plan"
@@ -462,9 +589,13 @@
               (click)="deleteRequested.emit(event)"
             >
               <i class="pi pi-trash"></i>
-            </button>
-          </div>
+            </button>          </div>
         </article>
+        @if (isEventExpanded(event._id)) {
+          <div class="admin-preview-panel">
+            <app-event-detail-view [event]="event" [interactive]="false" [authenticated]="true" />
+          </div>
+        }
       }
     }
   </section>

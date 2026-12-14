@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { AvatarOption } from '../models/avatar-option.model.js';
 import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
@@ -35,6 +36,7 @@ export async function connectDatabase(): Promise<void> {
     'groups',
     'groupmemberships',
     'groupinterests',
+    'avataroptions',
     'events',
     'eventreviews',
     'trips',
@@ -56,6 +58,7 @@ export async function connectDatabase(): Promise<void> {
     User.createIndexes(),
     Group.createIndexes(),
     GroupInterest.createIndexes(),
+    AvatarOption.createIndexes(),
     GroupMembership.createIndexes(),
     Event.createIndexes(),
     EventReview.createIndexes(),

@@ -17,16 +17,41 @@
 .attended-check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
 .detail-attendance {
   grid-area: attendance;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
   gap: 10px;
   min-width: 0;
   padding: 12px 15px;
   border: 1px solid #d1d2f3;
   border-radius: 13px;
   background: var(--brand-soft)
+}
+
+.detail-attendance-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.detail-attendance-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.detail-attendance-contact {
+  margin-left: auto;
+}
+
+.detail-attendance-feedback {
+  width: 100%;
+}
+
+.detail-attendance-status {
+  width: 100%;
+  text-align: start;
 }
 
 .event-owner-actions {

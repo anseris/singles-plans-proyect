@@ -3,6 +3,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EventItem } from '../../../features/events/models/event.model';
 import { meetingPointMapUrl } from '../../utils/event-detail';
+import { richTextToPlainText } from '../../utils/rich-text';
 import { RichText } from '../rich-text/rich-text';
 import { UserAvatar } from '../user-avatar/user-avatar';
 
@@ -35,6 +36,7 @@ export class EventDetailView {
     const value = this.event().timeOfDay;
     return value === 'night' ? 'Noche' : value === 'all-day' ? 'Todo el día' : 'Tarde';
   });
+  readonly hasDescription = computed(() => richTextToPlainText(this.event().description).length > 0);
 
   openOrganizer(): void {
     const id = this.organizerId();

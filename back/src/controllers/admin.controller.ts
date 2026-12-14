@@ -28,7 +28,7 @@ import { UserBlock } from '../models/user-block.model.js';
 import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
-import { notifyOwnedEventAttendeesBeforeDeletion } from '../services/account-lifecycle.js';
+import { notifyAttendeesAboutEvent, notifyOwnedEventAttendeesBeforeDeletion } from '../services/account-lifecycle.js';
 
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -551,14 +551,21 @@ export async function deleteEvent(req: Request, res: Response, next: NextFunctio
       res.status(404).json({ message: 'No se encontró el plan.' });
       return;
     }
-    const event = await Event.findByIdAndDelete(req.params['id']);
+    const event = await Event.findById(req.params['id']).select('_id title createdBy');
     if (!event) {
       res.status(404).json({ message: 'No se encontró el plan.' });
       return;
     }
+    const senderId = (req as AuthenticatedRequest).auth?.userId ?? String(event.createdBy);
+    try {
+      await notifyAttendeesAboutEvent(String(event._id), senderId, event.title, 'event-deleted');
+    } catch {
+      // La notificación no debe impedir la eliminación del evento.
+    }
+    await Event.deleteOne({ _id: event._id });
     await Promise.all([
-      Enrollment.deleteMany({ event: event.id }),
-      EventReview.deleteMany({ event: event.id }),
+      Enrollment.deleteMany({ event: event._id }),
+      EventReview.deleteMany({ event: event._id }),
     ]);
     res.status(204).end();
   } catch (error) {

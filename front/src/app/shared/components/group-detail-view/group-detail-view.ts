@@ -1,10 +1,12 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { Router } from '@angular/router';
 import type { GroupItem } from '../../../features/groups/models/group.model';
+import { richTextToPlainText } from '../../utils/rich-text';
+import { RichText } from '../rich-text/rich-text';
 
 @Component({
   selector: 'app-group-detail-view',
-  imports: [],
+  imports: [RichText],
   templateUrl: './group-detail-view.html',
   styleUrl: './group-detail-view.scss',
 })
@@ -16,6 +18,7 @@ export class GroupDetailView {
   readonly memberCount = input(0);
   readonly eventCount = input(0);
   readonly creatorSelected = output<string>();
+  readonly hasDescription = computed(() => richTextToPlainText(this.group().description).length > 0);
 
   openCreator(): void {
     const id = this.createdById();

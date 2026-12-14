@@ -78,20 +78,21 @@ Las rutas siguientes de archivos Angular son relativas a `front/src/app/`. `fron
 | `/grupos/crear/pago`, `/eventos/crear/pago` | GroupPaymentPage distingue eventos mediante data.paymentMode. Simula el pago y llama a submitGroup o submitEvent de la fachada. No hay confirmación de cobro real en este flujo. |
 | `/viajes/detalles/:id` y su sufijo `/inscripcion` | TripDetailPage y TripBookingPage consultan TripsService. La inscripción también usa la fachada. |
 | `/organizador` | OrganizerPage usa fachada y Router para la gestión propia. Organizador no es un tercer rol JWT. |
-| `/cuenta/perfil`, `/cuenta/configuracion`, `/cuenta/restablecer`, `/cuenta/oauth/callback` | Perfil y configuración usan AuthService y GroupsService. SettingsPage gestiona también suscripciones. ResetPassword y OAuthCallback completan los flujos de acceso. |
+| `/cuenta/perfil`, `/cuenta/configuracion`, `/cuenta/restablecer`, `/cuenta/oauth/callback` | Perfil y configuración usan AuthService y GroupsService. SettingsPage gestiona también suscripciones y, al pulsar la foto, permite subir una imagen o elegir un avatar del catálogo mediante AvatarsService. ResetPassword y OAuthCallback completan los flujos de acceso. |
 | `/mensajes` | MessagesPage usa MessagesService, AuthService, fachada y parámetros de navegación para conversaciones, lectura y envío. |
-| `/administracion` | AdminPage selecciona vistas con data.adminPage. Revisa admin-page-view.model.ts, AdminDashboard, AdminService, AdminTrips y AdminTripCreate al añadir una vista. |
+| `/administracion` | AdminPage selecciona vistas con data.adminPage. Revisa admin-page-view.model.ts, AdminDashboard, AdminService, AdminTrips, AdminTripCreate y AdminAvatarsPage al añadir una vista. |
 
-Bajo `/administracion/eventos` existen `lista`, `intereses`, `planes`, `grupos` y `denuncias`. Bajo `/administracion/viajes` existen `gestionar`, `anadir`, `editar/:id`, `listado`, `categorias` y `seguros`. Los dos últimos incluyen `lista` y `anadir`.
+Bajo `/administracion/eventos` existen `lista`, `intereses`, `planes`, `grupos` y `denuncias`. Bajo `/administracion/viajes` existen `gestionar`, `anadir`, `editar/:id`, `listado`, `categorias` y `seguros`. Los dos últimos incluyen `lista` y `anadir`. `/administracion/avatares` abre el catálogo de avatares gestionado por administración.
 
 ## Backend
 
-En `back/src/`, `server.ts` carga dotenv, valida el secreto, conecta MongoDB, programa la limpieza horaria de suscripciones y abre el puerto. `app.ts` configura CORS, desactiva ETag y caché de la API, admite JSON de hasta 12 MB y formularios, sirve `/uploads/avatars` desde el directorio de trabajo y devuelve un mensaje genérico ante errores internos. Arranca desde back para resolver correctamente las rutas locales.
+En `back/src/`, `server.ts` carga dotenv, valida el secreto, conecta MongoDB, siembra el catálogo de avatares, programa la limpieza horaria de suscripciones y abre el puerto. `app.ts` configura CORS, desactiva ETag y caché de la API, admite JSON de hasta 12 MB y formularios, sirve `/uploads/avatars` y `/uploads/avatar-options` desde el directorio de trabajo y devuelve un mensaje genérico ante errores internos. Arranca desde back para resolver correctamente las rutas locales.
 
 - `routes/*.routes.ts` enlaza métodos HTTP y middleware con `controllers/*.controller.ts`. Las reseñas se reparten entre eventos y grupos. Las reservas de viaje tienen su propio controlador.
 - `middleware/auth.middleware.ts` verifica JWT y coloca userId y role en req.auth. optionalAuth permite continuar como visitante, requireAuth exige token válido (401) y requireAdmin exige rol admin (403). Comprueba además propiedad, pertenencia y permisos sobre cada recurso en el controlador. `middleware/upload.middleware.ts` gestiona avatares.
 - `services/` concentra emisión de tokens, ciclo de vida de cuentas, permisos de contacto, bloqueos, tratamiento de descripciones, validación de entradas de eventos y viajes, correo, notificaciones de reseñas, Turnstile y suscripciones.
 - `models/*.model.ts` define esquemas e índices. `config/database.ts` crea colecciones faltantes e índices de los modelos enumerados y asigna active a inscripciones y grupos antiguos sin estado. PlanSettings tiene esquema propio y no figura en esa lista explícita.
+- `services/avatar-catalog.ts` siembra al arrancar doce avatares SVG predeterminados en `uploads/avatar-options/` y los registra en `AvatarOption`; el catálogo público y la gestión de administración se sirven desde ahí. Los archivos se escriben en el directorio de trabajo y no se versionan.
 
 ### Mapa de la API
 
@@ -101,12 +102,13 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 | --- | --- |
 | `/auth` | Registro, login, password/forgot y password/reset, OAuth por proveedor y callback GET o POST. Con sesión, GET/PATCH/DELETE me, desactivación, reactivación y cambio de contraseña. |
 | `/users` | GET /:id con sesión opcional. Con sesión, POST o DELETE /:id/block y POST /:id/report. |
+| `/avatars` | GET público con los avatares activos del catálogo. |
 | `/groups`, `/interests` | Listado, planes, detalles y reseñas. Intereses públicos en /interests. Con sesión, /groups/mine, /groups/interests, creación, edición, eliminación y acciones join, leave y cancel. |
 | `/events` | Listado, /:id/details y /:id/reviews con sesión opcional. POST /:id/share para correo. Con sesión, mine, favorites, pending-reviews, asistentes, creación, edición, cancelación, eliminación, reseñas y respuestas. POST y DELETE sobre /:id/enroll y /:id/favorite. |
 | `/trips` | GET listado y /:id públicos. POST /:id/bookings requiere sesión. |
 | `/subscriptions` | Con sesión, GET resumen, PATCH /:groupId para cambiar de plan y POST /:groupId/cancel para solicitar la baja. |
 | `/messages` | Todo requiere sesión. GET lista, POST /conversations inicia conversación, GET o POST /:id consulta o envía y POST /:id/read marca lectura. |
-| `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, eventos con archive y restore, trips, trip-categories, trip-insurances y reports con dismiss, message o delete-user. |
+| `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, avatares, eventos con archive y restore, trips, trip-categories, trip-insurances y reports con dismiss, message o delete-user. |
 
 ### Relaciones e invariantes
 
@@ -117,6 +119,7 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 5. **Aforo.** Mantén coordinados Enrollment, su estado active o cancelled y enrolledCount. Conserva la actualización condicional de capacidad y la compensación ante errores. Prueba doble inscripción, última plaza concurrente, baja y reinscripción.
 6. **Viajes.** Aunque Event admite event, trip y excursion, el catálogo de viajes usa Trip, TripCategory, TripInsurancePlan y TripBooking. La reserva es única por viaje y usuario y conserva datos personales, seguros, parada, importes desglosados, total y aceptación de condiciones. Valida opciones e importes en el servidor y evita exponer estos datos en el catálogo público.
 7. **Mensajería.** ChatConversation identifica la pareja con pairKey única e inmutable. ChatMessage indexa conversación y fecha, además de destinatario, lectura y conversación. Al cambiar mensajes revisa permisos de contacto, bloqueos, avisos de reseñas y contador de la cabecera.
+8. **Avatares.** AvatarOption usa `key` única y distingue los predeterminados (`default-*`) de los añadidos por administración. El perfil guarda en User.avatarUrl la URL de la opción elegida; subir una foto sigue usando `/uploads/avatars/`. Al eliminar una opción personalizada se limpia avatarUrl de quienes la usaban y se borra el archivo. Los predeterminados no se eliminan y la siembra solo inserta los que faltan.
 
 ## Convenciones y procedimiento de cambio
 
@@ -130,6 +133,6 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 
 ### Comprobación antes de entregar cambios de código
 
-- Ejecuta compilación y pruebas de cada lado afectado. Si cambia un contrato, verifica ambos. En Angular añade pruebas .spec.ts junto al código. En back usa `test/helpers.ts` y registra los nuevos archivos .test.ts en el script test, que enumera explícitamente cuenta, administración, favoritos, perfil público, reseñas y suscripciones. MongoDB en memoria puede requerir descargar el binario en la primera ejecución.
+- Ejecuta compilación y pruebas de cada lado afectado. Si cambia un contrato, verifica ambos. En Angular añade pruebas .spec.ts junto al código. En back usa `test/helpers.ts` y registra los nuevos archivos .test.ts en el script test, que enumera explícitamente cuenta, administración, avatares, favoritos, perfil público, reseñas y suscripciones. MongoDB en memoria puede requerir descargar el binario en la primera ejecución.
 - Prueba los recorridos afectados como visitante, usuario, propietario y administrador según corresponda. Incluye acceso directo por URL, recarga, sesión caducada y errores de permisos. Para cambios visuales revisa los distintos tamaños de pantalla.
 - Revisa `git diff --check`, `git diff` y `git status --short`. Indica qué verificaste y qué quedó sin ejecutar. No ejecutes semillas ni operaciones de borrado sobre datos compartidos para validar una modificación.

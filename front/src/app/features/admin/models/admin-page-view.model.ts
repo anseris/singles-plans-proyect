@@ -1,5 +1,6 @@
 export type AdminPageView =
   | 'home'
+  | 'notifications'
   | 'events-home'
   | 'trips-home'
   | 'event-list'
@@ -7,6 +8,7 @@ export type AdminPageView =
   | 'plans'
   | 'groups'
   | 'reports'
+  | 'avatars'
   | 'trip-manage'
   | 'trip-create'
   | 'trip-edit'

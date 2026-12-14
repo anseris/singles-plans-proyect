@@ -1,6 +1,7 @@
 ﻿import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
+import type { AvatarOption } from '../../account/models/avatar-option.model';
 import type { AdminReport } from '../models/admin-report.model';
 import type {
   AdminTrip,
@@ -33,6 +34,21 @@ export class AdminService {
 
   deleteReportedUser(id: string): Observable<void> {
     return this.http.post<void>(`/api/admin/reports/${encodeURIComponent(id)}/delete-user`, {});
+  }
+
+  listAvatars(): Observable<AvatarOption[]> {
+    return this.http.get<AvatarOption[]>('/api/admin/avatars');
+  }
+
+  createAvatar(name: string, image: File): Observable<AvatarOption> {
+    const body = new FormData();
+    body.append('name', name);
+    body.append('avatar', image, image.name);
+    return this.http.post<AvatarOption>('/api/admin/avatars', body);
+  }
+
+  deleteAvatar(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/avatars/${encodeURIComponent(id)}`);
   }
 
   listTrips(): Observable<AdminTrip[]> {

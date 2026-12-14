@@ -153,6 +153,10 @@
 
   <section class="event-description-panel">
     <h2>Sobre el evento</h2>
-    <app-rich-text class="event-description" [html]="event().description" />
+    @if (hasDescription()) {
+      <app-rich-text class="event-description" [html]="event().description" />
+    } @else {
+      <p class="event-description-empty">Todavía no hay descripción para este evento.</p>
+    }
   </section>
 </div>

@@ -71,6 +71,12 @@ function notificationText(kind: NotificationKind, title: string): string {
   return `El organizador ha reactivado su cuenta y el evento «${title}» vuelve a estar activo. Te esperamos.`;
 }
 
+function manualNotificationText(kind: 'event-cancelled' | 'event-deleted', title: string): string {
+  return kind === 'event-cancelled'
+    ? `El organizador ha cancelado el evento «${title}».`
+    : `El organizador ha eliminado el evento «${title}».`;
+}
+
 async function notifyEnrolledUsers(
   senderId: mongoose.Types.ObjectId,
   events: NotifiableEvent[],
@@ -244,4 +250,27 @@ export async function notifyOwnedEventAttendeesBeforeDeletion(userId: string): P
 
   const events = await Event.find(eventFilter).select('_id title').lean();
   await notifyEnrolledUsers(ownerId, events, 'deleted');
+}
+
+export async function notifyAttendeesAboutEvent(
+  eventId: string,
+  senderId: string,
+  title: string,
+  kind: 'event-cancelled' | 'event-deleted',
+): Promise<void> {
+  const eventObjectId = new mongoose.Types.ObjectId(eventId);
+  const senderObjectId = new mongoose.Types.ObjectId(senderId);
+  const enrollments = await Enrollment.find({
+    event: eventObjectId,
+    status: { $ne: 'cancelled' },
+    user: { $ne: senderObjectId },
+  })
+    .populate({ path: 'user', select: '_id deactivatedAt', match: { deactivatedAt: null } })
+    .lean<LeanEnrollment[]>();
+
+  for (const enrollment of enrollments) {
+    const recipient = enrollment.user;
+    if (!recipient?._id) continue;
+    await sendNotification(senderObjectId, recipient._id, manualNotificationText(kind, title), kind);
+  }
 }

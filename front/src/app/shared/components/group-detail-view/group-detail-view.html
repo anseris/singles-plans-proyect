@@ -70,6 +70,10 @@
       }
     </div>
   }
-  <!-- <app-rich-text class="group-description" [html]="group().description" /> -->
+  @if (hasDescription()) {
+    <app-rich-text class="group-description" [html]="group().description" />
+  } @else {
+    <p class="group-description group-description-empty">Todavía no hay descripción para este grupo.</p>
+  }
   <ng-content></ng-content>
 </div>

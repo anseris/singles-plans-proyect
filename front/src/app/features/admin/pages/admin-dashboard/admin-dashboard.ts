@@ -7,10 +7,12 @@ import { proBillingDiscount, type GroupItem, type InterestItem, type ProBillingP
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import type { AdminReport } from '../../models/admin-report.model';
 import type { AdminEventTab, AdminPageView } from '../../models/admin-page-view.model';
+import { EventDetailView } from '../../../../shared/components/event-detail-view/event-detail-view';
+import { GroupDetailView } from '../../../../shared/components/group-detail-view/group-detail-view';
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiInputText, UiTag],
+  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiInputText, UiTag, EventDetailView, GroupDetailView],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss'
 })
@@ -40,7 +42,7 @@ export class AdminDashboard {
   readonly archiveChanged = output<{ event: EventItem; archived: boolean }>();
 
   interestDraft = '';
-  readonly activeEventTab = signal<AdminEventTab>('upcoming');
+    readonly activeEventTab = signal<AdminEventTab>('upcoming');
   readonly eventTabs: { id: AdminEventTab; label: string }[] = [
     { id: 'upcoming', label: 'Próximos' },
     { id: 'past', label: 'Pasados' },
@@ -49,9 +51,29 @@ export class AdminDashboard {
     { id: 'pending', label: 'Pendientes' },
     { id: 'rejected', label: 'Rechazados' },
   ];
+  readonly expandedEventId = signal<string | null>(null);
+  readonly expandedGroupId = signal<string | null>(null);
   readonly activeReportAction = signal<{ id: string; type: 'message' | 'dismiss' } | null>(null);
   readonly reportDraft = signal('');
   readonly reportToDelete = signal<AdminReport | null>(null);
+  readonly pendingReports = computed(() => this.reports().filter((report) => report.status === 'pending'));
+  readonly pendingReviewEvents = computed(() => this.events().filter((event) => event.status === 'pending'));
+
+  toggleEventPreview(eventId: string): void {
+    this.expandedEventId.update((current) => (current === eventId ? null : eventId));
+  }
+
+  toggleGroupPreview(groupId: string): void {
+    this.expandedGroupId.update((current) => (current === groupId ? null : groupId));
+  }
+
+  isEventExpanded(eventId: string): boolean {
+    return this.expandedEventId() === eventId;
+  }
+
+  isGroupExpanded(groupId: string): boolean {
+    return this.expandedGroupId() === groupId;
+  }
   readonly visibleEvents = computed(() => {
     const now = Date.now();
     return this.events().filter((event) => {
@@ -91,6 +113,7 @@ export class AdminDashboard {
   pageTitle(): string {
     return {
       home: 'Administración',
+      notifications: 'Notificaciones',
       'events-home': 'Gestionar eventos',
       'trips-home': 'Gestionar viajes',
       'event-list': 'Eventos',
@@ -98,6 +121,7 @@ export class AdminDashboard {
       plans: 'Gestión de planes',
       groups: 'Grupos',
       reports: 'Denuncias',
+      avatars: 'Avatares',
       'trip-manage': 'Viajes',
       'trip-create': 'Añadir viaje',
       'trip-edit': 'Editar viaje',
@@ -114,9 +138,11 @@ export class AdminDashboard {
   backLink(): string {
     switch (this.page()) {
       case 'home':
+      case 'notifications':
         return '/administracion';
       case 'events-home':
       case 'trips-home':
+      case 'avatars':
         return '/administracion';
       case 'trip-manage':
       case 'trip-create':

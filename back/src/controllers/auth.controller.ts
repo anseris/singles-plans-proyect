@@ -2,10 +2,11 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Request, Response, NextFunction } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { avatarFileName } from '../middleware/upload.middleware.js';
+import { AvatarOption } from '../models/avatar-option.model.js';
 import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
@@ -235,8 +236,10 @@ function avatarDirectory(): string {
 async function deleteStoredAvatar(url: string): Promise<void> {
   const prefix = '/uploads/avatars/';
   if (!url.startsWith(prefix)) return;
-  const filename = basename(url);
-  if (!filename || filename.includes('..') || filename === 'avatars') return;
+  const filename = url.slice(prefix.length);
+  // Solo se eliminan los archivos que gestiona la subida de fotos. Los avatares
+  // del catálogo viven en otro directorio y se conservan.
+  if (!/^[A-Za-z0-9-]+\.[A-Za-z0-9]+$/.test(filename)) return;
   try {
     await unlink(join(avatarDirectory(), filename));
   } catch (error) {
@@ -517,6 +520,23 @@ export async function updateProfile(
     const showInterests = readBoolean(body, 'showInterests');
     const removeAvatar = body['removeAvatar'] === true || body['removeAvatar'] === 'true';
 
+    const avatarOptionId = readString(body, 'avatarOptionId');
+    let selectedAvatarUrl = '';
+    if (avatarOptionId) {
+      if (!mongoose.isValidObjectId(avatarOptionId)) {
+        res.status(400).json({ message: 'El avatar seleccionado no es válido.' });
+        return;
+      }
+      const option = await AvatarOption.findOne({ _id: avatarOptionId, active: true })
+        .select('imageUrl')
+        .lean();
+      if (!option) {
+        res.status(400).json({ message: 'El avatar seleccionado ya no está disponible.' });
+        return;
+      }
+      selectedAvatarUrl = option.imageUrl;
+    }
+
     const previousAvatarUrl = user.avatarUrl ?? '';
     if (req.file) {
       const directory = avatarDirectory();
@@ -524,6 +544,8 @@ export async function updateProfile(
       const filename = avatarFileName(req.file.mimetype);
       await writeFile(join(directory, filename), req.file.buffer);
       user.avatarUrl = `/uploads/avatars/${filename}`;
+    } else if (selectedAvatarUrl) {
+      user.avatarUrl = selectedAvatarUrl;
     } else if (removeAvatar) {
       user.avatarUrl = '';
     }
@@ -551,7 +573,9 @@ export async function updateProfile(
 
     await user.save();
 
-    if (req.file || removeAvatar) await deleteStoredAvatar(previousAvatarUrl);
+    if (req.file || selectedAvatarUrl || removeAvatar) {
+      await deleteStoredAvatar(previousAvatarUrl);
+    }
     res.json(publicUser(user));
   } catch (error) {
     next(error);

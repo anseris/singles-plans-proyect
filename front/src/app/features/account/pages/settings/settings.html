@@ -3,14 +3,22 @@
     @if (user(); as currentUser) {
       <form (ngSubmit)="save()">
         <header class="settings-header">
-          <label class="avatar-edit" for="avatar-file" title="Cambiar imagen">
+          <button
+            class="avatar-edit"
+            type="button"
+            title="Cambiar foto de perfil"
+            aria-label="Cambiar foto de perfil"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="avatarDialogOpen()"
+            (click)="openAvatarDialog()"
+          >
             <app-user-avatar
               [name]="currentUser.name"
               [avatarUrl]="previewUrl()"
               size="large"
             />
             <span class="avatar-edit-badge"><i class="pi pi-camera"></i></span>
-          </label>
+          </button>
           <input
             id="avatar-file"
             class="file-input"
@@ -29,7 +37,7 @@
             </button>
           }
         </header>
-        <small class="avatar-hint">Pulsa la imagen para cambiarla · JPG, PNG o WebP · máximo 2 MB</small>
+        <small class="avatar-hint">Pulsa la imagen para cambiar tu foto o elegir un avatar · JPG, PNG o WebP · máximo 2 MB</small>
 
         @if (error()) {
           <div class="alert error" role="alert">{{ error() }}</div>
@@ -802,6 +810,72 @@
       <div class="alert info" role="status">Inicia sesión para cambiar tu configuración.</div>
     }
   </div>
+
+  <p-dialog
+    [visible]="avatarDialogOpen()"
+    header="Foto de perfil"
+    (visibleChange)="!$event && closeAvatarDialog()"
+    styleClass="settings-dialog avatar-dialog"
+  >
+    <div class="avatar-dialog-body">
+      @if (error()) {
+        <div class="alert error" role="alert">{{ error() }}</div>
+      }
+      <section class="avatar-upload">
+        <h3>Subir una foto</h3>
+        <p>JPG, PNG o WebP · máximo 2 MB</p>
+        <button type="button" class="avatar-upload-action" (click)="choosePhoto()">
+          <i class="pi pi-upload" aria-hidden="true"></i>
+          Seleccionar imagen
+        </button>
+      </section>
+      <div class="avatar-picker">
+        <div class="avatar-picker-heading">
+          <h3>O elige un avatar</h3>
+          <p>Selecciona una ilustración si prefieres no subir una foto.</p>
+        </div>
+        @if (avatarOptionsLoading()) {
+          <p class="avatar-picker-state" role="status">
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            Cargando avatares…
+          </p>
+        } @else if (avatarOptionsError()) {
+          <div class="alert error" role="alert">
+            {{ avatarOptionsError() }}
+            <button type="button" class="avatar-retry" (click)="loadAvatarOptions()">
+              Reintentar
+            </button>
+          </div>
+        } @else if (avatarOptions().length) {
+          <div class="avatar-options" role="radiogroup" aria-label="Avatares disponibles">
+            @for (option of avatarOptions(); track option._id) {
+              <button
+                type="button"
+                class="avatar-option"
+                role="radio"
+                [class.selected]="selectedAvatarOptionId() === option._id"
+                [attr.aria-checked]="selectedAvatarOptionId() === option._id"
+                (click)="selectAvatar(option)"
+              >
+                <app-user-avatar
+                  [name]="option.name"
+                  [avatarUrl]="option.imageUrl"
+                  size="medium"
+                />
+                <span>{{ option.name }}</span>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="avatar-picker-state">Todavía no hay avatares disponibles.</p>
+        }
+        <p class="avatar-dialog-hint">Los cambios se aplican al guardar la configuración.</p>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="dialog-cancel" (click)="closeAvatarDialog()">Cerrar</button>
+    </div>
+  </p-dialog>
 
   <p-dialog
     [visible]="passwordDialogOpen()"

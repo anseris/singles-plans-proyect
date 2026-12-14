@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import app from './app.js';
 import { connectDatabase } from './config/database.js';
+import { ensureAvatarCatalog } from './services/avatar-catalog.js';
 import { processDueSubscriptionCancellations } from './services/subscriptions.js';
 
 async function startServer(): Promise<void> {
@@ -9,6 +10,7 @@ async function startServer(): Promise<void> {
     throw new Error('Configura JWT_SECRET con al menos 32 caracteres antes de iniciar.');
   }
   await connectDatabase();
+  await ensureAvatarCatalog();
 
   const cleanupTimer = setInterval(() => {
     processDueSubscriptionCancellations().catch((error: unknown) => {

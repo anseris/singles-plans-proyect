@@ -20,55 +20,71 @@
       (organizerSelected)="openUserInfo($event)"
     >
       <section class="detail-attendance">
-        @if (item.status === 'cancelled') {
-          <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
-        } @else if (canManageEvent()) {
-          <p class="detail-owner-note">
-            Este es tu evento
-            @if (item.status === 'pending') {
-              y está pendiente de aprobación.
-            }
-          </p>
-        } @else if (item.isEnrolled && hasEnded()) {
-          @if (attendanceConfirmed()) {
-            <p class="detail-owner-note">Has asistido a este evento.</p>
-          } @else {
-            <label class="attended-check">
-              <input type="checkbox" (change)="confirmAttended()" />
-              ¿Has asistido a este evento?
-            </label>
-          }
-          <p-button
-            label="Valorar"
-            icon="pi pi-star"
-            [disabled]="!attendanceConfirmed()"
-            (onClick)="scrollToReviews()"
-          />
-        } @else if (item.isEnrolled) {
-          <p class="detail-owner-note">Ya has confirmado tu asistencia.</p>
-          <p-button
-            label="Desapuntarme"
-            icon="pi pi-times"
-            severity="secondary"
-            [loading]="unenrolling()"
-            (onClick)="unenroll()"
-          />
-        } @else if (item.status === 'published') {
-          <p-button
-            label="Asistiré"
-            icon="pi pi-check"
-            [loading]="attendanceSubmitting()"
-            (onClick)="requestAttendance()"
-            [disabled]="attendanceSubmitting() || (item.enrolledCount ?? 0) >= item.capacity"
-          />
-        } @else {
-          <p-tag value="Pendiente de aprobación" severity="warn" />
+        @if (item.status !== 'cancelled' && !canManageEvent() && item.isEnrolled && !hasEnded()) {
+          <p class="detail-owner-note detail-attendance-status">Ya has confirmado tu asistencia.</p>
         }
+        <div class="detail-attendance-main">
+          <div class="detail-attendance-primary">
+            @if (item.status === 'cancelled') {
+              <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
+            } @else if (canManageEvent()) {
+              <p class="detail-owner-note">
+                Este es tu evento
+                @if (item.status === 'pending') {
+                  y está pendiente de aprobación.
+                }
+              </p>
+            } @else if (item.isEnrolled && hasEnded()) {
+              @if (attendanceConfirmed()) {
+                <p class="detail-owner-note">Has asistido a este evento.</p>
+              } @else {
+                <label class="attended-check">
+                  <input type="checkbox" (change)="confirmAttended()" />
+                  ¿Has asistido a este evento?
+                </label>
+              }
+              <p-button
+                label="Valorar"
+                icon="pi pi-star"
+                [disabled]="!attendanceConfirmed()"
+                (onClick)="scrollToReviews()"
+              />
+            } @else if (item.isEnrolled) {
+              <p-button
+                label="Desapuntarme"
+                icon="pi pi-times"
+                severity="secondary"
+                [loading]="unenrolling()"
+                (onClick)="unenroll()"
+              />
+            } @else if (item.status === 'published') {
+              <p-button
+                label="Asistiré"
+                icon="pi pi-check"
+                [loading]="attendanceSubmitting()"
+                (onClick)="requestAttendance()"
+                [disabled]="attendanceSubmitting() || (item.enrolledCount ?? 0) >= item.capacity"
+              />
+            } @else {
+              <p-tag value="Pendiente de aprobación" severity="warn" />
+            }
+          </div>
+          @if (canContactOrganizer()) {
+            <div class="detail-attendance-contact">
+              <p-button
+                label="Contactar con el organizador"
+                icon="pi pi-envelope"
+                severity="secondary"
+                (onClick)="contactOrganizer()"
+              />
+            </div>
+          }
+        </div>
         @if (attendanceError()) {
-          <div class="alert error" role="alert">{{ attendanceError() }}</div>
+          <div class="alert error detail-attendance-feedback" role="alert">{{ attendanceError() }}</div>
         }
         @if (attendanceNotice()) {
-          <div class="alert success" role="status">{{ attendanceNotice() }}</div>
+          <div class="alert success detail-attendance-feedback" role="status">{{ attendanceNotice() }}</div>
         }
         @if (canManageEvent()) {
           <div class="event-owner-actions">

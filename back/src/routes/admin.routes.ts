@@ -1,5 +1,11 @@
 import { Router } from 'express';
 import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
+import { uploadAvatar } from '../middleware/upload.middleware.js';
+import {
+  createAvatarOption,
+  deleteAvatarOption,
+  listAdminAvatarOptions,
+} from '../controllers/avatar.controller.js';
 import {
   createEvent,
   createGroupInterest,
@@ -38,6 +44,9 @@ router.get('/groups', listGroups);
 router.delete('/groups/:id', deleteGroup);
 router.get('/interests', listGroupInterests);
 router.post('/interests', createGroupInterest);
+router.get('/avatars', listAdminAvatarOptions);
+router.post('/avatars', uploadAvatar, createAvatarOption);
+router.delete('/avatars/:id', deleteAvatarOption);
 router.get('/plans', getPlanSettings);
 router.put('/plans', updatePlanSettings);
 router.post('/events', createEvent);

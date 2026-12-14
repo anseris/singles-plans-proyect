@@ -13,6 +13,7 @@ import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { UserBlock } from '../models/user-block.model.js';
 import { User } from '../models/user.model.js';
+import { notifyAttendeesAboutEvent } from '../services/account-lifecycle.js';
 
 export async function listPublic(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -448,11 +449,19 @@ export async function deleteCommunityEvent(req: AuthenticatedRequest, res: Respo
     const filter = req.auth?.role === 'admin'
       ? { _id: id }
       : { _id: id, createdBy: req.auth?.userId };
-    const event = await Event.findOneAndDelete(filter);
+    const event = await Event.findOne(filter).select('_id title createdBy');
     if (!event) {
       res.status(404).json({ message: 'No se encontró el evento o no tienes permiso para eliminarlo.' });
       return;
     }
+
+    const senderId = req.auth?.userId ?? String(event.createdBy);
+    try {
+      await notifyAttendeesAboutEvent(String(event._id), senderId, event.title, 'event-deleted');
+    } catch {
+      // La notificación no debe impedir la eliminación del evento.
+    }
+    await Event.deleteOne({ _id: event._id });
     await Promise.all([
       Enrollment.deleteMany({ event: event._id }),
       EventReview.deleteMany({ event: event._id }),
@@ -474,7 +483,7 @@ export async function cancelCommunityEvent(req: AuthenticatedRequest, res: Respo
     const filter = req.auth?.role === 'admin'
       ? { _id: id }
       : { _id: id, createdBy: req.auth?.userId };
-    const existing = await Event.findOne(filter).select('status');
+    const existing = await Event.findOne(filter).select('status title createdBy');
     if (!existing) {
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;
@@ -488,6 +497,12 @@ export async function cancelCommunityEvent(req: AuthenticatedRequest, res: Respo
       { $set: { status: 'cancelled' } },
       { new: true, runValidators: true }
     );
+    const senderId = req.auth?.userId ?? String(existing.createdBy);
+    try {
+      await notifyAttendeesAboutEvent(String(existing._id), senderId, existing.title, 'event-cancelled');
+    } catch {
+      // La notificación no debe impedir la cancelación del evento.
+    }
     res.json(cancelled);
   } catch (error) {
     next(error);

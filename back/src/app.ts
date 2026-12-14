@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import avatarsRoutes from './routes/avatars.routes.js';
 import eventsRoutes from './routes/events.routes.js';
 import groupsRoutes from './routes/groups.routes.js';
 import interestsRoutes from './routes/interests.routes.js';
@@ -28,9 +29,14 @@ app.use(
   '/uploads/avatars',
   express.static(resolve(process.cwd(), 'uploads', 'avatars'), { maxAge: '1h' }),
 );
+app.use(
+  '/uploads/avatar-options',
+  express.static(resolve(process.cwd(), 'uploads', 'avatar-options'), { maxAge: '1h' }),
+);
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, message: 'Singles Plans API is running.' }));
 app.use('/api/auth', authRoutes);
+app.use('/api/avatars', avatarsRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/interests', interestsRoutes);
 app.use('/api/events', eventsRoutes);

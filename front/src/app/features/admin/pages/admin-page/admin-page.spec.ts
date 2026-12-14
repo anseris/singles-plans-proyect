@@ -49,6 +49,7 @@ describe('AdminPage navigation', () => {
     const navigation = fixture.nativeElement.querySelector('#admin-navigation-panel') as HTMLElement;
     expect(navigation).not.toBeNull();
     expect(navigation.querySelector('a[href="/administracion/eventos/denuncias"]')).not.toBeNull();
+    expect(navigation.querySelector('a[href="/administracion/avatares"]')).not.toBeNull();
     expect(navigation.querySelector('a[href="/administracion/viajes/seguros/anadir"]')).not.toBeNull();
 
     (fixture.nativeElement.querySelector('.admin-menu-backdrop') as HTMLButtonElement).click();

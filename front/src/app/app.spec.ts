@@ -224,7 +224,7 @@ describe('App', () => {
     });
     const fixture = await renderApp('/administracion');
 
-    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(3);
     await TestBed.inject(Router).navigateByUrl('/administracion/eventos');
     await settle(fixture);
     expect(fixture.nativeElement.textContent).toContain('Gestionar eventos');

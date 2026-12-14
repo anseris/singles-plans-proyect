@@ -1,0 +1,112 @@
+<main class="admin-page">
+  <div class="admin-heading">
+    <div>
+      <p class="eyebrow">PERSONALIZACIÓN</p>
+      <h1>Avatares</h1>
+      <p>Añade ilustraciones para que los miembros puedan elegirlas como avatar.</p>
+    </div>
+    <a class="admin-back-link" routerLink="/administracion">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> Volver
+    </a>
+  </div>
+
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="alert success" role="status">{{ notice() }}</div>
+  }
+
+  <section class="admin-list avatar-create-panel">
+    <div class="list-heading">
+      <div>
+        <h2>Añadir avatar</h2>
+        <span>JPG, PNG o WebP · máximo 2 MB</span>
+      </div>
+    </div>
+    <form class="avatar-create-form" (ngSubmit)="createAvatar()">
+      <label class="avatar-form-field">
+        <span>Nombre</span>
+        <input
+          pInputText
+          id="avatar-option-name"
+          name="avatarName"
+          maxlength="60"
+          required
+          placeholder="Ej. Exploradora"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+        />
+      </label>
+      <label class="avatar-form-field">
+        <span>Imagen</span>
+        <input
+          id="avatar-option-file"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          (change)="onFileSelected($event)"
+        />
+      </label>
+      @if (previewUrl()) {
+        <span class="avatar-create-preview">
+          <app-user-avatar
+            [name]="name() || 'Avatar'"
+            [avatarUrl]="previewUrl()"
+            size="large"
+          />
+        </span>
+      }
+      <p-button
+        label="Añadir avatar"
+        icon="pi pi-plus"
+        type="submit"
+        [loading]="saving()"
+        [disabled]="!canCreate()"
+      />
+    </form>
+  </section>
+
+  <section class="admin-list">
+    <div class="list-heading">
+      <div>
+        <h2>Avatares disponibles</h2>
+        <span>{{ avatars().length }} avatares</span>
+      </div>
+    </div>
+    @if (loading()) {
+      <div class="empty-state">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        <p>Cargando avatares...</p>
+      </div>
+    } @else if (avatars().length === 0) {
+      <div class="empty-state">
+        <i class="pi pi-image" aria-hidden="true"></i>
+        <h3>Aún no hay avatares</h3>
+        <p>Añade el primero para que aparezca en el editor de perfil.</p>
+      </div>
+    } @else {
+      <div class="admin-avatar-grid">
+        @for (avatar of avatars(); track avatar._id) {
+          <article class="admin-avatar-card">
+            <app-user-avatar [name]="avatar.name" [avatarUrl]="avatar.imageUrl" size="large" />
+            <strong>{{ avatar.name }}</strong>
+            @if (isDefault(avatar)) {
+              <span class="avatar-default-badge">Predeterminado</span>
+            } @else {
+              <button
+                class="avatar-delete"
+                type="button"
+                [disabled]="deletingId() === avatar._id"
+                [attr.aria-label]="'Eliminar avatar ' + avatar.name"
+                (click)="deleteAvatar(avatar)"
+              >
+                <i class="pi pi-trash" aria-hidden="true"></i>
+                {{ deletingId() === avatar._id ? 'Eliminando…' : 'Eliminar' }}
+              </button>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>

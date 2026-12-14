@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AuthService, type AppUser } from '../../../../core/auth/auth.service';
 import { GroupsService } from '../../../groups/data-access/groups.service';
+import { AvatarsService } from '../../data-access/avatars.service';
 import { SubscriptionsService } from '../../data-access/subscriptions.service';
 import type {
   OrganizerSubscription,
@@ -14,6 +15,7 @@ describe('SettingsPage', () => {
   const user = signal<AppUser | null>(null);
   let createInterest: ReturnType<typeof vi.fn>;
   let reactivateAccount: ReturnType<typeof vi.fn>;
+  let updateProfile: ReturnType<typeof vi.fn>;
   let loadSubscriptions: ReturnType<typeof vi.fn>;
   let cancelSubscription: ReturnType<typeof vi.fn>;
   let changeSubscriptionPlan: ReturnType<typeof vi.fn>;
@@ -92,6 +94,7 @@ describe('SettingsPage', () => {
     });
     createInterest = vi.fn();
     reactivateAccount = vi.fn();
+    updateProfile = vi.fn().mockResolvedValue(undefined);
     loadSubscriptions = vi.fn().mockReturnValue(of(overviewResponse));
     cancelSubscription = vi.fn().mockReturnValue(
       of({
@@ -106,7 +109,7 @@ describe('SettingsPage', () => {
     await TestBed.configureTestingModule({
       imports: [SettingsPage],
       providers: [
-        { provide: AuthService, useValue: { user, reactivateAccount } },
+        { provide: AuthService, useValue: { user, reactivateAccount, updateProfile } },
         {
           provide: GroupsService,
           useValue: {
@@ -115,6 +118,26 @@ describe('SettingsPage', () => {
               { _id: 'interest-2', name: 'Cine' },
             ]),
             createInterest,
+          },
+        },
+        {
+          provide: AvatarsService,
+          useValue: {
+            list: () =>
+              of([
+                {
+                  _id: 'avatar-1',
+                  name: 'Exploradora',
+                  imageUrl: '/uploads/avatar-options/default-1.svg',
+                  key: 'default-1',
+                },
+                {
+                  _id: 'avatar-2',
+                  name: 'Aventurero',
+                  imageUrl: '/uploads/avatar-options/default-2.svg',
+                  key: 'default-2',
+                },
+              ]),
           },
         },
         {
@@ -288,6 +311,68 @@ describe('SettingsPage', () => {
     expect(page.availableInterests()).toContain('Padel');
     expect(page.interestCatalog()).toEqual(['Senderismo', 'Cine']);
     expect(createInterest).not.toHaveBeenCalled();
+  });
+
+  it('abre desde la foto de perfil la opción de subir una imagen o elegir un avatar', async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+
+    const trigger = fixture.nativeElement.querySelector('.avatar-edit') as HTMLButtonElement;
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(page.avatarDialogOpen()).toBe(true);
+    const dialog = fixture.nativeElement.querySelector('.avatar-dialog') as HTMLElement;
+    expect(dialog).toBeTruthy();
+    expect(dialog.textContent).toContain('Subir una foto');
+    expect(dialog.textContent).toContain('O elige un avatar');
+    expect(dialog.querySelector('.avatar-upload-action')).toBeTruthy();
+    expect(dialog.querySelectorAll('.avatar-option')).toHaveLength(2);
+  });
+
+  it('marca el avatar actual del catálogo y permite elegir otro', async () => {
+    user.set({ ...user()!, avatarUrl: '/uploads/avatar-options/default-1.svg' });
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+
+    expect(page.avatarOptions()).toHaveLength(2);
+    expect(page.selectedAvatarOptionId()).toBe('avatar-1');
+
+    page.openAvatarDialog();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.avatar-option.selected')?.textContent,
+    ).toContain('Exploradora');
+
+    page.selectAvatar(page.avatarOptions()[1]);
+    fixture.detectChanges();
+
+    expect(page.avatarDialogOpen()).toBe(false);
+    expect(page.selectedAvatarOptionId()).toBe('avatar-2');
+    expect(page.previewUrl()).toBe('/uploads/avatar-options/default-2.svg');
+
+    page.openAvatarDialog();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.avatar-option.selected')?.textContent,
+    ).toContain('Aventurero');
+    page.closeAvatarDialog();
+    fixture.detectChanges();
+
+    await page.save();
+
+    expect(updateProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ avatarOptionId: 'avatar-2', avatar: null }),
+    );
+    expect(page.notice()).toBe('Tu configuración se ha guardado.');
   });
 
   it('incluye los tooltips de privacidad en la pestaña Seguridad', () => {

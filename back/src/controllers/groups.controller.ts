@@ -259,6 +259,11 @@ export async function createGroup(req: AuthenticatedRequest, res: Response, next
       plan,
       proBillingPeriod,
     });
+    await GroupMembership.updateOne(
+      { group: group._id, user: req.auth?.userId },
+      { $setOnInsert: { group: group._id, user: req.auth?.userId } },
+      { upsert: true }
+    );
     await User.updateOne(
       { _id: req.auth?.userId, superusuario: { $ne: true } },
       { $set: { superusuario: true } }

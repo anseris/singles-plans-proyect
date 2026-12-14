@@ -7,7 +7,9 @@ import { AuthService, type ContactPermission } from '../../../../core/auth/auth.
 import { UiDialog, UiPassword } from '../../../../shared/design-system';
 import { GroupsService } from '../../../groups/data-access/groups.service';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
+import { AvatarsService } from '../../data-access/avatars.service';
 import { SubscriptionsService } from '../../data-access/subscriptions.service';
+import type { AvatarOption } from '../../models/avatar-option.model';
 import type {
   OrganizerPlan,
   OrganizerSubscription,
@@ -65,6 +67,7 @@ function isContactPermission(value: string): value is ContactPermission {
 export class SettingsPage implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly groupsApi = inject(GroupsService);
+  private readonly avatarsApi = inject(AvatarsService);
   private readonly subscriptionsApi = inject(SubscriptionsService);
   private readonly router = inject(Router);
   private initialized = false;
@@ -124,6 +127,11 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly previewUrl = signal('');
   readonly selectedFile = signal<File | null>(null);
   readonly removeAvatar = signal(false);
+  readonly avatarOptions = signal<AvatarOption[]>([]);
+  readonly avatarOptionsLoading = signal(true);
+  readonly avatarOptionsError = signal('');
+  readonly selectedAvatarOptionId = signal('');
+  readonly avatarDialogOpen = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
@@ -196,18 +204,39 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.twitterUrl.set(current.twitterUrl ?? '');
       this.linkedinUrl.set(current.linkedinUrl ?? '');
       this.previewUrl.set(current.avatarUrl ?? '');
+      this.syncSelectedAvatar();
       this.initialized = true;
     });
   }
 
   async ngOnInit(): Promise<void> {
+    await Promise.all([
+      this.loadInterests(),
+      this.loadAvatarOptions(),
+      this.isOrganizer() ? this.loadBillingOverview() : Promise.resolve(),
+    ]);
+  }
+
+  private async loadInterests(): Promise<void> {
     try {
       const interests = await firstValueFrom(this.groupsApi.allInterests());
       this.interestCatalog.set(interests.map((interest) => interest.name));
     } catch {
       this.error.set('No se ha podido cargar el catálogo de intereses.');
     }
-    if (this.isOrganizer()) await this.loadBillingOverview();
+  }
+
+  async loadAvatarOptions(): Promise<void> {
+    this.avatarOptionsLoading.set(true);
+    this.avatarOptionsError.set('');
+    try {
+      this.avatarOptions.set(await firstValueFrom(this.avatarsApi.list()));
+      this.syncSelectedAvatar();
+    } catch {
+      this.avatarOptionsError.set('No se pudieron cargar los avatares. Inténtalo de nuevo.');
+    } finally {
+      this.avatarOptionsLoading.set(false);
+    }
   }
 
   ngOnDestroy(): void {
@@ -436,6 +465,20 @@ export class SettingsPage implements OnInit, OnDestroy {
     }
   }
 
+  openAvatarDialog(): void {
+    this.error.set('');
+    this.avatarDialogOpen.set(true);
+  }
+
+  closeAvatarDialog(): void {
+    this.avatarDialogOpen.set(false);
+  }
+
+  choosePhoto(): void {
+    const input = document.getElementById('avatar-file') as HTMLInputElement | null;
+    input?.click();
+  }
+
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -456,14 +499,29 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.objectUrl = URL.createObjectURL(file);
     this.selectedFile.set(file);
     this.removeAvatar.set(false);
+    this.selectedAvatarOptionId.set('');
     this.previewUrl.set(this.objectUrl);
     this.error.set('');
+    this.avatarDialogOpen.set(false);
+  }
+
+  selectAvatar(option: AvatarOption): void {
+    this.revokeObjectUrl();
+    this.selectedFile.set(null);
+    this.removeAvatar.set(false);
+    this.selectedAvatarOptionId.set(option._id);
+    this.previewUrl.set(option.imageUrl);
+    this.error.set('');
+    this.avatarDialogOpen.set(false);
+    const input = document.getElementById('avatar-file') as HTMLInputElement | null;
+    if (input) input.value = '';
   }
 
   removeImage(): void {
     this.revokeObjectUrl();
     this.selectedFile.set(null);
     this.removeAvatar.set(true);
+    this.selectedAvatarOptionId.set('');
     this.previewUrl.set('');
     const input = document.getElementById('avatar-file') as HTMLInputElement | null;
     if (input) input.value = '';
@@ -498,12 +556,14 @@ export class SettingsPage implements OnInit, OnDestroy {
         twitterUrl: this.twitterUrl().trim(),
         linkedinUrl: this.linkedinUrl().trim(),
         avatar: this.selectedFile(),
+        avatarOptionId: this.selectedAvatarOptionId() || undefined,
         removeAvatar: this.removeAvatar(),
       });
       this.revokeObjectUrl();
       this.selectedFile.set(null);
       this.removeAvatar.set(false);
       this.previewUrl.set(this.user()?.avatarUrl ?? '');
+      this.syncSelectedAvatar();
       this.notice.set('Tu configuración se ha guardado.');
     } catch (error) {
       this.error.set(
@@ -528,5 +588,11 @@ export class SettingsPage implements OnInit, OnDestroy {
       URL.revokeObjectURL(this.objectUrl);
       this.objectUrl = '';
     }
+  }
+
+  private syncSelectedAvatar(): void {
+    const currentUrl = this.user()?.avatarUrl ?? '';
+    const match = this.avatarOptions().find((option) => option.imageUrl === currentUrl);
+    this.selectedAvatarOptionId.set(match?._id ?? '');
   }
 }

@@ -1071,6 +1071,26 @@
 .settings-card .payment-record-amount { display: grid; justify-items: end; gap: 5px; white-space: nowrap; }
 .settings-card .payment-record-amount > strong { color: var(--ink); font-size: 14px; }
 .settings-card .payment-record-amount.received > strong { color: #24634a; }
+.avatar-picker { margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #f7faf8; }
+.avatar-picker-heading h3 { margin: 0 0 4px; font: 800 14px Inter, sans-serif; }
+.avatar-picker-heading p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.avatar-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.avatar-option { display: grid; justify-items: center; gap: 7px; padding: 10px 6px; border: 1px solid transparent; border-radius: 12px; background: #fff; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.avatar-option:hover { transform: translateY(-1px); border-color: var(--line); }
+.avatar-option.selected { border-color: var(--sea); background: var(--brand-soft); color: var(--sea); box-shadow: 0 0 0 2px rgb(70 129 137 / 14%); }
+.avatar-option:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+.avatar-option span { text-align: center; line-height: 1.2; }
+.avatar-picker-state { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; }
+.avatar-retry { margin-left: 8px; padding: 5px 10px; border: 1px solid #e7bdbd; border-radius: 999px; background: #fff; color: #8d3939; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.avatar-dialog-body { display: grid; gap: 14px; }
+.avatar-dialog .avatar-picker { margin-bottom: 0; }
+.avatar-upload { padding: 16px; border: 1px dashed var(--line); border-radius: 14px; background: #fff; }
+.avatar-upload h3 { margin: 0 0 4px; font: 800 14px Inter, sans-serif; }
+.avatar-upload p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.avatar-upload-action { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--sea); border-radius: 999px; background: #fff; color: var(--sea); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.avatar-upload-action:hover { background: var(--brand-soft); }
+.avatar-upload-action:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+.avatar-dialog-hint { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
 .subscription-dialog .group-plan-card { min-height: 190px; padding: 22px; border-radius: 16px; }
 .subscription-dialog .group-plan-card.selected { border: 2px solid var(--sea); background: var(--mist); box-shadow: 0 12px 30px rgb(16 53 56 / 8%); }
 .subscription-dialog .group-plan-card input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--sea); }
@@ -1489,6 +1509,7 @@
 .admin-navigation-icon.plans { background: #e8f0fa; color: #386eaa; }
 .admin-navigation-icon.groups { background: var(--mist); color: #287452; }
 .admin-navigation-icon.reports { background: #fce9e5; color: #ad4b37; }
+.admin-navigation-icon.avatars { background: #eaf3f4; color: #2f6f78; }
 .admin-navigation-arrow { color: var(--sea); }
 .admin-event-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 16px 0; padding-bottom: 5px; }
 .admin-event-tabs button { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -1499,6 +1520,7 @@
   .admin-heading { align-items: flex-start; flex-direction: column; }
   .admin-heading-actions { justify-content: space-between; width: 100%; }
   .admin-navigation-card { min-height: 104px; padding: 16px; }
+  .avatar-options { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 }
 
 .public-home-section-tools { display:flex; align-items:center; justify-content:flex-end; gap:14px; }
