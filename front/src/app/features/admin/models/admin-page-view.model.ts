@@ -9,6 +9,7 @@ export type AdminPageView =
   | 'groups'
   | 'reports'
   | 'avatars'
+  | 'users'
   | 'trip-manage'
   | 'trip-create'
   | 'trip-edit'

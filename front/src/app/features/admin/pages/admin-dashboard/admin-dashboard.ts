@@ -114,6 +114,7 @@ export class AdminDashboard {
     return {
       home: 'Administración',
       notifications: 'Notificaciones',
+      users: 'Usuarios',
       'events-home': 'Gestionar eventos',
       'trips-home': 'Gestionar viajes',
       'event-list': 'Eventos',

@@ -42,6 +42,24 @@ describe('Administración de viajes y archivo de eventos', () => {
   after(teardownTestApi);
   beforeEach(resetDatabase);
 
+  test('lista usuarios solo para administradores con filtros literales y paginación', async () => {
+    const admin = await createTestUser({ name: 'Administración', role: 'admin' });
+    const normal = await createTestUser({ name: 'Persona Normal' });
+    const organizer = await createTestUser({ name: 'Organizadora', superusuario: true });
+    assert.equal((await api('/api/admin/users')).status, 401);
+    assert.equal((await api('/api/admin/users', { token: tokenFor(normal) })).status, 403);
+    const auth = { token: tokenFor(admin) };
+    const filtered = await api('/api/admin/users?type=organizer&search=organiza', auth);
+    assert.equal(filtered.status, 200);
+    assert.equal(filtered.body.total, 1);
+    assert.equal(filtered.body.users[0].id, String(organizer._id));
+    assert.equal(filtered.body.users[0].organizer, true);
+    assert.equal('passwordHash' in filtered.body.users[0], false);
+    assert.equal((await api('/api/admin/users?search=%2E%2A', auth)).body.total, 0);
+    assert.equal((await api('/api/admin/users?type=invalid', auth)).status, 400);
+    assert.equal((await api('/api/admin/users?page=0', auth)).status, 400);
+  });
+
   test('permite consultar y abandonar solo la propia pertenencia a un grupo', async () => {
     const owner = await createTestUser();
     const member = await createTestUser();

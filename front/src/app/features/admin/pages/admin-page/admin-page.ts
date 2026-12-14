@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminAvatarsPage } from '../admin-avatars/admin-avatars';
 import { AdminDashboard } from '../admin-dashboard/admin-dashboard';
 import { AdminTripsPage } from '../admin-trips/admin-trips';
+import { AdminUsersPage } from '../admin-users/admin-users';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import type { EventItem } from '../../../events/models/event.model';
 import { AdminService } from '../../data-access/admin.service';
@@ -24,7 +25,7 @@ interface AdminNavigationGroup {
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminAvatarsPage, AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
+  imports: [AdminAvatarsPage, AdminDashboard, AdminTripsPage, AdminUsersPage, RouterLink, RouterLinkActive],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
@@ -41,8 +42,8 @@ export class AdminPage {
       title: 'General',
             links: [
         { label: 'Inicio de administración', route: '/administracion' },
-        { label: 'Notificaciones', route: '/administracion/notificaciones' },
         { label: 'Avatares', route: '/administracion/avatares' },
+        { label: 'Usuarios', route: '/administracion/usuarios' },
       ],
     },
     {

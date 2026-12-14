@@ -28,6 +28,7 @@ import {
   listTripCategories,
   listTripInsurances,
   listTrips,
+  listUsers,
   messageReportedUser,
   updateEvent,
   updateTrip,
@@ -40,6 +41,7 @@ import {
 const router = Router();
 router.use(requireAuth, requireAdmin);
 
+router.get('/users', listUsers);
 router.get('/groups', listGroups);
 router.delete('/groups/:id', deleteGroup);
 router.get('/interests', listGroupInterests);

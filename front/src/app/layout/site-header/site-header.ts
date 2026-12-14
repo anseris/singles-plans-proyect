@@ -33,6 +33,7 @@ export class SiteHeader {
 
   readonly menuOpen = signal(false);
   readonly messagesOpen = signal(false);
+  readonly navigationOpen = signal(false);
   readonly inbox = signal<ChatConversationSummary[]>([]);
   readonly inboxError = signal('');
   readonly unreadCount = computed(() => this.inbox().reduce((total, item) => total + item.unreadCount, 0));
@@ -96,6 +97,10 @@ export class SiteHeader {
 
   closeMessages(): void {
     this.messagesOpen.set(false);
+  }
+
+  closeNavigationOnLink(event: MouseEvent): void {
+    if (event.target instanceof Element && event.target.closest('a')) this.navigationOpen.set(false);
   }
 
   @HostListener('document:click', ['$event.target'])

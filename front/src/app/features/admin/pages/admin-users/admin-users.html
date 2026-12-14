@@ -1,0 +1,57 @@
+<main class="admin-page">
+  <div class="admin-heading">
+    <div>
+      <p class="eyebrow">GESTIÓN DE USUARIOS</p>
+      <h1>Usuarios</h1>
+      <p>Consulta los miembros y organizadores de la comunidad.</p>
+    </div>
+  </div>
+  <section class="admin-list admin-users">
+    <div class="list-heading">
+      <div><h2>Listado de usuarios</h2><span>{{ total() }} usuarios</span></div>
+    </div>
+    <form class="filters" (ngSubmit)="load(1)">
+      <label>Nombre o correo
+        <input pInputText name="search" [(ngModel)]="search" maxlength="100" placeholder="Buscar usuario" />
+      </label>
+      <label>Tipo
+        <select name="type" [(ngModel)]="type">
+          <option value="all">Todos</option>
+          <option value="organizer">Organizadores</option>
+          <option value="normal">Usuarios normales</option>
+        </select>
+      </label>
+      <p-button label="Buscar" icon="pi pi-search" type="submit" />
+    </form>
+    @if (loading()) { <div class="empty-state" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando usuarios…</p></div> }
+    @if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
+    @if (!loading() && !error()) {
+      @if (users().length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+            <tbody>
+              @for (user of users(); track user.id) {
+                <tr>
+                  <td><strong>{{ user.name }}</strong></td><td>{{ user.email }}</td>
+                  <td>{{ user.organizer ? 'Organizador' : 'Normal' }}{{ user.role === 'admin' ? ' · Administrador' : '' }}</td>
+                  <td><span class="user-status" [class.inactive]="user.deactivated">{{ user.deactivated ? 'Desactivado' : 'Activo' }}</span></td>
+                  <td><button class="icon-action" type="button" [disabled]="user.deactivated"
+                    [attr.aria-label]="'Ver perfil de ' + user.name"
+                    [title]="user.deactivated ? 'Perfil no disponible para cuentas desactivadas' : 'Ver perfil'"
+                    (click)="selectedUserId.set(user.id)"><i class="pi pi-eye" aria-hidden="true"></i></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="pagination" aria-label="Páginas de usuarios">
+          <button type="button" [disabled]="page() === 1" (click)="load(page() - 1)"><i class="pi pi-chevron-left" aria-hidden="true"></i> Anterior</button>
+          <span>Página {{ page() }} · {{ total() }} usuarios</span>
+          <button type="button" [disabled]="page() * limit() >= total()" (click)="load(page() + 1)">Siguiente <i class="pi pi-chevron-right" aria-hidden="true"></i></button>
+        </nav>
+      } @else { <div class="empty-state"><i class="pi pi-users" aria-hidden="true"></i><p>No se encontraron usuarios.</p></div> }
+    }
+  </section>
+</main>
+<app-user-info [userId]="selectedUserId()" (closed)="selectedUserId.set('')" />

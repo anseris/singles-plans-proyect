@@ -166,6 +166,12 @@
           </button>
         }
       </div>
+      @if (currentUser.role === 'admin') {
+        <a class="notifications-link" routerLink="/administracion/notificaciones" routerLinkActive="active"
+          aria-label="Notificaciones">
+          <i class="pi pi-bell" aria-hidden="true"></i><span class="nav-label">Notificaciones</span>
+        </a>
+      }
     } @else {
       <button class="text-button login-link" type="button" (click)="loginRequested.emit()">
         <i class="pi pi-user"></i> Iniciar sesión
@@ -173,6 +179,70 @@
       <p-button label="Crear cuenta" icon="pi pi-plus" (onClick)="registerRequested.emit()" />
     }
   </div>
+  @if (user(); as currentUser) {
+    <button class="sidebar-mobile-toggle" type="button" aria-controls="sidebar-navigation"
+      [attr.aria-expanded]="navigationOpen()" (click)="navigationOpen.set(!navigationOpen())">
+      Menú <i class="pi pi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <nav id="sidebar-navigation" class="sidebar-navigation" [class.mobile-open]="navigationOpen()" aria-label="Menú de usuario"
+      (click)="closeNavigationOnLink($event)">
+      @if (currentUser.role === 'admin') {
+        <details name="sidebar-section" [open]="adminView()">
+          <summary><i class="pi pi-shield" aria-hidden="true"></i> Administrador</summary>
+          <div class="sidebar-children">
+            <a routerLink="/administracion" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+            <details name="sidebar-admin-section" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" #eventsMenu="routerLinkActive" [open]="eventsMenu.isActive">
+              <summary>Gestionar eventos</summary>
+              <div class="sidebar-submenu">
+                <a routerLink="/administracion/eventos" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio de eventos</a>
+                <a routerLink="/administracion/eventos/lista" routerLinkActive="active">Eventos</a>
+                <a routerLink="/administracion/eventos/grupos" routerLinkActive="active">Grupos</a>
+                <a routerLink="/administracion/eventos/intereses" routerLinkActive="active">Intereses</a>
+                <a routerLink="/administracion/eventos/planes" routerLinkActive="active">Gestión de planes</a>
+              </div>
+            </details>
+            <details name="sidebar-admin-section" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" #tripsMenu="routerLinkActive" [open]="tripsMenu.isActive">
+              <summary>Gestionar viajes</summary>
+              <div class="sidebar-submenu">
+                <a routerLink="/administracion/viajes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio de viajes</a>
+                <a routerLink="/administracion/viajes/gestionar" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Opciones de viajes</a>
+                <a routerLink="/administracion/viajes/listado" routerLinkActive="active">Gestionar viajes</a>
+                <a routerLink="/administracion/viajes/anadir" routerLinkActive="active">Añadir viaje</a>
+                <a routerLink="/administracion/viajes/categorias/lista" routerLinkActive="active">Gestionar categorías</a>
+                <a routerLink="/administracion/viajes/categorias/anadir" routerLinkActive="active">Añadir categoría</a>
+                <a routerLink="/administracion/viajes/seguros/lista" routerLinkActive="active">Gestionar seguros</a>
+                <a routerLink="/administracion/viajes/seguros/anadir" routerLinkActive="active">Añadir seguro</a>
+              </div>
+            </details>
+            <details name="sidebar-admin-section" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" #usersMenu="routerLinkActive" [open]="usersMenu.isActive"><summary>Gestionar usuarios</summary>
+              <div class="sidebar-submenu">
+                <a routerLink="/administracion/usuarios" routerLinkActive="active">Listado</a>
+                <a routerLink="/administracion/avatares" routerLinkActive="active">Avatares</a>
+                <a routerLink="/administracion/eventos/denuncias" routerLinkActive="active">Denuncias</a>
+              </div>
+            </details>
+          </div>
+        </details>
+      }
+      @if (currentUser.superusuario) {
+        <details name="sidebar-section" [open]="organizerView()">
+          <summary><i class="pi pi-briefcase" aria-hidden="true"></i> Página organizador</summary>
+          <div class="sidebar-children">
+            <a routerLink="/organizador" fragment="organizer-groups-heading">Mis grupos</a>
+            <a routerLink="/organizador" fragment="organizer-events-heading">Mis eventos</a>
+          </div>
+        </details>
+      }
+      <details name="sidebar-section" [open]="!adminView() && !organizerView()">
+        <summary><i class="pi pi-compass" aria-hidden="true"></i> Vista pública</summary>
+        <div class="sidebar-children">
+          <a routerLink="/eventos" routerLinkActive="active" (click)="sectionSelected.emit('events')">Eventos</a>
+          <a routerLink="/viajes" routerLinkActive="active" (click)="sectionSelected.emit('trips')">Viajes</a>
+          <a routerLink="/grupos/todos" routerLinkActive="active">Grupos</a>
+        </div>
+      </details>
+    </nav>
+  }
   <nav class="main-nav" aria-label="Navegación principal">
     <a
       routerLink="/eventos"

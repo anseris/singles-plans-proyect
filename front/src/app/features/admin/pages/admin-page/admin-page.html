@@ -65,6 +65,8 @@
       <app-admin-trips [page]="tripPage" [tripId]="tripId()" />
     } @else if (page() === 'avatars') {
       <app-admin-avatars />
+    } @else if (page() === 'users') {
+      <app-admin-users />
     } @else {
       <app-admin-dashboard
         [page]="page()"

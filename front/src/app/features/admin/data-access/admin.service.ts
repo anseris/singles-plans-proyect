@@ -16,9 +16,31 @@ export interface AdminTripInsuranceInput {
   price: number;
 }
 
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  organizer: boolean;
+  role: 'admin' | 'user';
+  deactivated: boolean;
+}
+
+export interface AdminUsersPage {
+  users: AdminUser[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
+
+  listUsers(search: string, type: string, page: number): Observable<AdminUsersPage> {
+    return this.http.get<AdminUsersPage>('/api/admin/users', {
+      params: { search, type, page },
+    });
+  }
 
   listReports(): Observable<AdminReport[]> {
     return this.http.get<AdminReport[]>('/api/admin/reports');

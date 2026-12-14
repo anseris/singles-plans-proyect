@@ -82,7 +82,7 @@ Las rutas siguientes de archivos Angular son relativas a `front/src/app/`. `fron
 | `/mensajes` | MessagesPage usa MessagesService, AuthService, fachada y parámetros de navegación para conversaciones, lectura y envío. |
 | `/administracion` | AdminPage selecciona vistas con data.adminPage. Revisa admin-page-view.model.ts, AdminDashboard, AdminService, AdminTrips, AdminTripCreate y AdminAvatarsPage al añadir una vista. |
 
-Bajo `/administracion/eventos` existen `lista`, `intereses`, `planes`, `grupos` y `denuncias`. Bajo `/administracion/viajes` existen `gestionar`, `anadir`, `editar/:id`, `listado`, `categorias` y `seguros`. Los dos últimos incluyen `lista` y `anadir`. `/administracion/avatares` abre el catálogo de avatares gestionado por administración.
+Bajo `/administracion/eventos` existen `lista`, `intereses`, `planes`, `grupos` y `denuncias`. Bajo `/administracion/viajes` existen `gestionar`, `anadir`, `editar/:id`, `listado`, `categorias` y `seguros`. Los dos últimos incluyen `lista` y `anadir`. `/administracion/avatares` abre el catálogo de avatares y `/administracion/usuarios` permite buscar y filtrar usuarios.
 
 ## Backend
 
@@ -108,7 +108,7 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 | `/trips` | GET listado y /:id públicos. POST /:id/bookings requiere sesión. |
 | `/subscriptions` | Con sesión, GET resumen, PATCH /:groupId para cambiar de plan y POST /:groupId/cancel para solicitar la baja. |
 | `/messages` | Todo requiere sesión. GET lista, POST /conversations inicia conversación, GET o POST /:id consulta o envía y POST /:id/read marca lectura. |
-| `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, avatares, eventos con archive y restore, trips, trip-categories, trip-insurances y reports con dismiss, message o delete-user. |
+| `/admin` | requireAuth y requireAdmin para todo el router. Listado paginado de usuarios en /users y gestión de grupos, intereses, planes, avatares, eventos con archive y restore, trips, trip-categories, trip-insurances y reports con dismiss, message o delete-user. |
 
 ### Relaciones e invariantes
 

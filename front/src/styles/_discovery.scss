@@ -110,9 +110,9 @@ app-root.with-sidebar {
     .main-nav a.active { background: var(--brand-gradient); color: white; }
     .main-nav:has(.account-link.active) a:not(.account-link) { background: transparent; }
     .main-nav a.active::before { display: none; }
-    .header-actions { flex: 1; border: 0; margin: 0; padding: 0; }
-    .messages-inbox { order: 0; margin: 0; }
-    .user-menu { order: 6; border-color: #ffffff38; }
+    .header-actions { flex: 0 0 auto; border: 0; margin: 0; padding: 0; }
+    .messages-inbox { order: 2; margin: 0; }
+    .user-menu { order: 1; border-color: #ffffff38; }
     .user-menu-trigger { background: #ffffff15; border-color: #ffffff22; color: white; }
     .user-menu-chevron { color: white; }
     .user-menu-panel, .messages-panel {

@@ -30,6 +30,39 @@ import { ChatMessage } from '../models/chat-message.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { notifyAttendeesAboutEvent, notifyOwnedEventAttendeesBeforeDeletion } from '../services/account-lifecycle.js';
 
+export async function listUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const search = typeof req.query['search'] === 'string' ? req.query['search'].trim() : '';
+    const type = typeof req.query['type'] === 'string' ? req.query['type'] : 'all';
+    const pageValue = typeof req.query['page'] === 'string' ? Number(req.query['page']) : 1;
+    if (search.length > 100 || !['all', 'organizer', 'normal'].includes(type) ||
+        !Number.isSafeInteger(pageValue) || pageValue < 1 || pageValue > 100000) {
+      res.status(400).json({ message: 'Los filtros de usuarios no son válidos.' });
+      return;
+    }
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const query = {
+      ...(search ? { $or: [{ name: { $regex: escaped, $options: 'i' } }, { email: { $regex: escaped, $options: 'i' } }] } : {}),
+      ...(type === 'organizer' ? { superusuario: true } : type === 'normal' ? { superusuario: { $ne: true } } : {}),
+    };
+    const limit = 25;
+    const [users, total] = await Promise.all([
+      User.find(query).select('name email superusuario role deactivatedAt')
+        .sort({ name: 1, _id: 1 }).skip((pageValue - 1) * limit).limit(limit).lean(),
+      User.countDocuments(query),
+    ]);
+    res.json({
+      users: users.map((user) => ({
+        id: String(user._id), name: user.name, email: user.email,
+        organizer: user.superusuario === true, role: user.role, deactivated: !!user.deactivatedAt,
+      })),
+      total, page: pageValue, limit,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const settings = await PlanSettings.findOneAndUpdate(
