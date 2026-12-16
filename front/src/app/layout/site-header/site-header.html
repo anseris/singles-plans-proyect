@@ -165,6 +165,13 @@
         }
       </ng-template>
       @if (isAdmin) {
+        @if (pendingReviews()) {
+          <button type="button" class="inbox-trigger" (click)="onEscape(); notificationsRequested.emit()"
+            [attr.aria-label]="'Notificaciones personales pendientes: ' + pendingReviews()">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            <span class="messages-badge">{{ pendingReviews() }}</span>
+          </button>
+        }
         <a
           class="inbox-trigger"
           routerLink="/administracion/notificaciones"
@@ -260,6 +267,18 @@
             (click)="onEscape(); sectionSelected.emit('trips')"
             >Viajes</a
           >
+          <details routerLinkActive="current" #following="routerLinkActive" [open]="following.isActive">
+            <summary>Seguidos</summary>
+            @for (view of followViews; track view.path) {
+              <a
+                [routerLink]="'/seguidos/' + view.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+                (click)="onEscape()"
+              >{{ view.label }}</a>
+            }
+          </details>
         </details>
       </nav>
     } @else {

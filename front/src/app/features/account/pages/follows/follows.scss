@@ -1,0 +1,84 @@
+.follows {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(18px, 4vw, 48px) 16px;
+  color: var(--night);
+}
+h1 { margin: 0 0 22px; font-size: clamp(28px, 4vw, 38px); }
+h2 { margin: 0; font-size: 20px; }
+nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--paper);
+  color: var(--sea);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  &:hover { border-color: var(--sea); }
+  &[aria-current] { background: var(--sea); color: white; }
+  span {
+    background: var(--brand-soft);
+    color: var(--sea);
+    padding: 4px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+  }
+}
+.panel {
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+header, li, .actions, .person {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header, li { justify-content: space-between; }
+input {
+  max-width: 100%;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  font: inherit;
+  font-size: 14px;
+}
+p, small, .empty { color: var(--muted); line-height: 1.5; }
+p { font-size: 14px; }
+.feedback { background: var(--brand-soft); padding: 12px; border-radius: var(--radius-sm); }
+ul { padding: 0; margin: 20px 0 0; }
+li { border-top: 1px solid var(--line); padding: 16px 0; }
+.person {
+  flex-wrap: nowrap;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  color: var(--night);
+  font: inherit;
+  overflow-wrap: anywhere;
+  &:hover strong { color: var(--sea); text-decoration: underline; }
+  small { display: block; margin-top: 3px; }
+}
+.empty { justify-content: center; padding: 36px 0; text-align: center; }
+@media (max-width: 850px) {
+  nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  input, .actions { width: 100%; }
+  nav a { padding: 10px 8px; font-size: 13px; }
+}

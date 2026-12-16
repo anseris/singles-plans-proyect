@@ -18,6 +18,8 @@ export interface PaymentNotice {
   title: string;
   read: boolean;
   message?: string;
+  followRequest?: boolean;
+  tripId?: string;
   cancelled?: boolean;
   eventId?: string;
   booking?: {

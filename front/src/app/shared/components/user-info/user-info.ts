@@ -38,6 +38,8 @@ export class UserInfo {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly chatError = signal('');
+  readonly followSaving = signal(false);
+  readonly followNotice = signal('');
   readonly startingChat = signal(false);
   readonly expandedAvatarUrl = signal('');
   readonly menuOpen = signal(false);
@@ -68,10 +70,33 @@ export class UserInfo {
     ].filter((link) => link.url.trim().length > 0);
   });
 
+  async requestFollow(person: PublicUserProfile): Promise<void> {
+    if (this.followSaving() || person.followStatus || this.isSelf()) return;
+    const request = this.requestId;
+    this.followSaving.set(true);
+    this.chatError.set('');
+    try {
+      await firstValueFrom(this.usersApi.requestFollow(person.id));
+      if (this.profile() !== person) return;
+      this.profile.set({ ...person, followStatus: 'pending' });
+      this.followNotice.set('Has enviado una solicitud de seguimiento a ' + person.name + '.');
+    } catch (error) {
+      if (this.profile() === person) {
+        this.chatError.set(error instanceof HttpErrorResponse && error.error?.message
+          ? error.error.message : 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
+      }
+    } finally {
+      if (this.requestId === request) this.followSaving.set(false);
+    }
+  }
+
   constructor() {
     effect(() => {
       const id = this.userId();
       const viewer = this.auth.user();
+      this.followNotice.set('');
+      this.followSaving.set(false);
+      this.chatError.set('');
       const currentRequest = ++this.requestId;
       if (!id) {
         this.profile.set(null);
@@ -153,7 +178,7 @@ export class UserInfo {
         this.profile.set({ ...person, isBlockedByMe: false });
       } else {
         await firstValueFrom(this.usersApi.blockUser(person.id));
-        this.profile.set({ ...person, isBlockedByMe: true, canContact: false });
+        this.profile.set({ ...person, followStatus: undefined, isBlockedByMe: true, canContact: false });
       }
       this.menuOpen.set(false);
     } catch (error) {
@@ -192,7 +217,7 @@ export class UserInfo {
     this.reportError.set('');
     try {
       const response = await firstValueFrom(this.usersApi.reportUser(person.id, reason));
-      this.profile.set({ ...person, isReportedByMe: true, canContact: false });
+      this.profile.set({ ...person, followStatus: undefined, isReportedByMe: true, canContact: false });
       this.reportDone.set(response.message || 'Denuncia enviada.');
       this.reportReason.set('');
     } catch (error) {

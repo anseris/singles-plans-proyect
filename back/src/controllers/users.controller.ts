@@ -1,3 +1,5 @@
+import { removeFollows } from '../services/follows.js';
+import { Follow } from '../models/follow.model.js';
 import type { Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -31,6 +33,7 @@ interface PublicUser {
   aboutMe: string;
   interests: string[];
   memberSince: string;
+  followStatus?: 'pending' | 'accepted';
   canContact: boolean;
   isBlockedByMe: boolean;
   isReportedByMe: boolean;
@@ -91,6 +94,8 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
     if (req.auth && req.auth.userId !== String(user._id)) {
       const decision = await getContactDecision(req.auth.userId, user, req.auth.role === 'admin');
       result.canContact = decision.allowed;
+      const follow = await Follow.findOne({ follower: req.auth.userId, followed: user._id }).select('status');
+      if (follow) result.followStatus = follow.status;
     }
 
     if (user.showMaritalStatus && user.maritalStatus && user.maritalStatus !== 'prefiero-no-decirlo') {
@@ -162,6 +167,7 @@ export async function blockUser(req: AuthenticatedRequest, res: Response, next: 
       { $setOnInsert: { blocker: viewerId, blocked: targetId } },
       { upsert: true },
     );
+    await removeFollows(viewerId, targetId);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -222,6 +228,7 @@ export async function reportUser(req: AuthenticatedRequest, res: Response, next:
       reported: targetId,
       reason,
     });
+    await removeFollows(viewerId, targetId);
     res.status(201).json({ message: 'Denuncia enviada. El equipo de administración la revisará.' });
   } catch (error) {
     next(error);

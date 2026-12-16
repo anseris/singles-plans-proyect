@@ -1,3 +1,4 @@
+import { UsersService } from './features/account/data-access/users.service';
 import { LOCALE_ID, signal } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
@@ -144,6 +145,11 @@ describe('App', () => {
       providers: [
         { provide: LOCALE_ID, useValue: 'es-ES' },
         { provide: AuthService, useValue: auth },
+        { provide: UsersService, useValue: {
+          followChanges: new Subject<void>(),
+          follows: vi.fn(() => of([])),
+          decideFollow: vi.fn(() => of({ ok: true })),
+        } },
         { provide: EventsService, useValue: events },
         { provide: TripsService, useValue: {
           bookingFor: () => undefined,
@@ -358,9 +364,75 @@ describe('App', () => {
     expect(router.url).toBe('/eventos');
   });
 
+  it('muestra en Seguidos las cuatro listas privadas y permite decidir solicitudes', async () => {
+    currentUser.set({ id: 'me', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const users = TestBed.inject(UsersService);
+    const data = { avatarUrl: '', createdAt: '2026-12-01T10:00:00Z' };
+    vi.mocked(users.follows).mockReturnValue(of([
+      { ...data, id: 'a', userId: '1', name: 'Leo', sent: true, status: 'pending' },
+      { ...data, id: 'b', userId: '2', name: 'Eva', sent: true, status: 'accepted' },
+      { ...data, id: 'c', userId: '3', name: 'Inés', sent: false, status: 'pending' },
+      { ...data, id: 'd', userId: '4', name: 'Juan', sent: false, status: 'accepted' },
+    ]));
+    const fixture = await renderApp('/seguidos');
+    const root = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/seguidos/recibidas');
+    const links = root.querySelectorAll<HTMLAnchorElement>('#member-nav a[href^="/seguidos/"]');
+    expect(links.length).toBe(4);
+    const names = ['Leo', 'Eva', 'Inés', 'Juan'];
+    for (const [index, link] of Array.from(links).entries()) {
+      await router.navigateByUrl(link.pathname);
+      await settle(fixture);
+      expect(link.classList.contains('active')).toBe(true);
+      expect(root.querySelector('app-follows h2')?.textContent).toBe(link.textContent);
+      expect(root.querySelector('app-follows .person strong')?.textContent).toBe(names[index]);
+      if (index === 2) {
+        root.querySelector<HTMLButtonElement>('app-follows .actions button')!.click();
+        await settle(fixture);
+        expect(users.decideFollow).toHaveBeenCalledWith('c', 'accept');
+      }
+    }
+  });
+
+  it('protege el acceso directo a Seguidos sin sesión', async () => {
+    const fixture = await renderApp('/seguidos/enviadas');
+    expect(fixture.nativeElement.textContent).toContain('Inicia sesión para consultar');
+    expect(TestBed.inject(UsersService).follows).not.toHaveBeenCalled();
+  });
+
   it('abre eventos desde la raíz sin sesión', async () => {
     await renderApp('/');
     expect(TestBed.inject(Router).url).toBe('/eventos');
+  });
+
+  it('mantiene la solicitud al cerrarla y permite aceptar o denegar desde la campana', async () => {
+    currentUser.set({ id: 'member', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const trips = TestBed.inject(TripsService);
+    const users = TestBed.inject(UsersService);
+    const notice = {
+      id: 'f1', title: 'Solicitud de seguimiento', read: false,
+      message: 'Leo solicita seguirte.', followRequest: true,
+    };
+    vi.mocked(trips.receipts).mockReturnValue(of([notice]));
+    const fixture = await renderApp();
+    const app = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    app.openNotice(notice);
+    app.closeNotice();
+    expect(app.unread()).toBe(1);
+    expect(trips.receiptAction).not.toHaveBeenCalled();
+    root.querySelector('.pi-bell')!.closest('button')!.click();
+    await settle(fixture);
+    root.querySelector<HTMLButtonElement>('.payment-notice')!.click();
+    await settle(fixture);
+    const buttons = Array.from(root.querySelectorAll('.receipt-actions button'));
+    expect(buttons.map(b => b.textContent.trim())).toEqual(['Aceptar', 'Denegar']);
+    vi.mocked(trips.receipts).mockReturnValue(of([]));
+    (buttons[0] as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(users.decideFollow).toHaveBeenCalledWith('f1', 'accept');
+    expect(app.unread()).toBe(0);
   });
 
   it('abre el aviso de pago y exige confirmar la cancelación', async () => {

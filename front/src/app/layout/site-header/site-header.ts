@@ -1,6 +1,7 @@
 import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 import { AdminNotifications } from '../../features/admin/data-access/admin-notifications.service';
 import { adminSections } from '../../features/admin/models/admin-navigation';
+import { followViews } from '../../features/account/models/follow.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
@@ -29,6 +30,7 @@ export class SiteHeader {
   readonly organizerView = input.required<boolean>();
   readonly sectionSelected = output<'events' | 'trips'>();
   readonly adminSections = adminSections;
+  readonly followViews = followViews;
   readonly notificationsRequested = output<void>();
   readonly navigationOpen = signal(false);
   readonly loginRequested = output<void>();

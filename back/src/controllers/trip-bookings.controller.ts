@@ -1,3 +1,4 @@
+import { notifyFollowers } from '../services/follows.js';
 import type { NextFunction, Response } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -265,7 +266,9 @@ export async function createTripBooking(
         {
           trip: trip._id,
           user: userId,
-          ...(preReserve && { status: { $ne: 'active' } }),
+          ...(!existing || existing.status === 'cancelled'
+            ? { status: 'cancelled' as const }
+            : preReserve ? { status: { $ne: 'active' as const } } : {}),
         },
         {
           $unset: { paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
@@ -300,6 +303,7 @@ export async function createTripBooking(
     }
 
     const updated = existing && existing.status !== 'cancelled';
+    if (!updated) await notifyFollowers(userId, 'trip', String(trip._id), trip.title);
     res.status(updated ? 200 : 201).json({
       message: preReserve ? 'Tu plaza está prerreservada' : '¡Tu plaza está reservada!',
       booking: {

@@ -1,10 +1,11 @@
+import { UsersService } from './features/account/data-access/users.service';
 import { RichText } from './shared/components/rich-text/rich-text';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { TripsService, type PaymentNotice } from './features/trips/data-access/trips.service';
 import { Component, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterOutlet } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { UiButton, UiCheckbox, UiDialog, UiInputText, UiPassword } from './shared/design-system';
 import { SiteHeader } from './layout/site-header/site-header';
 import { SinglesPlansFacade } from './core/application/singles-plans.facade';
@@ -40,6 +41,8 @@ export class App implements OnInit {
   private readonly eventsApi = inject(EventsService);
   private readonly router = inject(Router);
   private readonly trips = inject(TripsService);
+  private readonly users = inject(UsersService);
+  readonly deciding = signal(false);
   readonly notices = signal<PaymentNotice[]>([]);
   readonly unread = computed(() => this.notices().filter(n => !n.read).length);
   readonly selected = signal<PaymentNotice | null>(null);
@@ -53,11 +56,34 @@ export class App implements OnInit {
     this.selected.set(notice);
     this.receiptView.set('summary');
     this.receiptError.set('');
+    if (notice.followRequest) return;
     this.notices.update(items => items.filter(item => item.id !== notice.id));
     if (notice.read) return;
     this.trips.receiptAction(notice.id, 'read').subscribe({
       error: () => this.receiptError.set('No se pudo marcar la notificación como leída.'),
     });
+  }
+
+  async decideFollow(notice: PaymentNotice, action: 'accept' | 'deny'): Promise<void> {
+    if (this.deciding() || !notice.followRequest) return;
+    this.deciding.set(true);
+    this.receiptError.set('');
+    try {
+      await firstValueFrom(this.users.decideFollow(notice.id, action));
+      this.notices.update(items => items.filter(item => item.id !== notice.id));
+      if (this.selected() === notice) this.closeNotice();
+    } catch {
+      if (this.selected() === notice) {
+        this.receiptError.set('No se pudo resolver la solicitud. Comprueba si sigue pendiente.');
+      }
+    } finally {
+      this.deciding.set(false);
+    }
+  }
+
+  viewFollowedTrip(id: string): void {
+    this.closeNotice();
+    void this.router.navigate(['/viajes/detalles', id]);
   }
 
   closeNotice(): void {
@@ -109,7 +135,7 @@ export class App implements OnInit {
       this.notices.set([]);
       this.noticesFailed.set(false);
       this.selected.set(null);
-      if (!this.sessionUserId() || this.vm.user()?.role === 'admin') return;
+      if (!this.sessionUserId()) return;
       const refresh = () => this.trips.receipts().subscribe({
         next: items => {
           this.notices.set(items.filter(item => !item.read));
@@ -118,7 +144,7 @@ export class App implements OnInit {
         error: () => this.noticesFailed.set(true),
       });
       let request = refresh();
-      const changes = this.trips.changes.subscribe(() => {
+      const changes = merge(this.trips.changes, this.users.followChanges).subscribe(() => {
         request.unsubscribe();
         request = refresh();
       });

@@ -10,7 +10,13 @@
 .user-info-menu-panel button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .user-info-menu-panel button:hover:not(:disabled) { background: #efeffb; color: var(--sea); }
 .user-info-menu-panel button:disabled { opacity: .6; cursor: wait; }
-.user-info-chat { display: grid; gap: 7px; }
+.user-info-chat { display: flex; flex-wrap: wrap; gap: 8px; }
+.user-info-chat-button { flex: 1 1 130px; }
+.user-info-chat p { flex-basis: 100%; }
+.user-info-chat .follow-button { background: var(--brand-soft); color: var(--sea); }
+.user-info-chat .follow-button:hover:not(:disabled) { color: white; }
+.user-info-chat .follow-button:disabled { cursor: default; }
+.follow-notice { margin: 0; color: var(--sea); font-size: 13px; }
 .user-info-chat-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--sea); color: #fff; font-size: 13px; font-weight: 750; transition: background .18s, transform .18s; }
 .user-info-chat-button:hover:not(:disabled) { background: #262274; transform: translateY(-1px); }
 .user-info-chat-button:disabled { cursor: wait; opacity: .7; }

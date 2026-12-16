@@ -1,3 +1,4 @@
+import { Follow } from '../src/models/follow.model.js';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import bcrypt from 'bcryptjs';
@@ -24,6 +25,7 @@ export const TEST_PASSWORD = 'Password123!';
 
 const MODELS = [
   User,
+  Follow,
   Group,
   GroupInterest,
   AvatarOption,

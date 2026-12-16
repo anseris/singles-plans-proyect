@@ -95,6 +95,13 @@ describe('Administración de viajes y archivo de eventos', () => {
   test('prerreserva una plaza y permite confirmarla con pago simulado sin duplicarla', async () => {
     const member = await createTestUser();
     const other = await createTestUser();
+    const follower = await createTestUser();
+    const followerToken = tokenFor(follower);
+    await api('/api/users/' + member.id + '/follow', { method: 'POST', token: followerToken });
+    const [request] = (await api('/api/receipts', { token: tokenFor(member) })).body;
+    await api('/api/users/follow-requests/' + request.id, {
+      method: 'POST', token: tokenFor(member), body: { action: 'accept' },
+    });
     const trip = await Trip.create({
       title: 'Escapada', description: 'Fin de semana', destination: 'Madrid', days: 2,
       startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 172800000),
@@ -125,6 +132,10 @@ describe('Administración de viajes y archivo de eventos', () => {
       assert.equal(confirmed.body.booking.totalPrice, 90);
     }
     assert.equal((await book('form')).status, 409);
+    const activities = (await api('/api/receipts', { token: followerToken })).body;
+    assert.equal(activities.length, 1);
+    assert.equal(activities[0].tripId, trip.id);
+    assert.equal(activities[0].booking, undefined);
     const admin = await createTestUser({ role: 'admin' });
     const paid = await api('/api/admin/payments/trips', { token: tokenFor(admin) });
     assert.equal(paid.body.total, 1);

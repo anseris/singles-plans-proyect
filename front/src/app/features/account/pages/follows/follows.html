@@ -1,0 +1,82 @@
+<section class="follows" aria-labelledby="follows-title">
+  <h1 id="follows-title">Seguidos</h1>
+  @if (!vm.user()) {
+    @if (vm.initialized()) {
+      <p>Inicia sesión para consultar tus solicitudes y seguidores.</p>
+      <p-button label="Iniciar sesión" (onClick)="vm.openAuth('login')" />
+    } @else {
+      <p role="status">Comprobando sesión…</p>
+    }
+  } @else {
+    <nav aria-label="Seguimientos">
+      @for (section of sections(); track section.path) {
+        <a [routerLink]="'/seguidos/' + section.path"
+           [attr.aria-current]="section.path === view.path ? 'page' : null">
+          {{ section.short }}
+          @if (!loading() && !error()) { <span>{{ section.items.length }}</span> }
+        </a>
+      }
+    </nav>
+    <div class="panel">
+      <header>
+        <h2>{{ view.label }}</h2>
+        <input type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre"
+          [value]="query()" (input)="query.set($any($event.target).value)" />
+      </header>
+      @if (!view.sent) {
+        <p>Quienes te siguen reciben avisos en la aplicación y por correo cuando te apuntas
+          a un evento o viaje, incluidas las prerreservas.</p>
+      }
+      @if (feedback()) { <p class="feedback" role="status">{{ feedback() }}</p> }
+      @if (loading()) {
+        <p role="status">Cargando seguimientos…</p>
+      } @else if (error()) {
+        <p role="alert">{{ error() }}</p>
+        <p-button label="Reintentar" (onClick)="refresh.next()" />
+      } @else {
+        <ul>
+          @for (row of visible(); track row.id) {
+            <li>
+              <button type="button" class="person" (click)="profile.set(row.userId)"
+                [attr.aria-label]="'Ver perfil de ' + row.name">
+                <app-user-avatar [name]="row.name" [avatarUrl]="row.avatarUrl" />
+                <span>
+                  <strong>{{ row.name }}</strong>
+                  <small>Solicitud del {{ row.createdAt | date: 'd MMM yyyy' : '' : 'es-ES' }}</small>
+                </span>
+              </button>
+              <div class="actions">
+                @if (!row.sent && row.status === 'pending') {
+                  <p-button label="Aceptar" size="small" [disabled]="busy()" (onClick)="resolve(row, 'accept')" />
+                  <p-button label="Denegar" severity="secondary" size="small" [disabled]="busy()" (onClick)="resolve(row, 'deny')" />
+                } @else {
+                  <p-button [label]="removeLabel" severity="secondary" size="small" [disabled]="busy()" (onClick)="removing.set(row)" />
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">{{ query().trim() ? 'No hay coincidencias para esta búsqueda.' : view.empty }}</li>
+          }
+        </ul>
+      }
+    </div>
+    @if (profile()) {
+      <app-user-info [userId]="profile()" (closed)="profile.set('')" />
+    }
+    @if (removing(); as row) {
+      <p-dialog [visible]="true" [header]="removeLabel" (visibleChange)="removing.set(null)">
+        @if (row.status === 'pending') {
+          <p>¿Quieres retirar la solicitud que enviaste a {{ row.name }}?</p>
+        } @else if (row.sent) {
+          <p>Dejarás de recibir avisos de las inscripciones de {{ row.name }}.</p>
+        } @else {
+          <p>{{ row.name }} dejará de recibir avisos de tus inscripciones.</p>
+        }
+        <div class="actions">
+          <p-button label="Cancelar" severity="secondary" [disabled]="busy()" (onClick)="removing.set(null)" />
+          <p-button [label]="removeLabel" severity="danger" [loading]="busy()" (onClick)="resolve(row, 'remove')" />
+        </div>
+      </p-dialog>
+    }
+  }
+</section>

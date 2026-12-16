@@ -1,3 +1,4 @@
+import { removeFollows } from '../services/follows.js';
 import { pendingPayments } from './admin-payments.controller.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
@@ -770,6 +771,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
   if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
   await deleteStoredAvatar(user.avatarUrl ?? '');
+  await removeFollows(String(user._id));
   await User.deleteOne({ _id: user._id });
   return true;
 }

@@ -23,6 +23,18 @@
     @if (!notice.message) { <strong>{{ notice.title }}</strong> }
     @if (notice.message) {
       <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ notice.message }}</p>
+      @if (notice.followRequest) {
+        <p>Si aceptas, esta persona recibirá un aviso en Plandeando y por correo cada vez que
+          te apuntes a un evento o viaje, incluidas las prerreservas.</p>
+        <div class="receipt-actions">
+          <p-button label="Aceptar" [disabled]="deciding()" (onClick)="decideFollow(notice, 'accept')" />
+          <p-button label="Denegar" severity="danger" [disabled]="deciding()" (onClick)="decideFollow(notice, 'deny')" />
+        </div>
+      } @else if (notice.tripId; as tripId) {
+        <p-button label="Ver viaje" (onClick)="viewFollowedTrip(tripId)" />
+      } @else if (notice.eventId; as eventId) {
+        <p-button label="Ver evento" (onClick)="viewPaidEvent(eventId)" />
+      }
     } @else if (notice.cancelled) {
       <p>{{ notice.eventId ? 'Administración ha cancelado el pago de creación del evento.' : 'Administración ha cancelado tu reserva y su pago.' }}</p>
       <p>La cancelación no genera un reembolso automático.</p>
@@ -430,7 +442,7 @@
     <button class="payment-notice" type="button" (click)="openNotice(notice)">
       @if (!notice.read) { <strong>Nueva · </strong> }
       @if (notice.message) {
-        Administración · {{ notice.message.slice(0, 70) }}{{ notice.message.length > 70 ? '…' : '' }}
+        {{ notice.title }} · {{ notice.message.slice(0, 70) }}{{ notice.message.length > 70 ? '…' : '' }}
       } @else {
         {{ notice.cancelled ? 'Pago cancelado' : 'Pago recibido' }} · {{ notice.title }}
       }

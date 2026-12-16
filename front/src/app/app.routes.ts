@@ -17,6 +17,8 @@ import { ResetPassword } from './features/account/pages/reset-password/reset-pas
 import { OAuthCallback } from './features/account/pages/oauth-callback/oauth-callback';
 import { ProfilePage } from './features/account/pages/profile/profile';
 import { SettingsPage } from './features/account/pages/settings/settings';
+import { followViews } from './features/account/models/follow.model';
+import { FollowsPage } from './features/account/pages/follows/follows';
 import { MessagesPage } from './features/messages/pages/messages-page/messages-page';
 import { TripBookingPage } from './features/trips/pages/trip-booking/trip-booking';
 import { TripDetailPage } from './features/trips/pages/trip-detail/trip-detail';
@@ -31,6 +33,14 @@ export const routes: Routes = [
       return vm.isAdmin ? '/administracion' : '/eventos';
     },
   },
+  { path: 'seguidos', pathMatch: 'full', redirectTo: 'seguidos/recibidas' },
+  ...followViews.map(view => ({
+    path: 'seguidos/' + view.path,
+    pathMatch: 'full' as const,
+    component: FollowsPage,
+    data: { view },
+    title: 'Plandeando | ' + view.label,
+  })),
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
   { path: 'viajes/detalles/:id/inscripcion', component: TripBookingPage },
   { path: 'viajes/detalles/:id', component: TripDetailPage },

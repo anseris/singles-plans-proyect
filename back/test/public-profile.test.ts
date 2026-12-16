@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Group } from '../src/models/group.model.js';
+import nodemailer from 'nodemailer';
+import { Event } from '../src/models/event.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
 import {
   api,
@@ -34,6 +36,107 @@ describe('Perfil público: visibilidad', () => {
   before(setupTestApi);
   after(teardownTestApi);
   beforeEach(resetDatabase);
+
+  test('separa seguimientos por cuenta, dirección y estado y protege su retirada', async () => {
+    const ana = await createTestUser({ name: 'Ana' });
+    const leo = await createTestUser({ name: 'Leo' });
+    const a = tokenFor(ana);
+    const b = tokenFor(leo);
+    const third = tokenFor(await createTestUser());
+    const path = '/api/users/follows';
+    const list = async (token: string) => (await api(path, { token })).body;
+    const request = () => api('/api/users/' + leo.id + '/follow', { token: a, method: 'POST' });
+    const accept = (id: string) => api('/api/users/follow-requests/' + id, {
+      token: b, method: 'POST', body: { action: 'accept' },
+    });
+    const remove = (token: string, id: string, status: string) =>
+      api(path + '/' + id + '?status=' + status, { token, method: 'DELETE' });
+    assert.equal((await api(path)).status, 401);
+    await request();
+    const [sent] = await list(a);
+    const [received] = await list(b);
+    assert.equal(sent.sent, true);
+    assert.equal(sent.name, 'Leo');
+    assert.equal(received.sent, false);
+    assert.equal(received.name, 'Ana');
+    assert.equal(received.status, 'pending');
+    assert.equal(received.email, undefined);
+    assert.deepEqual(await list(third), []);
+    assert.equal((await remove(b, sent.id, 'pending')).status, 404);
+    assert.equal((await remove(a, sent.id, 'pending')).status, 204);
+    assert.equal((await accept(sent.id)).status, 404);
+    for (const token of [a, b]) {
+      await request();
+      const [{ id }] = await list(b);
+      assert.equal((await accept(id)).status, 200);
+      assert.equal((await list(a))[0].status, 'accepted');
+      assert.equal((await list(b))[0].status, 'accepted');
+      assert.equal((await remove(a, id, 'pending')).status, 404);
+      assert.equal((await remove(third, id, 'accepted')).status, 404);
+      assert.equal((await remove(token, id, 'accepted')).status, 204);
+      assert.deepEqual(await list(a), []);
+      assert.deepEqual(await list(b), []);
+    }
+  });
+
+  test('solo el destinatario decide y solo el seguimiento aceptado recibe avisos', async (t) => {
+    const previous = process.env;
+    t.after(() => { process.env = previous; });
+    process.env = {
+      ...previous, SMTP_HOST: 'test.invalid', SMTP_PORT: '587', SMTP_USER: 'test',
+      SMTP_PASSWORD: 'test', SMTP_FROM: 'test@example.test',
+    };
+    const mail: string[] = [];
+    t.mock.method(nodemailer, 'createTransport', () => ({
+      sendMail: async ({ to }: { to: { address: string } }) => mail.push(to.address),
+    }));
+    const ana = await createTestUser({ name: 'Ana' });
+    const leo = await createTestUser({ name: 'Leo' });
+    const a = tokenFor(ana);
+    const b = tokenFor(leo);
+    const path = '/api/users/' + leo.id;
+    const request = (token?: string) => api(path + '/follow', { method: 'POST', token });
+    const notices = async (token: string) => (await api('/api/receipts', { token })).body;
+    const decide = (id: string, token: string, action: string) =>
+      api('/api/users/follow-requests/' + id, { method: 'POST', token, body: { action } });
+    assert.equal((await request()).status, 401);
+    assert.equal((await request(b)).status, 400);
+    assert.equal((await request(a)).status, 201);
+    assert.equal((await request(a)).status, 409);
+    assert.deepEqual(mail, [leo.email]);
+    const [first] = await notices(b);
+    assert.ok(first.followRequest);
+    assert.match(first.message, /Ana/);
+    assert.equal((await decide(first.id, a, 'accept')).status, 404);
+    assert.equal((await decide(first.id, b, 'deny')).status, 200);
+    assert.deepEqual(await notices(b), []);
+    assert.equal((await request(a)).status, 201);
+    const [second] = await notices(b);
+    assert.equal((await decide(second.id, b, 'accept')).status, 200);
+    assert.equal((await decide(second.id, b, 'deny')).status, 404);
+    assert.equal((await api(path, { token: a })).body.followStatus, 'accepted');
+    const group = await addGroupMembership(leo._id);
+    const event = await Event.create({
+      title: 'Excursión', description: 'Ruta', type: 'event', location: 'Madrid',
+      startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 90000000),
+      capacity: 10, group: group._id, createdBy: ana._id, status: 'published',
+    });
+    const enroll = () => api('/api/events/' + event.id + '/enroll', {
+      method: 'POST', token: b, body: { joinGroup: false },
+    });
+    assert.equal((await enroll()).status, 201);
+    assert.equal((await enroll()).status, 409);
+    const [notice] = await notices(a);
+    assert.equal(notice.eventId, event.id);
+    assert.match(notice.message, /Leo.*Excursión/);
+    assert.deepEqual(mail, [leo.email, leo.email, ana.email]);
+    const read = '/api/receipts/' + notice.id + '/read';
+    assert.equal((await api(read, { token: b, method: 'POST' })).status, 409);
+    assert.equal((await api(read, { token: a, method: 'POST' })).status, 200);
+    assert.deepEqual(await notices(a), []);
+    assert.equal((await api(path + '/block', { token: a, method: 'POST' })).status, 204);
+    assert.equal((await request(a)).status, 403);
+  });
 
   test('muestra solo lo permitido por defecto y nunca la edad ni el email', async () => {
     const user = await createTestUser({

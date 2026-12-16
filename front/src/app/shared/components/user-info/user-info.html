@@ -76,6 +76,19 @@
           } @else {
             <p class="user-info-chat-blocked">Esta persona no acepta mensajes según su configuración de privacidad.</p>
           }
+          @if (auth.user() && !person.isBlockedByMe && !person.isReportedByMe) {
+            <button
+              type="button"
+              class="user-info-chat-button follow-button"
+              [disabled]="followSaving() || !!person.followStatus || blockSaving()"
+              (click)="requestFollow(person)"
+            >
+              @if (person.followStatus === 'accepted') { Siguiendo }
+              @else if (person.followStatus === 'pending') { Solicitud pendiente }
+              @else { {{ followSaving() ? 'Enviando…' : 'Seguir' }} }
+            </button>
+            @if (followNotice()) { <p class="follow-notice" role="status">{{ followNotice() }}</p> }
+          }
           @if (chatError()) { <p class="user-info-chat-error" role="alert">{{ chatError() }}</p> }
         </section>
       }

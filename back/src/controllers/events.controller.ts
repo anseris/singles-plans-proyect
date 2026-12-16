@@ -1,3 +1,4 @@
+import { notifyFollowers } from '../services/follows.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
@@ -630,7 +631,7 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
     try {
       // Si la persona se había desapuntado, se reactiva su reserva anterior.
       await Enrollment.findOneAndUpdate(
-        { event: event.id, user: req.auth?.userId },
+        { event: event.id, user: req.auth?.userId, status: 'cancelled' },
         { $set: { status: 'active' } },
         { upsert: true, new: true, runValidators: true }
       );
@@ -652,6 +653,7 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
       }
       throw error;
     }
+    await notifyFollowers(req.auth!.userId, 'event', String(event._id), event.title);
     try {
       await notifyBlockedUsersAboutEnrollment(event._id as mongoose.Types.ObjectId, event.title, req.auth!.userId);
     } catch {

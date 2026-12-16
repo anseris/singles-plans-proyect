@@ -1,3 +1,4 @@
+import { removeFollows } from '../services/follows.js';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
@@ -803,6 +804,7 @@ export async function deleteAccount(
     if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
     await TripBooking.deleteMany({ user: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
+    await removeFollows(String(user._id));
     await User.deleteOne({ _id: user._id });
 
     res.status(204).end();

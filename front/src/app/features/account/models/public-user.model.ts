@@ -23,6 +23,7 @@ export interface PublicUserProfile {
   aboutMe: string;
   interests: string[];
   memberSince: string;
+  followStatus?: 'pending' | 'accepted';
   canContact: boolean;
   isBlockedByMe: boolean;
   isReportedByMe: boolean;

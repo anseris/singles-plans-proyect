@@ -1,3 +1,5 @@
+import { Follow } from '../models/follow.model.js';
+import { followNotices } from '../services/follows.js';
 import { User } from '../models/user.model.js';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
@@ -10,14 +12,16 @@ router.use(requireAuth);
 
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
-  const [user, bookings, events] = await Promise.all([
+  const [user, bookings, events, follows] = await Promise.all([
     User.findById(receiptRecipient).select('adminNotices').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
       .select('paymentCancelled receiptId receiptRead trip totalPrice busStop insurances personalData.fullName')
       .populate<{ trip: { title: string; startsAt: Date; cancellationPolicy?: string } | null }>('trip', 'title startsAt cancellationPolicy').lean(),
     Event.find({ receiptRecipient }).select('paymentCancelled receiptId receiptRead title').lean(),
+    followNotices(receiptRecipient),
   ]);
   res.json([
+    ...follows,
     ...(user?.adminNotices ?? []).slice().reverse().map(n => ({
       id: n._id, read: !!n.read, title: 'Administración', message: n.message,
     })),
@@ -37,6 +41,16 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
   if (!isObjectIdOrHexString(id) || (action !== 'read' && action !== 'cancel')) {
     res.status(400).json({ message: 'Solicitud no válida.' });
     return;
+  }
+  if (action === 'read') {
+    const result = await Follow.updateOne(
+      { follower: req.auth!.userId, 'notices._id': id },
+      { $pull: { notices: { _id: id } } },
+    );
+    if (result.modifiedCount) {
+      res.json({ ok: true });
+      return;
+    }
   }
   const filter = { receiptId: id, receiptRecipient: req.auth!.userId };
   const read = { $set: { receiptRead: true } };
