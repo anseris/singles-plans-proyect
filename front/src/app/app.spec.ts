@@ -247,11 +247,18 @@ describe('App', () => {
   });
 
   it('aplica filtros a los viajes de /viajes', async () => {
-    const buildTrip = (_id: string, title: string, category: string, destination: string): TripItem => ({
+    const buildTrip = (
+      _id: string,
+      title: string,
+      category: string,
+      destination: string,
+      insurances: TripItem['insurances'] = [],
+    ): TripItem => ({
       _id,
       title,
       description: 'Un viaje para conocer el destino.',
       category,
+      season: '',
       destination,
       startsAt: '2026-12-20T09:00:00Z',
       endsAt: '2026-12-22T18:00:00Z',
@@ -271,7 +278,7 @@ describe('App', () => {
         longitude: null,
         website: '',
       },
-      insurances: [],
+      insurances,
       ageRange: null,
       cancellationPolicy: '',
       bus: { enabled: false, stops: [] },
@@ -279,8 +286,16 @@ describe('App', () => {
       createdAt: '2026-11-01T09:00:00Z',
     });
     publicTripsResponse = [
-      buildTrip('trip-1', 'Costa del Sol', 'Playa', 'Málaga'),
-      buildTrip('trip-2', 'Sierra Nevada', 'Montaña', 'Granada'),
+      {
+        ...buildTrip('trip-1', 'Costa del Sol', 'Playa', 'Málaga'),
+        price: 119.95, days: 2, ageRange: { min: 25, max: 40 },
+      },
+      {
+        ...buildTrip('trip-2', 'Sierra Nevada', 'Montaña', 'Granada', [
+          { id: 'i1', name: 'Asistencia', price: 10, coverage: [] },
+        ]),
+        price: 289.5, days: 7, ageRange: { min: 38, max: 65 },
+      },
     ];
 
     const fixture = await renderApp('/viajes');
@@ -294,9 +309,32 @@ describe('App', () => {
 
     const drawer = root.querySelector<HTMLElement>('.all-events-filter-drawer');
     expect(drawer).not.toBeNull();
-    const category = drawer!.querySelector<HTMLSelectElement>('select')!;
+    const ranges = Array.from(drawer!.querySelectorAll<HTMLInputElement>('input[type="range"]'));
+    expect(ranges.map(({ min, max }) => [min, max])).toEqual([
+      ['25', '65'], ['25', '65'],
+      ['119.95', '289.5'], ['119.95', '289.5'],
+      ['2', '7'], ['2', '7'],
+    ]);
+    ranges[2].value = '150';
+    ranges[2].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(drawer!.querySelector('.all-events-live-count')?.textContent).toContain('1 resultado');
+    ranges[2].value = ranges[2].min;
+    ranges[2].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const category = Array.from(drawer!.querySelectorAll<HTMLSelectElement>('select')).find((select) =>
+      Array.from(select.options).some((option) => option.textContent?.trim() === 'Montaña'),
+    )!;
     category.value = 'Montaña';
     category.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(drawer!.querySelector('.all-events-live-count')?.textContent).toContain('1 resultado');
+
+    const insuranceSwitch = Array.from(drawer!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find(
+      (input) => input.closest('label')?.textContent?.includes('Oferta de seguros'),
+    )!;
+    insuranceSwitch.checked = true;
+    insuranceSwitch.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(drawer!.querySelector('.all-events-live-count')?.textContent).toContain('1 resultado');
     expect(root.querySelectorAll('app-trip-card')).toHaveLength(2);

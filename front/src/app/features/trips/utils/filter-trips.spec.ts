@@ -71,13 +71,13 @@ describe('filterTrips', () => {
     expect(filterTrips([trip()], { ...base, season: 'verano' })).toHaveLength(0);
   });
 
-  it('filtra por categoría, destino, alojamiento y seguros sin distinguir acentos', () => {
+  it('filtra por categoría, destino, alojamiento y oferta de seguros', () => {
     const base = emptyTripFilters();
     expect(filterTrips([trip()], { ...base, category: 'excursiones' })).toHaveLength(1);
     expect(filterTrips([trip()], { ...base, destination: 'avila' })).toHaveLength(1);
     expect(filterTrips([trip()], { ...base, hotel: 'hotel central' })).toHaveLength(1);
-    expect(filterTrips([trip()], { ...base, insurances: ['asistencia medica'] })).toHaveLength(1);
-    expect(filterTrips([trip()], { ...base, insurances: ['Cancelación'] })).toHaveLength(0);
+    expect(filterTrips([trip()], { ...base, onlyInsurance: true })).toHaveLength(1);
+    expect(filterTrips([trip({ insurances: [] })], { ...base, onlyInsurance: true })).toHaveLength(0);
   });
 
   it('filtra por provincia, localidad y parada de autobús', () => {
@@ -145,12 +145,12 @@ describe('filterTrips', () => {
     ).toEqual(['dear', 'cheap']);
   });
 
-  it('cuenta los filtros activos y clona los seguros sin compartir la lista', () => {
+  it('cuenta los filtros activos y clona los filtros', () => {
     const filters = {
       ...emptyTripFilters(),
       season: 'Invierno',
       destination: 'Ávila',
-      insurances: ['Asistencia médica'],
+      onlyInsurance: true,
       minPrice: 100,
       onlyBus: true,
       sort: 'price-asc' as const,
@@ -158,7 +158,7 @@ describe('filterTrips', () => {
     expect(countActiveTripFilters(filters)).toBe(6);
     expect(countActiveTripFilters(emptyTripFilters())).toBe(0);
     const clone = cloneTripFilters(filters);
-    clone.insurances.push('Cancelación');
-    expect(filters.insurances).toEqual(['Asistencia médica']);
+    clone.destination = 'Madrid';
+    expect(filters.destination).toBe('Ávila');
   });
 });

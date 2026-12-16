@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { Component, HostListener, computed, input, output, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, HostListener, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
@@ -12,6 +12,9 @@ import { GroupCollection } from '../../../groups/components/group-collection/gro
 import { TripCard } from '../../../trips/components/trip-card/trip-card';
 import type { TripItem } from '../../../trips/models/trip.model';
 import {
+  reconcileTripRanges,
+  tripRangeLimits,
+  tripRangeKeys,
   cloneTripFilters,
   countActiveTripFilters,
   emptyTripFilters,
@@ -22,7 +25,7 @@ import { groupEventsByDay } from '../../utils/group-events-by-day';
 
 @Component({
   selector: 'app-events-page',
-  imports: [FormsModule, UiButton, UiDialog, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink, TripCard],
+  imports: [FormsModule, UiButton, UiDialog, DatePipe, DecimalPipe, EventCard, GroupCollection, PublicEventsHome, RouterLink, TripCard],
   templateUrl: './events-page.html',
   styleUrl: './events-page.scss'
 })
@@ -83,8 +86,16 @@ export class EventsPage {
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
 
   readonly tripFiltersOpen = signal(false);
-  readonly tripFilters = signal<TripFilters>(emptyTripFilters());
-  readonly tripDraftFilters = signal<TripFilters>(emptyTripFilters());
+  readonly tripLimits = computed(() => tripRangeLimits(this.trips()));
+  private rangeFilters() {
+    return linkedSignal<ReturnType<typeof tripRangeLimits>, TripFilters>({
+      source: this.tripLimits,
+      computation: (limits, previous) =>
+        reconcileTripRanges(previous?.value ?? emptyTripFilters(), limits),
+    });
+  }
+  readonly tripFilters = this.rangeFilters();
+  readonly tripDraftFilters = this.rangeFilters();
   readonly activeTripFilterCount = computed(() => countActiveTripFilters(this.tripFilters()));
   readonly draftTripFilterCount = computed(() => countActiveTripFilters(this.tripDraftFilters()));
   readonly visibleTrips = computed(() => filterTrips(this.filteredTrips(), this.tripFilters()));
@@ -101,37 +112,27 @@ export class EventsPage {
   readonly tripDestinations = computed(() =>
     this.uniqueTripValues(this.trips().map((trip) => trip.destination)),
   );
-  readonly tripHotels = computed(() =>
-    this.uniqueTripValues(this.trips().map((trip) => trip.hotel?.name)),
-  );
-  readonly tripBusProvinces = computed(() =>
-    this.uniqueTripValues(this.trips().flatMap((trip) => trip.bus?.stops?.map((stop) => stop.province) ?? [])),
-  );
-  readonly tripBusLocalities = computed(() =>
-    this.uniqueTripValues(this.trips().flatMap((trip) => trip.bus?.stops?.map((stop) => stop.locality) ?? [])),
-  );
-  readonly tripBusStops = computed(() =>
-    this.uniqueTripValues(this.trips().flatMap((trip) => trip.bus?.stops?.map((stop) => stop.location) ?? [])),
-  );
-  readonly tripInsurances = computed(() =>
-    this.uniqueTripValues(this.trips().flatMap((trip) => trip.insurances?.map((insurance) => insurance.name) ?? [])),
-  );
-  readonly tripPriceCeiling = computed(() => {
-    const highest = Math.max(0, ...this.trips().map((trip) => trip.price));
-    return Math.max(100, Math.ceil(highest / 50) * 50);
+  readonly tripRanges = computed(() => {
+    const limits = this.tripLimits();
+    const draft = this.tripDraftFilters();
+    const controls = [
+      { kind: 'age', label: 'Rango de edad', low: 'Edad mínima', high: 'Edad máxima', unit: 'años' },
+      { kind: 'price', label: 'Precio', low: 'Precio mínimo', high: 'Precio máximo', unit: '€' },
+      { kind: 'days', label: 'Duración', low: 'Duración mínima en días', high: 'Duración máxima en días', unit: 'días' },
+    ] as const;
+    return controls.flatMap((control) => {
+      const range = limits[control.kind];
+      if (!range) return [];
+      const [low, high] = tripRangeKeys[control.kind];
+      const min = draft[low] ?? range.min;
+      const max = draft[high] ?? range.max;
+      return [{
+        ...control, range, min, max,
+        start: this.rangePercent(min, range.min, range.max),
+        end: this.rangePercent(max, range.min, range.max),
+      }];
+    });
   });
-  readonly tripAgeMinValue = computed(() => this.tripDraftFilters().minAge ?? 18);
-  readonly tripAgeMaxValue = computed(() => this.tripDraftFilters().maxAge ?? 100);
-  readonly tripPriceMinValue = computed(() => this.tripDraftFilters().minPrice ?? 0);
-  readonly tripPriceMaxValue = computed(() => this.tripDraftFilters().maxPrice ?? this.tripPriceCeiling());
-  readonly tripDaysMinValue = computed(() => this.tripDraftFilters().minDays ?? 1);
-  readonly tripDaysMaxValue = computed(() => this.tripDraftFilters().maxDays ?? 60);
-  readonly tripAgeStartPercent = computed(() => this.rangePercent(this.tripAgeMinValue(), 18, 100));
-  readonly tripAgeEndPercent = computed(() => this.rangePercent(this.tripAgeMaxValue(), 18, 100));
-  readonly tripPriceStartPercent = computed(() => this.rangePercent(this.tripPriceMinValue(), 0, this.tripPriceCeiling()));
-  readonly tripPriceEndPercent = computed(() => this.rangePercent(this.tripPriceMaxValue(), 0, this.tripPriceCeiling()));
-  readonly tripDaysStartPercent = computed(() => this.rangePercent(this.tripDaysMinValue(), 1, 60));
-  readonly tripDaysEndPercent = computed(() => this.rangePercent(this.tripDaysMaxValue(), 1, 60));
 
   readonly showEventViewTabs = computed(
     () =>
@@ -205,51 +206,22 @@ export class EventsPage {
     });
   }
 
-  toggleTripInsurance(name: string): void {
-    this.tripDraftFilters.update((filters) => ({
-      ...filters,
-      insurances: filters.insurances.includes(name)
-        ? filters.insurances.filter((item) => item !== name)
-        : [...filters.insurances, name],
-    }));
-  }
 
-  setTripRangeBound(kind: 'age' | 'price' | 'days', bound: 'min' | 'max', rawValue: number): void {
-    const value = Number(rawValue);
+  setTripRangeBound(kind: keyof typeof tripRangeKeys, bound: 'min' | 'max', value: number): void {
+    const range = this.tripLimits()[kind];
+    if (!range || !Number.isFinite(value)) return;
+    const [low, high] = tripRangeKeys[kind];
     this.tripDraftFilters.update((filters) => {
-      if (kind === 'age') {
-        const currentMin = filters.minAge ?? 18;
-        const currentMax = filters.maxAge ?? 100;
-        const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
-        const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
-        return {
-          ...filters,
-          minAge: nextMin === 18 ? null : nextMin,
-          maxAge: nextMax === 100 ? null : nextMax,
-          anyAge: false,
-        };
+      const next = { ...filters };
+      if (bound === 'min') {
+        const min = Math.min(value, filters[high] ?? range.max);
+        next[low] = min <= range.min ? null : min;
+      } else {
+        const max = Math.max(value, filters[low] ?? range.min);
+        next[high] = max >= range.max ? null : max;
       }
-      if (kind === 'days') {
-        const currentMin = filters.minDays ?? 1;
-        const currentMax = filters.maxDays ?? 60;
-        const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
-        const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
-        return {
-          ...filters,
-          minDays: nextMin === 1 ? null : nextMin,
-          maxDays: nextMax === 60 ? null : nextMax,
-        };
-      }
-      const ceiling = this.tripPriceCeiling();
-      const currentMin = filters.minPrice ?? 0;
-      const currentMax = filters.maxPrice ?? ceiling;
-      const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
-      const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
-      return {
-        ...filters,
-        minPrice: nextMin === 0 ? null : nextMin,
-        maxPrice: nextMax >= ceiling ? null : nextMax,
-      };
+      if (kind === 'age') next.anyAge = false;
+      return next;
     });
   }
 

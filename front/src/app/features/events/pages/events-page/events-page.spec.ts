@@ -32,6 +32,33 @@ describe('EventsPage', () => {
     }).compileComponents();
   });
 
+  it('ajusta los rangos al catálogo y elimina límites obsoletos al renovarlo', () => {
+    const fixture = TestBed.createComponent(EventsPage);
+    const page = fixture.componentInstance;
+    expect(page.tripRanges()).toEqual([]);
+    const trips = [
+      { price: 99.95, days: 3, ageRange: { min: 32, max: 48 } },
+      { price: 241.5, days: 8, ageRange: { min: 25, max: 55 } },
+      { price: 150, days: 4, ageRange: null },
+    ];
+    fixture.componentRef.setInput('trips', trips);
+    expect(page.tripRanges().map(({ min, max }) => [min, max])).toEqual([
+      [25, 55], [99.95, 241.5], [3, 8],
+    ]);
+    page.setTripRangeBound('age', 'min', 40);
+    page.setTripRangeBound('price', 'max', 130.5);
+    page.setTripRangeBound('days', 'min', 6);
+    expect(page.draftTripFilterCount()).toBe(3);
+    page.setTripRangeBound('price', 'max', 241.5);
+    expect(page.draftTripFilterCount()).toBe(2);
+    page.applyTripFilters();
+    fixture.componentRef.setInput('trips', [trips[2]]);
+    expect(page.activeTripFilterCount()).toBe(0);
+    expect(page.tripRanges().map(({ min, max }) => [min, max])).toEqual([
+      [150, 150], [4, 4],
+    ]);
+  });
+
   it('muestra el contador de guardados y abre las opciones de compartir', () => {
     const fixture = TestBed.createComponent(EventsPage);
     const plan = event();

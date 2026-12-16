@@ -401,16 +401,27 @@
 
     <div class="all-events-filter-drawer-body">
       <div class="all-events-filter-grid">
-        <label class="all-events-filter-field">Categoría
+        <label class="all-events-filter-field">Ordenar por
+          <select [ngModel]="tripDraftFilters().sort" (ngModelChange)="setTripDraft('sort', $event)">
+            <option value="date">Fecha de salida</option>
+            <option value="price-asc">Precio: menor a mayor</option>
+            <option value="price-desc">Precio: mayor a menor</option>
+            <option value="duration-asc">Duración: menor a mayor</option>
+            <option value="duration-desc">Duración: mayor a menor</option>
+            <option value="destination">Destino A-Z</option>
+          </select>
+        </label>
+
+        <label class="all-events-filter-field">Tipo
           <select [ngModel]="tripDraftFilters().category" (ngModelChange)="setTripDraft('category', $event)">
-            <option value="">Todas</option>
+            <option value="">Todos</option>
             @for (category of tripCategories(); track category) {
               <option [value]="category">{{ category }}</option>
             }
           </select>
         </label>
 
-        <label class="all-events-filter-field">Época del año
+        <label class="all-events-filter-field">Época
           <select [ngModel]="tripDraftFilters().season" (ngModelChange)="setTripDraft('season', $event)">
             <option value="">Todas</option>
             @for (season of tripSeasons(); track season) {
@@ -428,192 +439,66 @@
           </select>
         </label>
 
-        <label class="all-events-filter-field">Alojamiento
-          <select [ngModel]="tripDraftFilters().hotel" (ngModelChange)="setTripDraft('hotel', $event)">
-            <option value="">Cualquiera</option>
-            @for (hotel of tripHotels(); track hotel) {
-              <option [value]="hotel">{{ hotel }}</option>
+        <label class="all-events-filter-check all-events-filter-switch">
+          <span>Oferta de seguros</span>
+          <input type="checkbox" [ngModel]="tripDraftFilters().onlyInsurance" (ngModelChange)="setTripDraft('onlyInsurance', $event)" />
+        </label>
+
+        @for (slider of tripRanges(); track slider.kind) {
+          <fieldset class="all-events-filter-field wide">
+            <legend>{{ slider.label }}</legend>
+            @if (slider.range.min === slider.range.max) {
+              <span>
+                {{ slider.min | number: '1.0-2' : 'es-ES' }}
+                {{ slider.kind === 'days' && slider.min === 1 ? 'día' : slider.unit }}
+              </span>
+            } @else {
+              <div class="all-events-range">
+                <div class="all-events-range-track" aria-hidden="true">
+                  <span
+                    class="all-events-range-progress"
+                    [style.left.%]="slider.start"
+                    [style.right.%]="100 - slider.end"
+                  ></span>
+                </div>
+                <input
+                  class="all-events-range-input range-min"
+                  type="range"
+                  [attr.min]="slider.range.min"
+                  [attr.max]="slider.range.max"
+                  [attr.step]="slider.kind === 'price' ? 0.01 : 1"
+                  [attr.aria-label]="slider.low"
+                  [ngModel]="slider.min"
+                  (ngModelChange)="setTripRangeBound(slider.kind, 'min', $event)"
+                />
+                <input
+                  class="all-events-range-input range-max"
+                  type="range"
+                  [attr.min]="slider.range.min"
+                  [attr.max]="slider.range.max"
+                  [attr.step]="slider.kind === 'price' ? 0.01 : 1"
+                  [attr.aria-label]="slider.high"
+                  [ngModel]="slider.max"
+                  (ngModelChange)="setTripRangeBound(slider.kind, 'max', $event)"
+                />
+                <div class="all-events-range-values" aria-hidden="true">
+                  <span>{{ slider.min | number: '1.0-2' : 'es-ES' }} {{ slider.kind === 'days' && slider.min === 1 ? 'día' : slider.unit }}</span>
+                  <span>{{ slider.max | number: '1.0-2' : 'es-ES' }} {{ slider.kind === 'days' && slider.max === 1 ? 'día' : slider.unit }}</span>
+                </div>
+              </div>
             }
-          </select>
-        </label>
-
-        <label class="all-events-filter-field">Ordenar por
-          <select [ngModel]="tripDraftFilters().sort" (ngModelChange)="setTripDraft('sort', $event)">
-            <option value="date">Fecha de salida</option>
-            <option value="price-asc">Precio: menor a mayor</option>
-            <option value="price-desc">Precio: mayor a menor</option>
-            <option value="duration-asc">Duración: menor a mayor</option>
-            <option value="duration-desc">Duración: mayor a menor</option>
-            <option value="destination">Destino A-Z</option>
-          </select>
-        </label>
-
-        <fieldset class="all-events-filter-field wide">
-          <legend>Seguros disponibles</legend>
-          <div class="all-events-filter-chips">
-            @for (insurance of tripInsurances(); track insurance) {
-              <button
-                type="button"
-                [class.selected]="tripDraftFilters().insurances.includes(insurance)"
-                (click)="toggleTripInsurance(insurance)"
-              >
-                {{ insurance }}
-              </button>
-            } @empty {
-              <span class="all-events-filter-hint">Todavía no hay seguros en los viajes.</span>
+            @if (slider.kind === 'age') {
+              <label class="all-events-filter-check">
+                <input
+                  type="checkbox"
+                  [ngModel]="tripDraftFilters().anyAge"
+                  (ngModelChange)="setTripDraft('anyAge', $event)"
+                />
+                Solo viajes sin límite de edad
+              </label>
             }
-          </div>
-        </fieldset>
-
-        <fieldset class="all-events-filter-field wide">
-          <legend>Edad</legend>
-          <div class="all-events-range">
-            <div class="all-events-range-track" aria-hidden="true">
-              <span
-                class="all-events-range-progress"
-                [style.left]="tripAgeStartPercent() + '%'"
-                [style.right]="(100 - tripAgeEndPercent()) + '%'"
-              ></span>
-            </div>
-            <input
-              class="all-events-range-input range-min"
-              type="range"
-              min="18"
-              max="100"
-              step="1"
-              aria-label="Edad mínima"
-              [ngModel]="tripAgeMinValue()"
-              (ngModelChange)="setTripRangeBound('age', 'min', $event)"
-            />
-            <input
-              class="all-events-range-input range-max"
-              type="range"
-              min="18"
-              max="100"
-              step="1"
-              aria-label="Edad máxima"
-              [ngModel]="tripAgeMaxValue()"
-              (ngModelChange)="setTripRangeBound('age', 'max', $event)"
-            />
-            <div class="all-events-range-values" aria-hidden="true">
-              <span>{{ tripAgeMinValue() }} años</span>
-              <span>{{ tripAgeMaxValue() }} años</span>
-            </div>
-          </div>
-          <label class="all-events-filter-check">
-            <input type="checkbox" [ngModel]="tripDraftFilters().anyAge" (ngModelChange)="setTripDraft('anyAge', $event)" />
-            Solo viajes sin límite de edad
-          </label>
-        </fieldset>
-
-        <fieldset class="all-events-filter-field wide">
-          <legend>Precio</legend>
-          <div class="all-events-range">
-            <div class="all-events-range-track" aria-hidden="true">
-              <span
-                class="all-events-range-progress"
-                [style.left]="tripPriceStartPercent() + '%'"
-                [style.right]="(100 - tripPriceEndPercent()) + '%'"
-              ></span>
-            </div>
-            <input
-              class="all-events-range-input range-min"
-              type="range"
-              min="0"
-              [attr.max]="tripPriceCeiling()"
-              step="1"
-              aria-label="Precio mínimo"
-              [ngModel]="tripPriceMinValue()"
-              (ngModelChange)="setTripRangeBound('price', 'min', $event)"
-            />
-            <input
-              class="all-events-range-input range-max"
-              type="range"
-              min="0"
-              [attr.max]="tripPriceCeiling()"
-              step="1"
-              aria-label="Precio máximo"
-              [ngModel]="tripPriceMaxValue()"
-              (ngModelChange)="setTripRangeBound('price', 'max', $event)"
-            />
-            <div class="all-events-range-values" aria-hidden="true">
-              <span>{{ tripPriceMinValue() }} €</span>
-              <span>{{ tripPriceMaxValue() }} €</span>
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset class="all-events-filter-field wide">
-          <legend>Duración</legend>
-          <div class="all-events-range">
-            <div class="all-events-range-track" aria-hidden="true">
-              <span
-                class="all-events-range-progress"
-                [style.left]="tripDaysStartPercent() + '%'"
-                [style.right]="(100 - tripDaysEndPercent()) + '%'"
-              ></span>
-            </div>
-            <input
-              class="all-events-range-input range-min"
-              type="range"
-              min="1"
-              max="60"
-              step="1"
-              aria-label="Duración mínima en días"
-              [ngModel]="tripDaysMinValue()"
-              (ngModelChange)="setTripRangeBound('days', 'min', $event)"
-            />
-            <input
-              class="all-events-range-input range-max"
-              type="range"
-              min="1"
-              max="60"
-              step="1"
-              aria-label="Duración máxima en días"
-              [ngModel]="tripDaysMaxValue()"
-              (ngModelChange)="setTripRangeBound('days', 'max', $event)"
-            />
-            <div class="all-events-range-values" aria-hidden="true">
-              <span>{{ tripDaysMinValue() }} días</span>
-              <span>{{ tripDaysMaxValue() }} días</span>
-            </div>
-          </div>
-        </fieldset>
-
-        <label class="all-events-filter-field">Provincia de salida
-          <select [ngModel]="tripDraftFilters().busProvince" (ngModelChange)="setTripDraft('busProvince', $event)">
-            <option value="">Todas</option>
-            @for (province of tripBusProvinces(); track province) {
-              <option [value]="province">{{ province }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="all-events-filter-field">Localidad de salida
-          <select [ngModel]="tripDraftFilters().busLocality" (ngModelChange)="setTripDraft('busLocality', $event)">
-            <option value="">Todas</option>
-            @for (locality of tripBusLocalities(); track locality) {
-              <option [value]="locality">{{ locality }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="all-events-filter-field wide">Parada de autobús
-          <select [ngModel]="tripDraftFilters().busStop" (ngModelChange)="setTripDraft('busStop', $event)">
-            <option value="">Cualquiera</option>
-            @for (stop of tripBusStops(); track stop) {
-              <option [value]="stop">{{ stop }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="all-events-filter-field">Desde
-          <input type="date" [ngModel]="tripDraftFilters().fromDate" (ngModelChange)="setTripDraft('fromDate', $event)" />
-        </label>
-
-        <label class="all-events-filter-field">Hasta
-          <input type="date" [ngModel]="tripDraftFilters().toDate" (ngModelChange)="setTripDraft('toDate', $event)" />
-        </label>
+          </fieldset>
+        }
 
         <label class="all-events-filter-check">
           <input type="checkbox" [ngModel]="tripDraftFilters().onlyBus" (ngModelChange)="setTripDraft('onlyBus', $event)" />

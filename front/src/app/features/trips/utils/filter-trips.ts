@@ -12,7 +12,7 @@ export interface TripFilters {
   busProvince: string;
   busLocality: string;
   busStop: string;
-  insurances: string[];
+  onlyInsurance: boolean;
   minAge: number | null;
   maxAge: number | null;
   anyAge: boolean;
@@ -27,6 +27,44 @@ export interface TripFilters {
   sort: TripSort;
 }
 
+export function tripRangeLimits(trips: readonly TripItem[]) {
+  const ages = trips.flatMap((trip) => trip.ageRange ? [trip.ageRange] : []);
+  return {
+    age: ages.length ? {
+      min: Math.min(...ages.map((range) => range.min)),
+      max: Math.max(...ages.map((range) => range.max)),
+    } : null,
+    price: trips.length ? {
+      min: Math.min(...trips.map((trip) => trip.price)),
+      max: Math.max(...trips.map((trip) => trip.price)),
+    } : null,
+    days: trips.length ? {
+      min: Math.min(...trips.map((trip) => trip.days)),
+      max: Math.max(...trips.map((trip) => trip.days)),
+    } : null,
+  };
+}
+
+export const tripRangeKeys = {
+  age: ['minAge', 'maxAge'],
+  price: ['minPrice', 'maxPrice'],
+  days: ['minDays', 'maxDays'],
+} as const;
+
+export function reconcileTripRanges(filters: TripFilters, limits: ReturnType<typeof tripRangeLimits>) {
+  const next = { ...filters };
+  for (const kind of Object.keys(tripRangeKeys) as (keyof typeof tripRangeKeys)[]) {
+    const [low, high] = tripRangeKeys[kind];
+    const range = limits[kind];
+    const min = filters[low];
+    const max = filters[high];
+    if (!range || min === null || min <= range.min || min > range.max) next[low] = null;
+    if (!range || max === null || max >= range.max || max < range.min) next[high] = null;
+  }
+  if (!limits.age) next.anyAge = false;
+  return next;
+}
+
 export function emptyTripFilters(): TripFilters {
   return {
     category: '',
@@ -36,7 +74,7 @@ export function emptyTripFilters(): TripFilters {
     busProvince: '',
     busLocality: '',
     busStop: '',
-    insurances: [],
+    onlyInsurance: false,
     minAge: null,
     maxAge: null,
     anyAge: false,
@@ -53,7 +91,7 @@ export function emptyTripFilters(): TripFilters {
 }
 
 export function cloneTripFilters(filters: TripFilters): TripFilters {
-  return { ...filters, insurances: [...filters.insurances] };
+  return { ...filters };
 }
 
 export function countActiveTripFilters(filters: TripFilters): number {
@@ -65,7 +103,7 @@ export function countActiveTripFilters(filters: TripFilters): number {
   if (filters.busProvince) count += 1;
   if (filters.busLocality) count += 1;
   if (filters.busStop) count += 1;
-  if (filters.insurances.length > 0) count += 1;
+  if (filters.onlyInsurance) count += 1;
   if (filters.minAge !== null || filters.maxAge !== null || filters.anyAge) count += 1;
   if (filters.minPrice !== null || filters.maxPrice !== null) count += 1;
   if (filters.minDays !== null || filters.maxDays !== null) count += 1;
@@ -84,8 +122,8 @@ function matchesAge(trip: TripItem, filters: TripFilters): boolean {
   if (filters.anyAge) return !trip.ageRange;
   if (filters.minAge === null && filters.maxAge === null) return true;
   if (!trip.ageRange) return true;
-  const from = filters.minAge ?? 18;
-  const to = filters.maxAge ?? 100;
+  const from = filters.minAge ?? -Infinity;
+  const to = filters.maxAge ?? Infinity;
   return trip.ageRange.max >= from && trip.ageRange.min <= to;
 }
 
@@ -128,20 +166,12 @@ export function filterTrips(trips: readonly TripItem[], filters: TripFilters): T
   const season = normalizeText(filters.season);
   const destination = normalizeText(filters.destination);
   const hotel = normalizeText(filters.hotel);
-  const insurances = filters.insurances.map(normalizeText);
   const filtered = trips.filter((trip) => {
     if (category && normalizeText(trip.category) !== category) return false;
     if (season && normalizeText(trip.season) !== season) return false;
     if (destination && normalizeText(trip.destination) !== destination) return false;
     if (hotel && normalizeText(trip.hotel?.name) !== hotel) return false;
-    if (
-      insurances.length > 0 &&
-      !insurances.some((name) =>
-        (trip.insurances ?? []).some((insurance) => normalizeText(insurance.name) === name),
-      )
-    ) {
-      return false;
-    }
+    if (filters.onlyInsurance && (trip.insurances ?? []).length === 0) return false;
     if (!matchesAge(trip, filters)) return false;
     if (filters.minPrice !== null && trip.price < filters.minPrice) return false;
     if (filters.maxPrice !== null && trip.price > filters.maxPrice) return false;
