@@ -51,7 +51,7 @@
     </aside>
   }
 
-  <section class="organizer-section" aria-labelledby="organizer-groups-heading">
+  <section [hidden]="section() === 'eventos'" class="organizer-section" aria-labelledby="organizer-groups-heading">
     <div class="organizer-section-heading">
       <div>
         <p class="eyebrow">COMUNIDAD</p>
@@ -87,7 +87,7 @@
     }
   </section>
 
-  <section class="organizer-section" aria-labelledby="organizer-events-heading">
+  <section [hidden]="section() === 'grupos'" class="organizer-section" aria-labelledby="organizer-events-heading">
     <div class="organizer-section-heading">
       <div>
         <p class="eyebrow">TUS PUBLICACIONES</p>

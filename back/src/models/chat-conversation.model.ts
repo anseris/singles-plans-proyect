@@ -4,6 +4,7 @@ const chatConversationSchema = new Schema(
   {
     pairKey: { type: String, required: true, unique: true, immutable: true },
     participants: [{ type: Schema.Types.ObjectId, ref: 'User', required: true }],
+    paymentAdmin: { type: Schema.Types.ObjectId, ref: 'User' },
     lastMessage: { type: Schema.Types.ObjectId, ref: 'ChatMessage', default: null },
     lastMessageAt: { type: Date, default: null },
   },

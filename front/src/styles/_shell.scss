@@ -194,7 +194,7 @@
     .nav-label { display: inline; }
 
     .admin-link,
-    .messages-trigger {
+    .inbox-trigger {
       display: flex;
       align-items: center;
       gap: 12px;
@@ -217,7 +217,7 @@
     .admin-link:hover { color: var(--ocean); }
 
     .messages-inbox { order: 5; margin-left: 20px; }
-    .messages-trigger { position: relative; }
+    .inbox-trigger { position: relative; }
     .messages-badge { position: static; margin-left: auto; border: 0; }
 
     .messages-panel {

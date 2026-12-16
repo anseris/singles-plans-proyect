@@ -1,6 +1,7 @@
 ﻿import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SimulatedCard, SIMULATED_PAYMENT_MS } from '../../../../shared/components/simulated-card/simulated-card';
 import { UiButton } from '../../../../shared/design-system';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { getProBillingOptions, proBillingDiscount, type ProBillingPeriod } from '../../models/group.model';
@@ -8,7 +9,7 @@ import type { EventItem } from '../../../events/models/event.model';
 
 @Component({
   selector: 'app-group-payment',
-  imports: [CurrencyPipe, UiButton],
+  imports: [CurrencyPipe, UiButton, SimulatedCard],
   templateUrl: './group-payment.html',
   styleUrl: './group-payment.scss',
 })
@@ -71,10 +72,10 @@ export class GroupPaymentPage {
     this.paying.set(true);
     this.vm.error.set('');
     // Simulación de pasarela de pago
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await new Promise((resolve) => setTimeout(resolve, SIMULATED_PAYMENT_MS));
     if (this.isEventPayment) {
       const groupName = this.eventGroup()?.name ?? '';
-      const event = await this.vm.submitEvent();
+      const event = await this.vm.submitEvent(true);
       this.paying.set(false);
       if (event) {
         this.createdEvent.set(event);

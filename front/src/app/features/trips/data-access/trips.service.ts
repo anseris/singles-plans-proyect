@@ -1,11 +1,79 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Subject, merge, switchMap, tap, timer } from 'rxjs';
 import type { Observable } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+
+interface MyBooking {
+  trip: string;
+  status: 'active' | 'pre_reserved';
+  updatedAt: string;
+  totalPrice: number;
+}
 import type { TripBookingInput, TripBookingResult, TripItem } from '../models/trip.model';
+
+export interface PaymentNotice {
+  id: string;
+  title: string;
+  read: boolean;
+  message?: string;
+  cancelled?: boolean;
+  eventId?: string;
+  booking?: {
+    policy?: string;
+    name: string;
+    startsAt?: string;
+    total: number;
+    stop?: string;
+    insurances: string[];
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class TripsService {
   private readonly http = inject(HttpClient);
+
+  private readonly auth = inject(AuthService);
+  readonly changes = new Subject<void>();
+  readonly mine = rxResource({
+    params: () => this.auth.user()?.id,
+    stream: () =>
+      merge(timer(0, 30000), this.changes).pipe(
+        switchMap(() => this.http.get<MyBooking[]>('/api/trips/mine/bookings')),
+      ),
+  });
+
+  bookingFor(id: string) {
+    return this.mine.hasValue() ? this.mine.value().find((b) => b.trip === id) : undefined;
+  }
+
+  private removeBooking(id: string) {
+    if (this.mine.hasValue()) {
+      this.mine.update((items) => items?.filter((item) => item.trip !== id));
+    }
+    this.changes.next();
+  }
+
+  cancel(booking: MyBooking) {
+    return this.http
+      .post('/api/trips/' + encodeURIComponent(booking.trip) + '/bookings/cancel', {
+        updatedAt: booking.updatedAt,
+      })
+      .pipe(tap(() => this.removeBooking(booking.trip)));
+  }
+
+  receipts() {
+    return this.http.get<PaymentNotice[]>('/api/receipts');
+  }
+
+  receiptAction(id: string, action: 'read' | 'cancel') {
+    return this.http.post(`/api/receipts/${encodeURIComponent(id)}/${action}`, {}).pipe(
+      tap(() => {
+        if (action === 'cancel') this.changes.next();
+      }),
+    );
+  }
 
   listPublic(): Observable<TripItem[]> {
     return this.http.get<TripItem[]>('/api/trips');
@@ -16,9 +84,8 @@ export class TripsService {
   }
 
   book(id: string, input: TripBookingInput): Observable<TripBookingResult> {
-    return this.http.post<TripBookingResult>(
-      `/api/trips/${encodeURIComponent(id)}/bookings`,
-      input,
-    );
+    return this.http
+      .post<TripBookingResult>(`/api/trips/${encodeURIComponent(id)}/bookings`, input)
+      .pipe(tap(() => this.changes.next()));
   }
 }

@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -32,7 +33,7 @@ describe('AdminPage navigation', () => {
             }),
           },
         },
-        { provide: AdminService, useValue: {} },
+        { provide: AdminService, useValue: { listReports: () => of([]), listBookings: () => of({ items: [], total: 0 }) } },
       ],
     });
 

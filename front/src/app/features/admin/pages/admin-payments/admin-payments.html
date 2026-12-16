@@ -1,0 +1,245 @@
+<section class="admin-page">
+  <header class="admin-heading">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      @if (kind(); as section) {
+        <h1>{{ labels[section] }}</h1>
+        @if (section === 'trips') {
+          <p>
+            Incluye pagos simulados y pagos confirmados por administración. Las prerreservas
+            pendientes quedan excluidas.
+          </p>
+        } @else {
+          <p>
+            Pagos simulados por crear eventos fuera del cupo gratuito del plan Estándar. Los
+            importes anteriores sin tarifa registrada se estiman con el plan y la tarifa actuales.
+          </p>
+        }
+      } @else {
+        <h1>Pagos recibidos</h1>
+      }
+    </div>
+    <a class="admin-back-link" [routerLink]="kind() ? '/administracion/pagos' : '/administracion'">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> Volver
+    </a>
+  </header>
+  @if (!kind()) {
+    <section class="admin-navigation-grid" aria-label="Pagos recibidos">
+      <a class="admin-navigation-card" routerLink="/administracion/pagos/viajes">
+        <span class="admin-navigation-icon trip"
+          ><i class="pi pi-send" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Pagos de viajes</strong
+          ><small>Consulta los pagos de las reservas de viajes.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+      <a class="admin-navigation-card" routerLink="/administracion/pagos/eventos">
+        <span class="admin-navigation-icon event"
+          ><i class="pi pi-ticket" aria-hidden="true"></i
+        ></span>
+        <span
+          ><strong>Pagos de eventos</strong
+          ><small>Consulta los pagos de los organizadores por crear eventos.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
+    </section>
+  } @else {
+    <section class="admin-list">
+      <fieldset class="payment-filters" [disabled]="busy()">
+        <legend>Filtrar pagos</legend>
+        <label
+          >{{ kind() === 'trips' ? 'Viaje o viajero' : 'Evento, grupo u organizador' }}
+          <input
+            #query
+            type="search"
+            maxlength="120"
+            placeholder="Buscar…"
+            [value]="filters().q"
+            (input)="filter('q', query.value)"
+          />
+        </label>
+        <label
+          >Estado
+          <select #status [value]="filters().status" (change)="filter('status', status.value)">
+            <option value="">Todos</option>
+            <option value="unchecked">Sin comprobar</option>
+            <option value="checked">Comprobado</option>
+            <option value="cancelled">Cancelado</option>
+          </select>
+        </label>
+        <label
+          >Fecha
+          <select #period [value]="filters().period" (change)="filter('period', period.value)">
+            <option value="">Todas</option>
+            <option value="upcoming">Próximos</option>
+            <option value="ongoing">En curso</option>
+            <option value="past">Pasados</option>
+          </select>
+        </label>
+        @if (kind() === 'trips') {
+          <label
+            >Archivo
+            <select
+              #archive
+              [value]="filters().archived"
+              (change)="filter('archived', archive.value)"
+            >
+              <option value="false">Sin archivar</option>
+              <option value="true">Archivados</option>
+            </select>
+          </label>
+        }
+      </fieldset>
+      @if (payments.isLoading()) {
+        <p role="status">Cargando pagos…</p>
+      } @else if (payments.error()) {
+        <p role="alert">No se pudieron consultar los pagos.</p>
+        <p-button label="Reintentar" (onClick)="payments.reload()" />
+      } @else if (payments.value(); as result) {
+        <div class="list-heading">
+          <h2>Historial de pagos</h2>
+          <span role="status">{{ result.total }} en total</span>
+        </div>
+        @if (error()) {
+          <p class="alert error" role="alert">{{ error() }}</p>
+        }
+        @if (notice()) {
+          <p class="alert success" role="status">{{ notice() }}</p>
+        }
+        <table aria-label="Historial de pagos">
+          <thead>
+            <tr>
+              <th>Inicio</th>
+              <th>{{ kind() === 'trips' ? 'Viajero' : 'Organizador' }}</th>
+              <th>{{ kind() === 'trips' ? 'Viaje' : 'Evento' }}</th>
+              <th>Pago</th>
+              <th>Importe</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of result.items; track item._id) {
+              <tr>
+                <td>
+                  {{ (item.startsAt | date: 'dd/MM/yyyy HH:mm') || 'Sin fecha' }}
+                  @if (item.past) {
+                    <small>Finalizado</small>
+                  }
+                  <small>Pago · {{ item.date | date: 'dd/MM/yyyy HH:mm' }}</small>
+                  @if (item.approximateDate) {
+                    <small>Fecha de inscripción</small>
+                  }
+                </td>
+                <td>{{ item.payer || 'Cuenta no disponible' }}</td>
+                <td>
+                  <strong>{{ item.title || 'Viaje no disponible' }}</strong>
+                  @if (item.group) {
+                    <small>{{ item.group }}</small>
+                  }
+                  @if (item.cancelled) {
+                    <small>Pago cancelado</small>
+                  }
+                </td>
+                <td>
+                  <p-tag
+                    [value]="methods[item.method]"
+                    [severity]="
+                      item.method === 'form'
+                        ? 'success'
+                        : item.method === 'estimated'
+                          ? 'warn'
+                          : 'secondary'
+                    "
+                  />
+                </td>
+                <td>
+                  <strong class="amount" [class.checked]="item.checked">{{
+                    item.amount | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES'
+                  }}</strong>
+                </td>
+                <td>
+                  <div class="admin-event-actions">
+                    @if (item.cancelled) {
+                      <p-tag value="Cancelado" severity="secondary" />
+                    } @else {
+                      @if (item.checked) {
+                        <p-tag value="Comprobado" severity="success" />
+                      } @else {
+                        <p-button
+                          class="check-payment"
+                          label="Sin comprobar"
+                          size="small"
+                          [disabled]="busy() || !item.canContact"
+                          (onClick)="act(item, 'check')"
+                        />
+                      }
+                      <p-button
+                        label="Cancelar"
+                        severity="danger"
+                        size="small"
+                        [disabled]="busy() || !item.canContact"
+                        (onClick)="act(item, 'cancel')"
+                      />
+                    }
+                    @if (kind() === 'trips' && item.past) {
+                      <p-button
+                        [label]="item.archived ? 'Restaurar' : 'Archivar'"
+                        severity="secondary"
+                        size="small"
+                        [disabled]="busy()"
+                        (onClick)="act(item, item.archived ? 'restore' : 'archive')"
+                      />
+                      <p-button
+                        label="Eliminar"
+                        severity="danger"
+                        size="small"
+                        [disabled]="busy()"
+                        (onClick)="act(item, 'delete')"
+                      />
+                    }
+                    <button
+                      class="icon-action"
+                      type="button"
+                      title="Enviar mensaje"
+                      [attr.aria-label]="'Enviar mensaje a ' + item.payer"
+                      [disabled]="busy() || !item.canContact"
+                      (click)="act(item, 'chat')"
+                    >
+                      <i class="pi pi-comments" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">No hay pagos que coincidan con los filtros.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (result.pages > 1 || page() > 1) {
+          <nav aria-label="Páginas de pagos">
+            <p-button
+              label="Anterior"
+              severity="secondary"
+              size="small"
+              [disabled]="busy() || page() === 1"
+              (onClick)="page.set(page() - 1)"
+            />
+            {{ page() }} de {{ result.pages }}
+            <p-button
+              label="Siguiente"
+              severity="secondary"
+              size="small"
+              [disabled]="busy() || page() >= result.pages"
+              (onClick)="page.set(page() + 1)"
+            />
+          </nav>
+        }
+      }
+    </section>
+  }
+</section>

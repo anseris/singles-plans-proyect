@@ -22,6 +22,10 @@ const userSchema = new Schema(
     favoriteEvents: { type: [{ type: Schema.Types.ObjectId, ref: 'Event' }], default: [] },
     maritalStatus: { type: String, default: '' },
     occupation: { type: String, default: '' },
+    adminNotices: {
+      type: [{ message: { type: String, required: true, maxlength: 1800 }, read: Boolean }],
+      select: false, default: undefined,
+    },
     contactPermission: {
       type: String,
       enum: ['organizadores', 'miembros-grupos', 'cualquiera', 'nadie'],

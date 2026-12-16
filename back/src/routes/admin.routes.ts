@@ -1,3 +1,5 @@
+import { listBookings, bookingDetails, updateBooking, contactBooking } from '../controllers/admin-bookings.controller.js';
+import { listPayments, paymentAction } from '../controllers/admin-payments.controller.js';
 import { Router } from 'express';
 import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 import { uploadAvatar } from '../middleware/upload.middleware.js';
@@ -11,12 +13,14 @@ import {
   createGroupInterest,
   createTrip,
   createTripCategory,
+  createTripSeason,
   createTripInsurance,
   archiveEvent,
   deleteEvent,
   deleteGroup,
   deleteTrip,
   deleteTripCategory,
+  deleteTripSeason,
   deleteTripInsurance,
   deleteReportedUser,
   dismissReport,
@@ -24,8 +28,12 @@ import {
   listGroupInterests,
   listEvents,
   listGroups,
+  contactUser,
+  listUsers,
+  countPendingNotifications,
   listReports,
   listTripCategories,
+  listTripSeasons,
   listTripInsurances,
   listTrips,
   messageReportedUser,
@@ -33,12 +41,22 @@ import {
   updateTrip,
   restoreEvent,
   updateTripCategory,
+  updateTripSeason,
   updateTripInsurance,
   updatePlanSettings
 } from '../controllers/admin.controller.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
+router.get('/users', listUsers);
+router.post('/users/:id/contact', contactUser);
+router.get('/payments/:kind', listPayments);
+router.post('/payments/:kind/:id', paymentAction);
+router.get('/notifications/count', countPendingNotifications);
+router.get('/bookings', listBookings);
+router.get('/bookings/:id', bookingDetails);
+router.patch('/bookings/:id', updateBooking);
+router.post('/bookings/:id/message', contactBooking);
 
 router.get('/groups', listGroups);
 router.delete('/groups/:id', deleteGroup);
@@ -63,6 +81,10 @@ router.get('/trip-categories', listTripCategories);
 router.post('/trip-categories', createTripCategory);
 router.put('/trip-categories/:id', updateTripCategory);
 router.delete('/trip-categories/:id', deleteTripCategory);
+router.get('/trip-seasons', listTripSeasons);
+router.post('/trip-seasons', createTripSeason);
+router.put('/trip-seasons/:id', updateTripSeason);
+router.delete('/trip-seasons/:id', deleteTripSeason);
 router.get('/trip-insurances', listTripInsurances);
 router.post('/trip-insurances', createTripInsurance);
 router.put('/trip-insurances/:id', updateTripInsurance);

@@ -21,11 +21,13 @@ const chatMessageSchema = new Schema(
       required: true,
     },
     event: { type: Schema.Types.ObjectId, ref: 'Event', default: null },
+    paymentReceiptKey: { type: String, select: false },
     readAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
+chatMessageSchema.index({ paymentReceiptKey: 1 }, { unique: true, sparse: true });
 chatMessageSchema.index({ conversation: 1, createdAt: -1 });
 chatMessageSchema.index({ recipient: 1, readAt: 1, conversation: 1 });
 

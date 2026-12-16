@@ -20,6 +20,7 @@ export interface TripInputFields {
   title: string;
   description: string;
   category: string;
+  season: string;
   destination: string;
   startsAt: Date;
   endsAt: Date;
@@ -166,6 +167,7 @@ export function parseTripInput(input: Record<string, unknown>): {
   const title = text(input['title'], 120, true);
   const description = richText(input['description'], EVENT_DESCRIPTION_MAX, true);
   const category = text(input['category'], 80);
+  const season = text(input['season'], 80);
   const destination = text(input['destination'], 160, true);
   const startsAt = new Date(String(input['startsAt'] ?? ''));
   const endsAt = new Date(String(input['endsAt'] ?? ''));
@@ -309,6 +311,7 @@ export function parseTripInput(input: Record<string, unknown>): {
       title,
       description,
       category,
+      season,
       destination,
       startsAt,
       endsAt,

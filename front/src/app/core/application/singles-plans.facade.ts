@@ -893,7 +893,7 @@ export class SinglesPlansFacade {
     return Math.max(0, this.planSettings().standardFreeEvents - eventCount);
   }
 
-  async submitEvent(): Promise<EventItem | null> {
+  async submitEvent(simulatedCreationPayment = false): Promise<EventItem | null> {
     this.error.set('');
     this.notice.set('');
     if (!this.newEvent.description.trim()) {
@@ -906,6 +906,7 @@ export class SinglesPlansFacade {
       const payload = {
         ...this.newEvent,
         description: sanitizeRichText(this.newEvent.description),
+        ...(simulatedCreationPayment && { simulatedCreationPayment: true }),
       };
       let savedEvent: EventItem;
       if (editingId) {

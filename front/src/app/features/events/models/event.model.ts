@@ -52,6 +52,7 @@ export interface EventAttendee {
 }
 
 export interface EventCreateInput {
+  simulatedCreationPayment?: boolean;
   title: string;
   description: string;
   type: EventType;

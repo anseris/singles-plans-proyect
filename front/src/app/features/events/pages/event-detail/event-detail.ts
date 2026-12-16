@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -23,6 +24,7 @@ export class EventDetailPage {
   readonly vm = inject(SinglesPlansFacade);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly eventsApi = inject(EventsService);
   readonly event = signal<EventDetails | null>(null);
   readonly canManageEvent = computed(() => !!this.event()?.isCreator);
@@ -60,6 +62,7 @@ export class EventDetailPage {
   readonly replyError = signal('');
   readonly myReview = computed(() => this.reviews()?.reviews.find((review) => review.isMine) ?? null);
   private readonly attendance = inject(AttendanceConfirmationService);
+  private loadSequence = 0;
   readonly hasEnded = computed(() => {
     const endsAt = this.event()?.endsAt;
     return !!endsAt && new Date(endsAt).getTime() < Date.now();
@@ -86,43 +89,63 @@ export class EventDetailPage {
     await this.vm.ensureSession();
     const user = this.vm.user();
     if (user) this.attendance.load(user.id);
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
-      this.error.set('No se encontró el evento.');
-      this.loading.set(false);
-      return;
-    }
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('id');
+      if (!id) {
+        this.loadSequence++;
+        this.event.set(null);
+        this.error.set('No se encontró el evento.');
+        this.loading.set(false);
+        return;
+      }
+      void this.showEvent(id);
+      if (this.route.snapshot.fragment === 'event-reviews') this.scrollToReviews();
+    });
+  }
+
+  private async showEvent(id: string): Promise<void> {
+    this.event.set(null);
+    this.reviews.set(null);
+    this.reviewNotice.set('');
+    this.reviewError.set('');
+    this.reviewRating.set(0);
+    this.replyDrafts.set({});
+    this.replyingId.set('');
+    this.replyError.set('');
     await this.loadEvent(id);
-    if (this.route.snapshot.fragment === 'event-reviews') this.scrollToReviews();
   }
 
   async loadEvent(id: string): Promise<void> {
+    const loadId = ++this.loadSequence;
     this.loading.set(true);
     this.error.set('');
     try {
       const event = await firstValueFrom(this.eventsApi.eventDetails(id));
+      if (loadId !== this.loadSequence) return;
       this.event.set(event);
-      await this.loadReviews(id);
+      await this.loadReviews(id, loadId);
     } catch {
+      if (loadId !== this.loadSequence) return;
       this.error.set('No se pudo cargar el evento. Puede que ya no esté disponible.');
     } finally {
-      this.loading.set(false);
+      if (loadId === this.loadSequence) this.loading.set(false);
     }
   }
 
-  async loadReviews(eventId: string): Promise<void> {
+  async loadReviews(eventId: string, loadId = this.loadSequence): Promise<void> {
     this.reviewsLoading.set(true);
     try {
       const reviews = await firstValueFrom(this.eventsApi.eventReviews(eventId));
+      if (loadId !== this.loadSequence) return;
       this.reviews.set(reviews);
       const mine = reviews.reviews.find((review) => review.isMine);
       if (mine) {
         this.reviewRating.set(mine.rating);
       }
     } catch {
-      this.reviews.set(null);
+      if (loadId === this.loadSequence) this.reviews.set(null);
     } finally {
-      this.reviewsLoading.set(false);
+      if (loadId === this.loadSequence) this.reviewsLoading.set(false);
     }
   }
 

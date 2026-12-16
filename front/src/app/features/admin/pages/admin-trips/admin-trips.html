@@ -25,8 +25,8 @@
     } @else if (tripToEdit(); as trip) {
       <app-admin-trip-create [trip]="trip" (updated)="onTripUpdated($event)" />
     }
-  } @else if (page() === 'trip-manage' || page() === 'trip-categories' || page() === 'trip-insurances') {
-    <section class="trip-management-grid" [attr.aria-label]="page() === 'trip-manage' ? 'Gestión de viajes' : page() === 'trip-categories' ? 'Gestión de categorías' : 'Gestión de seguros'">
+  } @else if (page() === 'trip-manage' || page() === 'trip-categories' || page() === 'trip-seasons' || page() === 'trip-insurances') {
+    <section class="trip-management-grid" [attr.aria-label]="page() === 'trip-manage' ? 'Gestión de viajes' : page() === 'trip-categories' ? 'Gestión de categorías' : page() === 'trip-seasons' ? 'Gestión de épocas del año' : 'Gestión de seguros'">
       @if (page() === 'trip-manage') {
         <a class="trip-management-card" routerLink="/administracion/viajes/listado">
           <span class="trip-management-icon trip"><i class="pi pi-map" aria-hidden="true"></i></span>
@@ -38,6 +38,11 @@
           <span><strong>Añadir viaje</strong><small>Crea un nuevo viaje para publicarlo en el catálogo.</small></span>
           <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
         </a>
+        <a class="trip-management-card" routerLink="/administracion/viajes/reservas">
+          <span class="trip-management-icon trip"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+          <span><strong>Reservas</strong><small>Revisa las inscripciones y contacta con los viajeros.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
+        </a>
       } @else if (page() === 'trip-categories') {
         <a class="trip-management-card" routerLink="/administracion/viajes/categorias/lista">
           <span class="trip-management-icon category"><i class="pi pi-folder-open" aria-hidden="true"></i></span>
@@ -47,6 +52,17 @@
         <a class="trip-management-card" routerLink="/administracion/viajes/categorias/anadir">
           <span class="trip-management-icon category"><i class="pi pi-plus" aria-hidden="true"></i></span>
           <span><strong>Añadir categoría</strong><small>Crea una nueva categoría para clasificar los viajes.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
+        </a>
+      } @else if (page() === 'trip-seasons') {
+        <a class="trip-management-card" routerLink="/administracion/viajes/epocas/lista">
+          <span class="trip-management-icon category"><i class="pi pi-sun" aria-hidden="true"></i></span>
+          <span><strong>Gestionar épocas</strong><small>Consulta, edita o elimina las épocas que ya has creado.</small></span>
+          <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="trip-management-card" routerLink="/administracion/viajes/epocas/anadir">
+          <span class="trip-management-icon category"><i class="pi pi-plus" aria-hidden="true"></i></span>
+          <span><strong>Añadir época</strong><small>Crea una nueva época para filtrar los viajes.</small></span>
           <i class="pi pi-arrow-right trip-management-arrow" aria-hidden="true"></i>
         </a>
       } @else {
@@ -122,6 +138,69 @@
                 <div class="trip-admin-actions">
                   <button class="icon-action" type="button" [attr.aria-label]="'Editar categoría ' + category.name" (click)="startEditCategory(category)"><i class="pi pi-pencil" aria-hidden="true"></i></button>
                   <button class="icon-action danger" type="button" [attr.aria-label]="'Eliminar categoría ' + category.name" (click)="deleteCategory(category)"><i class="pi pi-trash" aria-hidden="true"></i></button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else if (page() === 'trip-season-create') {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading">
+        <div><h2>Nueva época del año</h2></div>
+      </div>
+      <form class="trip-category-form" (ngSubmit)="createSeason()">
+        <input
+          pInputText
+          name="seasonName"
+          [ngModel]="seasonDraft"
+          (ngModelChange)="seasonDraft = $event"
+          maxlength="80"
+          required
+          placeholder="Ej. Primavera"
+          aria-label="Nombre de la época del año"
+        />
+        <p-button
+          label="Guardar época"
+          icon="pi pi-plus"
+          type="submit"
+          [disabled]="!seasonDraft.trim() || seasonsSaving()"
+        />
+      </form>
+    </section>
+  } @else if (page() === 'trip-season-list') {
+    <section class="admin-list trip-list-panel">
+      <div class="list-heading">
+        <div><h2>Épocas del año</h2><span>{{ seasons().length }} épocas</span></div>
+        <a class="trip-add-link" routerLink="/administracion/viajes/epocas/anadir"><i class="pi pi-plus" aria-hidden="true"></i> Añadir época</a>
+      </div>
+      @if (seasonsLoading()) {
+        <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando épocas...</p></div>
+      } @else if (seasons().length === 0) {
+        <div class="empty-state">
+          <svg class="trip-category-icon empty-category-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M18.4 5.6 17 7m-10 10-1.4 1.4" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+          <h3>Aún no hay épocas</h3><p>Añade la primera para poder filtrar los viajes por época.</p>
+        </div>
+      } @else {
+        <div class="admin-trip-list">
+          @for (season of seasons(); track season._id) {
+            <article class="admin-trip-row trip-admin-row">
+              <span class="trip-management-icon categories"><i class="pi pi-sun" aria-hidden="true"></i></span>
+              @if (editingSeasonId() === season._id) {
+                <form class="trip-inline-edit" (ngSubmit)="saveSeason(season)">
+                  <input pInputText name="seasonEditName" [(ngModel)]="seasonEditDraft" maxlength="80" required aria-label="Nombre de la época" />
+                  <button class="icon-action" type="submit" [disabled]="seasonsSaving()" aria-label="Guardar época"><i class="pi pi-check" aria-hidden="true"></i></button>
+                  <button class="icon-action" type="button" (click)="cancelEditSeason()" aria-label="Cancelar edición"><i class="pi pi-times" aria-hidden="true"></i></button>
+                </form>
+              } @else {
+                <strong class="trip-admin-name">{{ season.name }}</strong>
+                <div class="trip-admin-actions">
+                  <button class="icon-action" type="button" [attr.aria-label]="'Editar época ' + season.name" (click)="startEditSeason(season)"><i class="pi pi-pencil" aria-hidden="true"></i></button>
+                  <button class="icon-action danger" type="button" [attr.aria-label]="'Eliminar época ' + season.name" (click)="deleteSeason(season)"><i class="pi pi-trash" aria-hidden="true"></i></button>
                 </div>
               }
             </article>

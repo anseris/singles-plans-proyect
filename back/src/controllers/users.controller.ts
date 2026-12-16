@@ -89,7 +89,7 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
     };
 
     if (req.auth && req.auth.userId !== String(user._id)) {
-      const decision = await getContactDecision(req.auth.userId, user);
+      const decision = await getContactDecision(req.auth.userId, user, req.auth.role === 'admin');
       result.canContact = decision.allowed;
     }
 

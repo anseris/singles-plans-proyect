@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { EventReview } from '../models/event-review.model.js';
+import { pendingReviewEvents } from '../services/review-reminders.js';
 import { Group } from '../models/group.model.js';
+import { simulatedCreationFee } from '../services/event-payment.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -371,6 +373,7 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
 
     const event = await Event.create({
       ...eventFields(input),
+      simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),
       status: 'pending',
       createdBy: req.auth?.userId
     });
@@ -563,11 +566,10 @@ export async function listPendingReviews(req: AuthenticatedRequest, res: Respons
       return;
     }
     const now = new Date();
-    const since = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
     const enrollments = await Enrollment.find({ user: userId, status: { $ne: 'cancelled' } })
       .populate({
         path: 'event',
-        match: { status: { $in: ['published', 'cancelled'] }, endsAt: { $lt: now, $gte: since } },
+        match: pendingReviewEvents(now),
         select: 'title imageUrl group endsAt startsAt location',
         populate: { path: 'group', select: 'name' }
       })

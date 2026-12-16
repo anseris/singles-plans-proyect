@@ -1,0 +1,310 @@
+<section class="admin-page">
+  <header class="admin-heading">
+    <div>
+      <p class="eyebrow">GESTIÓN DE VIAJES</p>
+      <h1>Reservas</h1>
+    </div>
+    <a routerLink="/administracion/viajes/gestionar"
+      ><i class="pi pi-arrow-left"></i> Volver a viajes</a
+    >
+  </header>
+  @if (notice()) {
+    <p class="alert success" role="status">{{ notice() }}</p>
+  }
+  <section class="admin-list">
+    <div class="filters" (change)="filter(status.value, method.value, pending.checked)">
+      <label
+        >Estado
+        <select pInputText #status>
+          <option value="">Todos</option>
+          <option value="pre_reserved">Prerreservas</option>
+          <option value="active">Reservas confirmadas</option>
+          <option value="cancelled">Canceladas</option>
+        </select>
+      </label>
+      <label
+        >Método de pago
+        <select pInputText #method>
+          <option value="">Todos</option>
+          <option value="simulated_card">Tarjeta</option>
+          <option value="simulated_bizum">Bizum</option>
+          <option value="form">Formulario</option>
+          <option value="unknown">Sin registrar</option>
+        </select>
+      </label>
+      <label class="pending"
+        ><input #pending type="checkbox" [checked]="filters().pending" /> Sin revisar</label
+      >
+      <button
+        class="icon-action"
+        type="button"
+        aria-label="Actualizar reservas"
+        title="Actualizar reservas"
+        (click)="bookings.reload()"
+      >
+        Actualizar
+      </button>
+    </div>
+    @if (bookings.isLoading()) {
+      <p role="status">Cargando reservas…</p>
+    } @else if (bookings.error()) {
+      <p role="alert">No se pudieron cargar las reservas.</p>
+    } @else if (bookings.value(); as result) {
+      <div class="list-heading">
+        <h2>Inscripciones</h2>
+        <span role="status">{{ result.total }} en total</span>
+      </div>
+      @for (item of result.items; track item._id) {
+        <article class="admin-event">
+          <div class="admin-event-copy">
+            <div class="admin-event-title">
+              <strong>{{ item.trip?.title || 'Viaje no disponible' }}</strong>
+              <p-tag
+                [value]="statuses[item.status]"
+                [severity]="
+                  item.status === 'active'
+                    ? 'success'
+                    : item.status === 'cancelled'
+                      ? 'secondary'
+                      : 'warn'
+                "
+              />
+              @if (item.adminPending) {
+                <p-tag value="Sin revisar" />
+              }
+            </div>
+            <p>
+              {{ item.personalData.fullName }} · {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }} ·
+              {{ methods[item.paymentMethod ?? 'unknown'] }}
+            </p>
+          </div>
+          <strong>{{ item.totalPrice | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</strong>
+          <div class="admin-event-actions">
+            <button
+              type="button"
+              class="icon-action"
+              title="Gestionar reserva"
+              [attr.aria-label]="'Gestionar reserva de ' + item.personalData.fullName"
+              (click)="open(item._id)"
+            >
+              <i class="pi pi-eye"></i>
+            </button>
+            <button
+              type="button"
+              class="icon-action"
+              title="Enviar correo"
+              [attr.aria-label]="'Enviar correo a ' + item.personalData.fullName"
+              (click)="open(item._id, 'email')"
+            >
+              <i class="pi pi-envelope"></i>
+            </button>
+            <button
+              type="button"
+              class="icon-action"
+              title="Mensaje en Plandeando"
+              [attr.aria-label]="'Mensaje en Plandeando para ' + item.personalData.fullName"
+              (click)="open(item._id, 'app')"
+            >
+              <i class="pi pi-comments"></i>
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p class="group-empty">No hay reservas con estos filtros.</p>
+      }
+      @if (result.pages > 1 || filters().page > 1) {
+        <nav aria-label="Páginas de reservas">
+          <p-button
+            label="Anterior"
+            severity="secondary"
+            [disabled]="filters().page === 1"
+            (onClick)="page(-1)"
+          />
+          {{ filters().page }} de {{ result.pages }}
+          <p-button
+            label="Siguiente"
+            severity="secondary"
+            [disabled]="filters().page >= result.pages"
+            (onClick)="page(1)"
+          />
+        </nav>
+      }
+    }
+  </section>
+</section>
+@if (selected()) {
+  <p-dialog [visible]="true" (visibleChange)="close()" header="Gestionar reserva">
+    @if (details.isLoading()) {
+      <p role="status">Cargando ficha…</p>
+    } @else if (details.error()) {
+      <p role="alert">No se pudo abrir la reserva. Comprueba que sigue disponible.</p>
+    } @else if (details.value(); as item) {
+      @let person = item.personalData;
+      <h3>{{ item.trip?.title || 'Viaje no disponible' }}</h3>
+      <p>
+        {{ person.fullName }} · {{ statuses[item.status] }} ·
+        {{ item.totalPrice | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}
+      </p>
+      @if (error()) {
+        <p class="alert error" role="alert">{{ error() }}</p>
+      }
+      @if (channel()) {
+        <label
+          >Canal de envío
+          <select
+            pInputText
+            [ngModel]="channel()"
+            (ngModelChange)="channel.set($event); error.set('')"
+            [disabled]="busy()"
+          >
+            <option value="email">Correo electrónico</option>
+            <option value="app">Mensaje en Plandeando</option>
+          </select>
+        </label>
+        <p>
+          {{ channel() === 'email' ? person.email : 'Se enviará a la cuenta que hizo la reserva.' }}
+        </p>
+        <label
+          >Mensaje<textarea
+            rows="6"
+            maxlength="1800"
+            [(ngModel)]="message"
+            [disabled]="busy()"
+          ></textarea>
+        </label>
+        <div class="controls">
+          <p-button
+            label="Volver"
+            severity="secondary"
+            [disabled]="busy()"
+            (onClick)="channel.set(null); error.set('')"
+          />
+          <p-button
+            label="Enviar"
+            icon="pi pi-send"
+            [loading]="busy()"
+            [disabled]="!message.trim()"
+            (onClick)="submit()"
+          />
+        </div>
+      } @else if (action()) {
+        <p>
+          {{
+            action() === 'confirm'
+              ? 'Confirma que has recibido el pago. Esta acción no realiza ningún cobro.'
+              : action() === 'cancel'
+                ? 'Se liberará la plaza. No se realizará ningún reembolso automático.'
+                : 'El aviso dejará de aparecer en Notificaciones para todos los administradores.'
+          }}
+        </p>
+        <div class="controls">
+          <p-button
+            label="Volver"
+            severity="secondary"
+            [disabled]="busy()"
+            (onClick)="action.set(null); error.set('')"
+          />
+          <p-button
+            [label]="
+              action() === 'confirm'
+                ? 'Confirmar reserva'
+                : action() === 'cancel'
+                  ? 'Cancelar reserva'
+                  : 'Marcar como revisada'
+            "
+            [severity]="action() === 'cancel' ? 'danger' : 'primary'"
+            [loading]="busy()"
+            (onClick)="submit()"
+          />
+        </div>
+      } @else {
+        <div class="controls">
+          <p-button
+            size="small"
+            label="Correo"
+            icon="pi pi-envelope"
+            (onClick)="channel.set('email')"
+          />
+          <p-button
+            size="small"
+            label="Mensaje"
+            icon="pi pi-comments"
+            (onClick)="channel.set('app')"
+          />
+        </div>
+        <dl>
+          <dt>Inscripción</dt>
+          <dd>{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          <dt>Viaje</dt>
+          <dd>
+            {{ item.trip?.destination }} · {{ item.trip?.startsAt | date: 'dd/MM/yyyy' }} –
+            {{ item.trip?.endsAt | date: 'dd/MM/yyyy' }}
+          </dd>
+          <dt>Forma elegida</dt>
+          <dd>{{ methods[item.paymentMethod ?? 'unknown'] }}</dd>
+          <dt>Precio base</dt>
+          <dd>{{ item.basePrice | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</dd>
+          @for (insurance of item.insurances; track $index) {
+            <dt>Seguro</dt>
+            <dd>
+              {{ insurance.name }} ·
+              {{ insurance.price | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}
+            </dd>
+          }
+          @if (item.busStop; as stop) {
+            <dt>Autobús</dt>
+            <dd>
+              {{ stop.location }}, {{ stop.locality }} ({{ stop.province }}) ·
+              {{ stop.price | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}
+            </dd>
+          }
+          <dt>Contacto</dt>
+          <dd>{{ person.email }}<br />{{ person.phone }}</dd>
+          <dt>Documento</dt>
+          <dd>{{ person.documentId }}</dd>
+          <dt>Nacimiento</dt>
+          <dd>{{ person.birthDate | date: 'dd/MM/yyyy' : 'UTC' }}</dd>
+          @if (person.address || person.city || person.postalCode) {
+            <dt>Dirección</dt>
+            <dd>{{ person.address }} {{ person.postalCode }} {{ person.city }}</dd>
+          }
+          @if (person.emergencyContactName || person.emergencyContactPhone) {
+            <dt>Emergencias</dt>
+            <dd>{{ person.emergencyContactName }} {{ person.emergencyContactPhone }}</dd>
+          }
+          @if (person.notes) {
+            <dt>Comentarios</dt>
+            <dd>{{ person.notes }}</dd>
+          }
+          <dt>Condiciones</dt>
+          <dd>{{ item.acceptedTerms ? 'Aceptadas' : 'Sin aceptar' }}</dd>
+        </dl>
+        <div class="controls">
+          @if (item.adminPending) {
+            <p-button
+              size="small"
+              severity="secondary"
+              label="Marcar como revisada"
+              (onClick)="action.set('review')"
+            />
+          }
+          @if (item.status === 'pre_reserved') {
+            <p-button
+              size="small"
+              label="Confirmar pago recibido"
+              (onClick)="action.set('confirm')"
+            />
+          }
+          @if (item.status !== 'cancelled') {
+            <p-button
+              size="small"
+              label="Cancelar reserva"
+              severity="danger"
+              (onClick)="action.set('cancel')"
+            />
+          }
+        </div>
+      }
+    }
+  </p-dialog>
+}

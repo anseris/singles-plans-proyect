@@ -1,0 +1,44 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 7px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  color: white;
+  background: #087448;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+:host(.pending) {
+  background: #914400;
+}
+
+:host(.stamp) {
+  position: absolute;
+  top: 12%;
+  left: 5%;
+  max-width: 88%;
+  box-sizing: border-box;
+  padding: 0.7em 1em;
+  border: 2px solid white;
+  border-radius: 0.55em;
+  outline: 1px dashed rgb(255 255 255 / 85%);
+  outline-offset: -6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 32%);
+  transform: rotate(-6deg);
+  font-size: clamp(14px, 2vw, 23px);
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+i {
+  font-size: 1.3em;
+}

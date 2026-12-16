@@ -3,6 +3,7 @@ import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { User } from '../models/user.model.js';
 import { isBlockedBetween } from './user-blocks.js';
+import { sendUserNotificationEmailSafe } from './user-notification-email.js';
 
 type ReviewNotificationKind = 'event-review' | 'event-review-reply';
 
@@ -18,15 +19,15 @@ function preview(value: string): string {
   return `${text.slice(0, PREVIEW_LENGTH).trimEnd()}…`;
 }
 
-async function activeRecipientIds(ids: string[], senderId: string): Promise<string[]> {
+async function activeRecipients(ids: string[], senderId: string): Promise<Array<{ id: string; email: string }>> {
   const unique = [...new Set(ids)].filter(
     (id) => id && id !== senderId && mongoose.isValidObjectId(id),
   );
   if (!unique.length) return [];
   const users = await User.find({ _id: { $in: unique }, deactivatedAt: null })
-    .select('_id')
+    .select('_id email')
     .lean();
-  return users.map((user) => String(user._id));
+  return users.map((user) => ({ id: String(user._id), email: user.email || '' }));
 }
 
 async function sendNotification(
@@ -78,7 +79,7 @@ export async function notifyOrganizersAboutReview(input: {
   comment: string;
   organizerIds: Array<string | undefined | null>;
 }): Promise<void> {
-  const recipients = await activeRecipientIds(
+  const recipients = await activeRecipients(
     input.organizerIds.map((id) => (id ? String(id) : '')),
     input.reviewerId,
   );
@@ -88,15 +89,25 @@ export async function notifyOrganizersAboutReview(input: {
   const commentLine = comment ? ` «${comment}»` : '';
   const content = `Nueva valoración de ${input.reviewerName} en «${input.eventTitle}»: ${input.rating}/5.${commentLine} Puedes responder desde la página del evento.`;
 
-  for (const recipientId of recipients) {
-    if (await isBlockedBetween(input.reviewerId, recipientId)) continue;
+  for (const recipient of recipients) {
+    if (await isBlockedBetween(input.reviewerId, recipient.id)) continue;
     await sendNotification(
       input.reviewerId,
-      recipientId,
+      recipient.id,
       content,
       'event-review',
       input.eventId,
     );
+    if (recipient.email) {
+      await sendUserNotificationEmailSafe({
+        to: recipient.email,
+        subject: `Nueva valoración en «${input.eventTitle}»`,
+        title: 'Nueva valoración en tu evento',
+        message: content,
+        actionPath: `/eventos/detalles/${String(input.eventId)}`,
+        actionLabel: 'Ver el evento',
+      });
+    }
   }
 }
 
@@ -111,20 +122,30 @@ export async function notifyReviewerAboutReply(input: {
   reviewerId: string;
   replyContent: string;
 }): Promise<void> {
-  const recipients = await activeRecipientIds([input.reviewerId], input.organizerId);
+  const recipients = await activeRecipients([input.reviewerId], input.organizerId);
   if (!recipients.length) return;
 
   const reply = preview(input.replyContent);
   const content = `He respondido a tu valoración de «${input.eventTitle}»: «${reply}». Puedes ver la respuesta en la página del evento.`;
 
-  for (const recipientId of recipients) {
-    if (await isBlockedBetween(input.organizerId, recipientId)) continue;
+  for (const recipient of recipients) {
+    if (await isBlockedBetween(input.organizerId, recipient.id)) continue;
     await sendNotification(
       input.organizerId,
-      recipientId,
+      recipient.id,
       content,
       'event-review-reply',
       input.eventId,
     );
+    if (recipient.email) {
+      await sendUserNotificationEmailSafe({
+        to: recipient.email,
+        subject: `Respuesta a tu valoración en «${input.eventTitle}»`,
+        title: 'Han respondido a tu valoración',
+        message: content,
+        actionPath: `/eventos/detalles/${String(input.eventId)}`,
+        actionLabel: 'Ver la respuesta',
+      });
+    }
   }
 }

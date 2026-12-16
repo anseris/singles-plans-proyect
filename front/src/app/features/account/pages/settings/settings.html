@@ -412,7 +412,7 @@
               <h3 class="settings-subheading settings-subheading-spaced">Contactos</h3>
               <div class="settings-grid">
                 <label class="settings-field full" for="settings-contact">
-                  <span>Quien puede contactar contigo en Plandeando</span>
+                  <span>Quién puede contactar contigo en Plandeando</span>
                   <select
                     id="settings-contact"
                     name="contactPermission"
@@ -423,6 +423,7 @@
                       <option [value]="option.value">{{ option.label }}</option>
                     }
                   </select>
+                  <small>Administración puede enviarte mensajes y notificaciones incluso si restringes el contacto o bloqueas su cuenta.</small>
                 </label>
               </div>
             }

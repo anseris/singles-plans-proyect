@@ -37,9 +37,9 @@
         ></span>
         <span class="admin-navigation-copy">
           <strong>Notificaciones</strong>
-          <small>Revisa eventos pendientes de publicar y denuncias de usuarios.</small>
-          @if ((pendingReviewEvents().length + pendingReports().length) > 0) {
-            <span class="admin-notification-badge">{{ pendingReviewEvents().length + pendingReports().length }} pendientes</span>
+          <small>Revisa eventos, reservas de viajes y denuncias de usuarios.</small>
+          @if ((notificationCount()) > 0) {
+            <span class="admin-notification-badge">{{ notificationCount() }} pendientes</span>
           } @else {
             <span class="admin-notification-ok">No hay pendientes</span>
           }
@@ -55,14 +55,12 @@
         >
         <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
       </a>
-      <a class="admin-navigation-card" routerLink="/administracion/avatares">
-        <span class="admin-navigation-icon avatars"
-          ><i class="pi pi-image" aria-hidden="true"></i
-        ></span>
-        <span
-          ><strong>Avatares</strong
-          ><small>Añadir ilustraciones disponibles para los perfiles.</small></span
-        >
+      <a class="admin-navigation-card" routerLink="/administracion/pagos">
+        <span class="admin-navigation-icon plans"><i class="pi pi-euro" aria-hidden="true"></i></span>
+        <span>
+          <strong>Pagos recibidos</strong>
+          <small>Consulta los pagos de viajes y eventos.</small>
+        </span>
         <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
       </a>
     </section>
@@ -139,6 +137,14 @@
         >
         <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
       </a>
+      <a class="admin-navigation-card" routerLink="/administracion/viajes/epocas">
+        <span class="admin-navigation-icon interest"><i class="pi pi-sun" aria-hidden="true"></i></span>
+        <span
+          ><strong>Época del año</strong
+          ><small>Crear y administrar las épocas que permiten filtrar los viajes.</small></span
+        >
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
       <a class="admin-navigation-card" routerLink="/administracion/viajes/seguros">
         <span class="admin-navigation-icon report"
           ><i class="pi pi-shield" aria-hidden="true"></i
@@ -180,10 +186,56 @@
     <div class="list-heading">
       <div>
         <h2>Notificaciones</h2>
-        <span>{{ pendingReviewEvents().length + pendingReports().length }} pendientes</span>
+        <span>{{ notificationCount() }} pendientes</span>
       </div>
     </div>
 
+    @if (page() === 'notifications') {
+      @if (paymentAlerts().trips || paymentAlerts().events) {
+        <div class="notification-block">
+          <h3>Pagos sin comprobar</h3>
+          @if (paymentAlerts().trips) {
+            <p><a routerLink="/administracion/pagos/viajes" [queryParams]="{ estado: 'unchecked' }">
+              Revisar pagos de viajes ({{ paymentAlerts().trips }})
+            </a></p>
+          }
+          @if (paymentAlerts().events) {
+            <p><a routerLink="/administracion/pagos/eventos" [queryParams]="{ estado: 'unchecked' }">
+              Revisar pagos de eventos ({{ paymentAlerts().events }})
+            </a></p>
+          }
+        </div>
+      }
+      <div class="notification-block">
+        <div class="notification-block-head">
+          <h3><i class="pi pi-map"></i> Reservas de viajes</h3>
+          <p-tag [value]="(bookingAlerts()?.total ?? 0) + ''" [severity]="bookingAlerts()?.total ? 'warn' : 'secondary'" />
+        </div>
+        @if (bookingAlertsError()) {
+          <p role="alert">No se pudieron consultar las reservas pendientes.</p>
+        } @else if (bookingAlerts(); as alerts) {
+          <div class="notification-list">
+            @for (booking of alerts.items; track booking._id) {
+              <article class="notification-item">
+                <div class="notification-item-copy">
+                  <strong>{{ booking.trip?.title || 'Viaje no disponible' }}</strong>
+                  <p>{{ bookingStatuses[booking.status] }} · {{ booking.personalData.fullName }}</p>
+                </div>
+                <a class="icon-action" routerLink="/administracion/viajes/reservas"
+                  [queryParams]="{ reserva: booking._id }" title="Ver reserva" aria-label="Ver reserva">
+                  <i class="pi pi-eye" aria-hidden="true"></i>
+                </a>
+              </article>
+            } @empty {
+              <p class="group-empty">No hay reservas pendientes de revisión.</p>
+            }
+          </div>
+        } @else {
+          <p role="status">Cargando reservas…</p>
+        }
+        <p class="notification-more"><a routerLink="/administracion/viajes/reservas" [queryParams]="{ pendientes: '1' }">Ver reservas pendientes</a></p>
+      </div>
+    }
     <div class="notification-block">
       <div class="notification-block-head">
         <h3><i class="pi pi-calendar"></i> Eventos pendientes de publicación</h3>

@@ -175,6 +175,13 @@ export async function createTripBooking(
       return;
     }
 
+    const paymentMethod = input['paymentMethod'];
+    if (paymentMethod !== 'form' && paymentMethod !== 'simulated_card' && paymentMethod !== 'simulated_bizum') {
+      res.status(400).json({ message: 'Selecciona una forma de pago válida.' });
+      return;
+    }
+    const preReserve = paymentMethod === 'form';
+
     const rawInsuranceIds = Array.isArray(input['insuranceIds']) ? input['insuranceIds'] : [];
     if (rawInsuranceIds.length > 50) {
       res.status(400).json({ message: 'Has seleccionado demasiados seguros.' });
@@ -241,10 +248,10 @@ export async function createTripBooking(
     const existing = await TripBooking.findOne({ trip: trip._id, user: userId })
       .select('status')
       .lean();
-    if (!existing || existing.status !== 'active') {
+    if (!existing || existing.status === 'cancelled') {
       const activeBookings = await TripBooking.countDocuments({
         trip: trip._id,
-        status: 'active',
+        status: { $in: ['active', 'pre_reserved'] },
       });
       if (activeBookings >= trip.capacity) {
         res.status(409).json({ message: 'No quedan plazas disponibles para este viaje.' });
@@ -255,10 +262,18 @@ export async function createTripBooking(
     let booking;
     try {
       booking = await TripBooking.findOneAndUpdate(
-        { trip: trip._id, user: userId },
         {
+          trip: trip._id,
+          user: userId,
+          ...(preReserve && { status: { $ne: 'active' } }),
+        },
+        {
+          $unset: { paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
           $set: {
-            status: 'active',
+            status: preReserve ? 'pre_reserved' : 'active',
+            paidAt: preReserve ? null : new Date(),
+            adminPending: true,
+            paymentMethod,
             personalData: personalData.data,
             insurances: selectedInsurances,
             busStop: selectedBusStop,
@@ -284,12 +299,11 @@ export async function createTripBooking(
       return;
     }
 
-    const updated = existing?.status === 'active';
+    const updated = existing && existing.status !== 'cancelled';
     res.status(updated ? 200 : 201).json({
-      message: updated
-        ? 'Hemos actualizado los datos de tu inscripción.'
-        : '¡Plaza reservada! Hemos registrado tu inscripción.',
+      message: preReserve ? 'Tu plaza está prerreservada' : '¡Tu plaza está reservada!',
       booking: {
+        paymentMethod: booking.paymentMethod,
         _id: String(booking._id),
         status: booking.status,
         totalPrice: booking.totalPrice,
@@ -298,4 +312,30 @@ export async function createTripBooking(
   } catch (error) {
     next(error);
   }
+}
+
+export async function myBookings(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const bookings = await TripBooking.find({
+    user: req.auth!.userId, status: { $in: ['active', 'pre_reserved'] },
+  }).select('trip status totalPrice updatedAt').lean();
+  res.json(bookings);
+}
+
+export async function cancelMyBooking(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const id = req.params['id'];
+  const version = req.body?.updatedAt;
+  if (typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id) ||
+      typeof version !== 'string' || !Number.isFinite(Date.parse(version))) {
+    res.status(400).json({ message: 'Reserva no válida.' });
+    return;
+  }
+  const result = await TripBooking.updateOne({
+    trip: id, user: req.auth!.userId, updatedAt: new Date(version),
+    status: { $in: ['active', 'pre_reserved'] },
+  }, { $set: { status: 'cancelled', adminPending: true } });
+  if (!result.matchedCount) {
+    res.status(409).json({ message: 'La reserva ha cambiado. Revisa su estado.' });
+    return;
+  }
+  res.json({ ok: true });
 }

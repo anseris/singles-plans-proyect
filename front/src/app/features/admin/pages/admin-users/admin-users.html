@@ -1,0 +1,204 @@
+<section class="admin-page">
+  <header class="admin-heading">
+    <div>
+      <p class="eyebrow">GESTIÓN DE USUARIOS</p>
+      <h1>Listado de usuarios</h1>
+    </div>
+  </header>
+  @if (sent()) {
+    <p role="status">{{ sent() }}</p>
+  }
+  @if (recipient(); as target) {
+    <p-dialog
+      [visible]="true"
+      [modal]="true"
+      [header]="'Contactar con ' + target.name"
+      (visibleChange)="!$event && !sending() && recipient.set(null)"
+    >
+      <label class="contact-field"
+        >Canal
+        <select #channel>
+          <option value="app">Mensaje de chat</option>
+          <option value="notification">Notificación en la campana</option>
+        </select>
+      </label>
+      <label class="contact-field"
+        >Texto
+        <textarea (input)="error.set('')" #message rows="5" maxlength="1800" required></textarea>
+      </label>
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      <p-button
+        label="Enviar"
+        [loading]="sending()"
+        [disabled]="!message.value.trim()"
+        (onClick)="send(channel.value, message.value)"
+      />
+    </p-dialog>
+  }
+  <section class="admin-list">
+    <form
+      role="search"
+      (submit)="
+        $event.preventDefault(); applyFilters(search.value.trim(), role.value, status.value)
+      "
+    >
+      <label
+        >Nombre o correo<input
+          pInputText
+          #search
+          type="search"
+          (input)="searchChanges.next(search.value.trim())"
+          maxlength="254"
+      /></label>
+      <label
+        >Rol<select
+          pInputText
+          #role
+          (change)="applyFilters(search.value.trim(), role.value, status.value)"
+        >
+          <option value="">Todos</option>
+          <option value="user">Usuario</option>
+          <option value="organizer">Organizador</option>
+          <option value="admin">Administrador</option>
+        </select></label
+      >
+      <label
+        >Estado<select
+          pInputText
+          #status
+          (change)="applyFilters(search.value.trim(), role.value, status.value)"
+        >
+          <option value="">Todos</option>
+          <option value="active">Activo</option>
+          <option value="inactive">Desactivado</option>
+        </select></label
+      >
+    </form>
+    @if (users.isLoading()) {
+      <p role="status">Cargando usuarios…</p>
+    } @else if (users.error()) {
+      <p role="alert">No se pudo cargar el listado. Comprueba tu sesión e inténtalo de nuevo.</p>
+    } @else if (users.value(); as result) {
+      <div class="list-heading">
+        <h2>Usuarios</h2>
+        <span role="status"
+          >{{ result.total }} {{ result.total === 1 ? 'resultado' : 'resultados' }}</span
+        >
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Usuarios">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of result.items; track user._id) {
+              @let expanded = expandedId() === user._id;
+              <tr>
+                <td class="identity">
+                  <strong>{{ user.name }}</strong>
+                  <small>{{ user.email }}</small>
+                </td>
+                <td>
+                  @if (user.role === 'admin') {
+                    {{ user.superusuario ? 'Administrador y organizador' : 'Administrador' }}
+                  } @else {
+                    {{ user.superusuario ? 'Organizador' : 'Usuario' }}
+                  }
+                </td>
+                <td>
+                  <p-tag
+                    [value]="user.deactivatedAt ? 'Desactivado' : 'Activo'"
+                    [severity]="user.deactivatedAt ? 'secondary' : 'success'"
+                  />
+                </td>
+                <td class="actions">
+                  <div class="admin-event-actions">
+                    @if (
+                      !user.deactivatedAt && user._id !== auth.user()?.id && user.role !== 'admin'
+                    ) {
+                      <button
+                        type="button"
+                        class="icon-action"
+                        title="Enviar mensaje o notificación"
+                        [attr.aria-label]="'Contactar con ' + user.name"
+                        (click)="recipient.set(user); error.set(''); sent.set('')"
+                      >
+                        <i class="pi pi-comments" aria-hidden="true"></i>
+                      </button>
+                    }
+                    <button
+                      class="icon-action"
+                      type="button"
+                      [attr.aria-expanded]="expanded"
+                      [attr.aria-label]="
+                        (expanded ? 'Ocultar ficha de ' : 'Ver ficha de ') + user.name
+                      "
+                      [title]="expanded ? 'Ocultar ficha' : 'Ver ficha'"
+                      (click)="expandedId.set(expanded ? null : user._id)"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-eye]="!expanded"
+                        [class.pi-eye-slash]="expanded"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
+                    <a
+                      class="icon-action"
+                      [href]="'mailto:' + user.email"
+                      [attr.aria-label]="'Enviar correo a ' + user.name"
+                      title="Enviar correo"
+                    >
+                      <i class="pi pi-envelope" aria-hidden="true"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              @if (expanded) {
+                <tr class="preview">
+                  <td colspan="4">
+                    <span>Alta · {{ user.createdAt | date: 'dd/MM/yyyy' }}</span>
+                    <span>{{ user.location || 'Sin ubicación' }}</span>
+                    <span>{{
+                      user.superusuario ? 'Con acceso a Organizador' : 'Sin acceso a Organizador'
+                    }}</span>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="4">No hay usuarios que coincidan con los filtros.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (result.pages > 1 || filters().page > 1) {
+        <nav aria-label="Páginas de usuarios">
+          <p-button
+            severity="secondary"
+            size="small"
+            label="Anterior"
+            (onClick)="changePage(-1)"
+            [disabled]="filters().page === 1"
+          />
+          {{ filters().page }} de {{ result.pages }}
+          <p-button
+            severity="secondary"
+            size="small"
+            label="Siguiente"
+            (onClick)="changePage(1)"
+            [disabled]="filters().page >= result.pages"
+          />
+        </nav>
+      }
+    }
+  </section>
+</section>

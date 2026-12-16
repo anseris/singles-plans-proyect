@@ -14,6 +14,7 @@ import type {
   AdminTrip,
   AdminTripCategory,
   AdminTripInsurancePlan,
+  AdminTripSeason,
 } from '../../models/admin-trip.model';
 import { AdminTripCreateWizard } from './admin-trip-create/admin-trip-create';
 
@@ -25,6 +26,9 @@ type AdminTripsPageView =
   | 'trip-categories'
   | 'trip-category-list'
   | 'trip-category-create'
+  | 'trip-seasons'
+  | 'trip-season-list'
+  | 'trip-season-create'
   | 'trip-insurances'
   | 'trip-insurance-list'
   | 'trip-insurance-create';
@@ -55,19 +59,25 @@ export class AdminTripsPage {
   readonly tripToEdit = signal<AdminTrip | null>(null);
   readonly tripEditLoading = signal(false);
   readonly categories = signal<AdminTripCategory[]>([]);
+  readonly seasons = signal<AdminTripSeason[]>([]);
   readonly insurances = signal<AdminTripInsurancePlan[]>([]);
   readonly loading = signal(false);
   readonly categoriesLoading = signal(false);
+  readonly seasonsLoading = signal(false);
   readonly insurancesLoading = signal(false);
   readonly categoriesSaving = signal(false);
+  readonly seasonsSaving = signal(false);
   readonly insurancesSaving = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
   readonly insuranceDetails = signal<AdminTripInsurancePlan | null>(null);
   readonly editingCategoryId = signal<string | null>(null);
+  readonly editingSeasonId = signal<string | null>(null);
   readonly editingInsuranceId = signal<string | null>(null);
   categoryDraft = '';
   categoryEditDraft = '';
+  seasonDraft = '';
+  seasonEditDraft = '';
   insuranceNameDraft = '';
   insuranceCoverageDraft = '';
   insurancePriceDraft: number | null = 0;
@@ -78,6 +88,7 @@ export class AdminTripsPage {
       const tripId = this.tripId();
       if (this.page() === 'trip-edit' && tripId) void this.loadTripForEdit(tripId);
       if (this.page() === 'trip-category-list') void this.loadCategories();
+      if (this.page() === 'trip-season-list') void this.loadSeasons();
       if (this.page() === 'trip-insurance-list') void this.loadInsurances();
     });
   }
@@ -91,6 +102,9 @@ export class AdminTripsPage {
       'trip-categories': 'Categorías',
       'trip-category-list': 'Categorías',
       'trip-category-create': 'Añadir categoría',
+      'trip-seasons': 'Época del año',
+      'trip-season-list': 'Época del año',
+      'trip-season-create': 'Añadir época',
       'trip-insurances': 'Seguros',
       'trip-insurance-list': 'Seguros',
       'trip-insurance-create': 'Añadir seguro',
@@ -106,6 +120,9 @@ export class AdminTripsPage {
       'trip-categories': 'Consulta las categorías existentes o añade una nueva.',
       'trip-category-list': 'Edita o elimina las categorías disponibles para los viajes.',
       'trip-category-create': 'Crea una categoría para clasificar los viajes.',
+      'trip-seasons': 'Consulta las épocas existentes o añade una nueva.',
+      'trip-season-list': 'Edita o elimina las épocas disponibles para filtrar los viajes.',
+      'trip-season-create': 'Crea una época del año para filtrar los viajes.',
       'trip-insurances': 'Consulta los seguros existentes o añade uno nuevo.',
       'trip-insurance-list': 'Consulta, edita o elimina los seguros que se ofertan en los viajes.',
       'trip-insurance-create': 'Añade un seguro con sus coberturas y precio.',
@@ -162,6 +179,18 @@ export class AdminTripsPage {
       this.error.set(this.errorMessage(error, 'No se pudieron cargar las categorías.'));
     } finally {
       this.categoriesLoading.set(false);
+    }
+  }
+
+  async loadSeasons(): Promise<void> {
+    this.seasonsLoading.set(true);
+    this.error.set('');
+    try {
+      this.seasons.set(await firstValueFrom(this.adminApi.listTripSeasons()));
+    } catch (error) {
+      this.error.set(this.errorMessage(error, 'No se pudieron cargar las épocas del año.'));
+    } finally {
+      this.seasonsLoading.set(false);
     }
   }
 
@@ -242,6 +271,74 @@ export class AdminTripsPage {
       this.notice.set(`Categoría «${category.name}» eliminada.`);
     } catch (error) {
       this.error.set(this.errorMessage(error, 'No se pudo eliminar la categoría.'));
+    }
+  }
+
+  async createSeason(): Promise<void> {
+    const name = this.seasonDraft.trim();
+    if (!name) return;
+
+    this.seasonsSaving.set(true);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      const season = await firstValueFrom(this.adminApi.createTripSeason(name));
+      this.seasons.update((items) =>
+        [...items, season].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+      );
+      this.seasonDraft = '';
+      this.notice.set(`Época «${season.name}» añadida.`);
+    } catch (error) {
+      this.error.set(this.errorMessage(error, 'No se pudo añadir la época del año.'));
+    } finally {
+      this.seasonsSaving.set(false);
+    }
+  }
+
+  startEditSeason(season: AdminTripSeason): void {
+    this.editingSeasonId.set(season._id);
+    this.seasonEditDraft = season.name;
+    this.error.set('');
+  }
+
+  cancelEditSeason(): void {
+    this.editingSeasonId.set(null);
+    this.seasonEditDraft = '';
+  }
+
+  async saveSeason(season: AdminTripSeason): Promise<void> {
+    const name = this.seasonEditDraft.trim();
+    if (!name) {
+      this.error.set('Escribe el nombre de la época.');
+      return;
+    }
+    this.seasonsSaving.set(true);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      const updated = await firstValueFrom(this.adminApi.updateTripSeason(season._id, name));
+      this.seasons.update((items) =>
+        items.map((item) => (item._id === updated._id ? updated : item)),
+      );
+      this.cancelEditSeason();
+      this.notice.set(`Época «${updated.name}» actualizada.`);
+    } catch (error) {
+      this.error.set(this.errorMessage(error, 'No se pudo actualizar la época del año.'));
+    } finally {
+      this.seasonsSaving.set(false);
+    }
+  }
+
+  async deleteSeason(season: AdminTripSeason): Promise<void> {
+    if (!window.confirm(`¿Eliminar la época «${season.name}»?`)) return;
+    this.error.set('');
+    this.notice.set('');
+    try {
+      await firstValueFrom(this.adminApi.deleteTripSeason(season._id));
+      this.seasons.update((items) => items.filter((item) => item._id !== season._id));
+      this.notice.set(`Época «${season.name}» eliminada.`);
+    } catch (error) {
+      this.error.set(this.errorMessage(error, 'No se pudo eliminar la época del año.'));
     }
   }
 

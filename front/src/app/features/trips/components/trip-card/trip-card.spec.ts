@@ -1,3 +1,4 @@
+import { TripsService } from '../../data-access/trips.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { TripItem } from '../../models/trip.model';
@@ -39,8 +40,23 @@ describe('TripCard', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TripCard],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), {
+        provide: TripsService, useValue: { bookingFor: () => undefined },
+      }],
     }).compileComponents();
+  });
+
+  it('distingue la reserva activa de la prerreserva', () => {
+    const trips = TestBed.inject(TripsService);
+    for (const status of ['active', 'pre_reserved'] as const) {
+      trips.bookingFor = trip => ({ trip, status, updatedAt: '', totalPrice: 90 });
+      const fixture = TestBed.createComponent(TripCard);
+      fixture.componentRef.setInput('trip', sampleTrip);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(
+        status === 'active' ? 'Ya estás apuntado' : 'Prerreserva pendiente de pago',
+      );
+    }
   });
 
   it('muestra imagen, nombre, fechas, lugar, precio desde y enlace de detalle', () => {

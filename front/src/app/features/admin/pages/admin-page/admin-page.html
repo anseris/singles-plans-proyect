@@ -26,10 +26,10 @@
         (click)="closeAdminMenu()"
       ></button>
       <nav id="admin-navigation-panel" class="admin-navigation-panel" aria-label="Vistas de administración">
-        @for (group of adminNavigationGroups; track group.title) {
+        @for (group of adminNavigationGroups; track group.route) {
           <section>
-            <h2>{{ group.title }}</h2>
-            @for (link of group.links; track link.route) {
+            <h2><a [routerLink]="group.route">{{ group.label }}</a></h2>
+            @for (link of group.children; track link.route) {
               <div class="admin-nav-item" [class.has-children]="!!link.children?.length">
                 <a
                   [routerLink]="link.route"
@@ -65,6 +65,16 @@
       <app-admin-trips [page]="tripPage" [tripId]="tripId()" />
     } @else if (page() === 'avatars') {
       <app-admin-avatars />
+    } @else if (page() === 'users') {
+      <app-admin-users />
+    } @else if (page() === 'bookings') {
+      <app-admin-bookings />
+    } @else if (page() === 'payments') {
+      <app-admin-payments />
+    } @else if (page() === 'trip-payments') {
+      <app-admin-payments kind="trips" />
+    } @else if (page() === 'event-payments') {
+      <app-admin-payments kind="events" />
     } @else {
       <app-admin-dashboard
         [page]="page()"
@@ -76,6 +86,10 @@
         [notice]="vm.notice()"
         [pendingCount]="vm.pendingCount()"
         [publishedCount]="vm.publishedCount()"
+        [bookingAlerts]="bookingAlerts.error() ? undefined : bookingAlerts.value()"
+        [bookingAlertsError]="!!bookingAlerts.error()"
+        [pendingTotal]="notifications.total()"
+      [paymentAlerts]="notifications.payments()"
         [reports]="reports()"
         [reportsLoading]="reportsLoading()"
         (publicViewRequested)="showPublicView()"
@@ -83,7 +97,7 @@
         (interestCreateRequested)="createInterest($event)"
         (eventCreationRequested)="createEvent()"
         (statusChanged)="updateStatus($event.event, $event.status)"
-        (archiveChanged)="vm.setArchived($event.event, $event.archived)"
+        (archiveChanged)="archiveEvent($event.event, $event.archived)"
         (editRequested)="editEvent($event)"
         (deleteRequested)="deleteEvent($event)"
         (reportDismissed)="dismissReport($event)"

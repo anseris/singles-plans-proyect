@@ -1,3 +1,6 @@
+import nodemailer from 'nodemailer';
+import { ChatMessage } from '../src/models/chat-message.model.js';
+import { TripBooking } from '../src/models/trip-booking.model.js';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Event } from '../src/models/event.model.js';
@@ -5,6 +8,7 @@ import { Group } from '../src/models/group.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
 import { Trip } from '../src/models/trip.model.js';
 import { TripCategory } from '../src/models/trip-category.model.js';
+import { TripSeason } from '../src/models/trip-season.model.js';
 import { TripInsurancePlan } from '../src/models/trip-insurance.model.js';
 import {
   api,
@@ -42,6 +46,35 @@ describe('Administración de viajes y archivo de eventos', () => {
   after(teardownTestApi);
   beforeEach(resetDatabase);
 
+  test('restringe el listado y filtra por correo literal, rol y estado', async () => {
+    const member = await createTestUser();
+    const admin = await createTestUser({ role: 'admin' });
+    const path = '/api/admin/users';
+    assert.equal((await api(path)).status, 401);
+    assert.equal((await api(path, { token: tokenFor(member) })).status, 403);
+    const options = { token: tokenFor(admin) };
+    assert.equal((await api(path + '?page=0', options)).status, 400);
+    const { body } = await api(path + '?role=user&status=active&q=' + encodeURIComponent(member.email), options);
+    assert.equal(body.total, 1);
+    assert.equal(body.items[0].email, member.email);
+    assert.equal('passwordHash' in body.items[0], false);
+    assert.equal((await api(path + '?q=.*', options)).body.total, 0);
+  });
+
+  test('filtra los organizadores sin perder su rol de administración', async () => {
+    const admin = await createTestUser({ role: 'admin', superusuario: true });
+    const organizer = await createTestUser({ superusuario: true });
+    const member = await createTestUser();
+    const list = async (role: string) => {
+      const result = await api('/api/admin/users?role=' + role, { token: tokenFor(admin) });
+      assert.equal(result.status, 200);
+      return result.body.items.map((item: { email: string }) => item.email).sort();
+    };
+    assert.deepEqual(await list('organizer'), [admin.email, organizer.email].sort());
+    assert.deepEqual(await list('user'), [member.email]);
+    assert.deepEqual(await list('admin'), [admin.email]);
+  });
+
   test('permite consultar y abandonar solo la propia pertenencia a un grupo', async () => {
     const owner = await createTestUser();
     const member = await createTestUser();
@@ -57,6 +90,213 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.equal((await api(`${path}/join`, { method: 'POST', token: tokenFor(member) })).status, 200);
     assert.equal((await api(`${path}/details`, { token: tokenFor(member) })).body.isMember, true);
     assert.equal((await api('/api/groups/invalid/leave', { method: 'POST', token: tokenFor(member) })).status, 404);
+  });
+
+  test('prerreserva una plaza y permite confirmarla con pago simulado sin duplicarla', async () => {
+    const member = await createTestUser();
+    const other = await createTestUser();
+    const trip = await Trip.create({
+      title: 'Escapada', description: 'Fin de semana', destination: 'Madrid', days: 2,
+      startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 172800000),
+      capacity: 1, price: 90, createdBy: member._id,
+    });
+    const book = (paymentMethod: string, token = tokenFor(member)) =>
+      api('/api/trips/' + trip._id + '/bookings', {
+        method: 'POST', token,
+        body: {
+          paymentMethod, acceptedTerms: true,
+          personalData: {
+            fullName: 'Usuario de prueba', email: 'test@example.test', phone: '600000000',
+            birthDate: '1990-01-01', documentId: 'prueba',
+          },
+        },
+      });
+    assert.equal((await book('invalid')).status, 400);
+    const held = await book('form');
+    assert.equal(held.status, 201);
+    assert.equal(held.body.booking.status, 'pre_reserved');
+    assert.equal((await book('simulated_card', tokenFor(other))).status, 409);
+    for (const method of ['simulated_card', 'simulated_bizum']) {
+      const confirmed = await book(method);
+      assert.equal(confirmed.status, 200);
+      assert.equal(confirmed.body.booking._id, held.body.booking._id);
+      assert.equal(confirmed.body.booking.status, 'active');
+      assert.equal(confirmed.body.booking.paymentMethod, method);
+      assert.equal(confirmed.body.booking.totalPrice, 90);
+    }
+    assert.equal((await book('form')).status, 409);
+    const admin = await createTestUser({ role: 'admin' });
+    const paid = await api('/api/admin/payments/trips', { token: tokenFor(admin) });
+    assert.equal(paid.body.total, 1);
+    assert.equal(paid.body.items[0].method, 'simulated_bizum');
+    const payment = paid.body.items[0];
+    await api('/api/admin/payments/trips/' + payment._id, {
+      method: 'POST', token: tokenFor(admin), body: { action: 'check', date: payment.date },
+    });
+    const token = tokenFor(member);
+    const notices = await api('/api/receipts', { token });
+    const cancel = () => api('/api/receipts/' + notices.body[0].id + '/cancel', { token, method: 'POST' });
+    assert.equal((await cancel()).status, 200);
+    assert.equal((await cancel()).status, 409);
+    assert.deepEqual((await api('/api/receipts', { token })).body, []);
+    assert.equal((await book('simulated_card', tokenFor(other))).status, 201);
+    const mine = '/api/trips/mine/bookings';
+    assert.equal((await api(mine)).status, 401);
+    assert.deepEqual((await api(mine, { token })).body, []);
+    const [own] = (await api(mine, { token: tokenFor(other) })).body;
+    assert.equal(own.status, 'active');
+    assert.equal(own.personalData, undefined);
+    const cancelOwn = (auth: string) => api('/api/trips/' + trip._id + '/bookings/cancel', {
+      method: 'POST', token: auth, body: { updatedAt: own.updatedAt },
+    });
+    assert.equal((await cancelOwn(token)).status, 409);
+    assert.equal((await cancelOwn(tokenFor(other))).status, 200);
+    assert.equal((await cancelOwn(tokenFor(other))).status, 409);
+    assert.ok(await TripBooking.exists({ user: other._id, status: 'cancelled', adminPending: true }));
+  });
+
+  test('permite solo a administración contactar y notificar pese a restricciones', async () => {
+    const member = await createTestUser();
+    member.contactPermission = 'nadie';
+    await member.save();
+    const admin = await createTestUser({ role: 'admin' });
+    const owner = tokenFor(member);
+    const token = tokenFor(admin);
+    await api('/api/users/' + admin._id + '/block', { method: 'POST', token: owner });
+    const contact = (channel: string, auth = token) => api('/api/admin/users/' + member._id + '/contact', {
+      method: 'POST', token: auth, body: { channel, message: 'Aviso de prueba' },
+    });
+    assert.equal((await contact('notification', owner)).status, 403);
+    assert.equal((await contact('notification')).status, 200);
+    assert.equal((await contact('app')).status, 200);
+    const alerts = () => api('/api/receipts', { token: owner });
+    const [notice] = (await alerts()).body;
+    assert.equal(notice.message, 'Aviso de prueba');
+    assert.equal((await api('/api/receipts/' + notice.id + '/read', { method: 'POST', token: owner })).status, 200);
+    assert.equal((await alerts()).body[0].read, true);
+    assert.equal((await api('/api/messages', { token })).body[0].canSend, true);
+  });
+
+  test('gestiona avisos, pagos y contacto de reservas solo desde administración', async (t) => {
+    const member = await createTestUser();
+    const admin = await createTestUser({ role: 'admin' });
+    const trip = await Trip.create({
+      title: 'Viaje', description: 'Fin de semana', destination: 'Madrid', days: 2,
+      startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 172800000),
+      capacity: 1, price: 90, createdBy: admin._id,
+    });
+    const token = tokenFor(admin);
+    const path = '/api/admin/bookings';
+    const counter = '/api/admin/notifications/count';
+    assert.equal((await api(counter)).status, 401);
+    assert.equal((await api(counter, { token: tokenFor(member) })).status, 403);
+    const count = async () => (await api(counter, { token })).body.total;
+    const payments = async () => (await api('/api/admin/payments/trips', { token })).body;
+    assert.equal(await count(), 0);
+    const created = await api('/api/trips/' + trip._id + '/bookings', {
+      method: 'POST', token: tokenFor(member),
+      body: { paymentMethod: 'form', acceptedTerms: true, personalData: {
+        fullName: 'Prueba', email: 'reserva@example.test', phone: '600000000',
+        birthDate: '1990-01-01', documentId: 'prueba',
+      } },
+    });
+    const url = path + '/' + created.body.booking._id;
+    assert.equal((await api(path)).status, 401);
+    assert.equal((await api(url, { token: tokenFor(member) })).status, 403);
+    const pending = await api(path + '?pending=true&status=pre_reserved&paymentMethod=form', { token });
+    assert.equal(pending.body.total, 1);
+    assert.equal((await payments()).total, 0);
+    assert.equal(await count(), 1);
+    assert.deepEqual(Object.keys(pending.body.items[0].personalData), ['fullName']);
+    assert.equal((await api(path + '?paymentMethod=simulated_card', { token })).body.total, 0);
+    assert.equal((await api(path + '?status=invalid', { token })).status, 400);
+    const detail = (await api(url, { token })).body;
+    assert.equal(detail.trip.title, trip.title);
+    const update = (action: string, updatedAt: string) =>
+      api(url, { token, method: 'PATCH', body: { action, updatedAt } });
+    const review = await update('review', detail.updatedAt);
+    assert.equal(review.body.adminPending, false);
+    assert.equal(await count(), 0);
+    assert.equal((await api(path + '?pending=true', { token })).body.total, 0);
+    const confirmed = await update('confirm', review.body.updatedAt);
+    assert.equal(confirmed.body.status, 'active');
+    assert.equal((await api(counter, { token })).body.payments.trips, 1);
+    const received = await payments();
+    assert.equal(received.total, 1);
+    assert.equal(received.items[0].method, 'form');
+    assert.equal(received.items[0].amount, 90);
+    assert.equal(received.items[0].personalData, undefined);
+    assert.equal(received.items[0].approximateDate, false);
+    assert.equal((await update('cancel', review.body.updatedAt)).status, 409);
+    const contact = (channel: string) => api(url + '/message', {
+      token, method: 'POST', body: { channel, message: 'Mensaje de prueba' },
+    });
+    assert.equal((await contact('app')).status, 200);
+    assert.equal(await ChatMessage.countDocuments({ sender: admin._id, recipient: member._id }), 1);
+    const paymentUrl = '/api/admin/payments/trips/' + received.items[0]._id;
+    const run = (action: string, auth = token) => api(paymentUrl, {
+      method: 'POST', token: auth, body: { action, date: received.items[0].date },
+    });
+    assert.equal((await run('check', tokenFor(member))).status, 403);
+    const opened = await run('chat');
+    assert.equal(opened.status, 200);
+    assert.equal(await ChatMessage.countDocuments({ recipient: member._id }), 1);
+    const thread = '/api/messages/' + opened.body.id;
+    assert.equal((await api(thread, { token })).body.canSend, true);
+    assert.equal((await api(thread, { token, method: 'POST', body: { content: 'Consulta' } })).status, 201);
+    const checks = await Promise.all([run('check'), run('check')]);
+    assert.ok(checks.every(result => result.body.checked));
+    assert.equal((await payments()).items[0].checked, true);
+    assert.equal((await api(counter, { token })).body.payments.trips, 0);
+    assert.equal(await ChatMessage.countDocuments({ recipient: member._id }), 2);
+    const owner = tokenFor(member);
+    const receipts = async () => (await api('/api/receipts', { token: owner })).body;
+    const notices = await receipts();
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].title, trip.title);
+    const receiptUrl = '/api/receipts/' + notices[0].id;
+    assert.equal((await api(receiptUrl + '/cancel', { method: 'POST', token })).status, 409);
+    assert.equal((await api(receiptUrl + '/read', { method: 'POST', token: owner })).status, 200);
+    await run('check');
+    assert.equal((await receipts())[0].read, true);
+    const env = { ...process.env };
+    let destination = '';
+    t.mock.method(nodemailer, 'createTransport', () => ({
+      sendMail: async ({ to }: { to: { address: string } }) => { destination = to.address; },
+    }));
+    try {
+      Object.assign(process.env, { SMTP_HOST: 'test.invalid', SMTP_PORT: '587', SMTP_USER: 'test',
+        SMTP_PASSWORD: 'test', SMTP_FROM: 'test@example.test' });
+      assert.equal((await contact('email')).status, 200);
+      assert.equal(destination, 'reserva@example.test');
+    } finally {
+      for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM']) {
+        if (env[key] === undefined) delete process.env[key];
+        else process.env[key] = env[key];
+      }
+    }
+    assert.equal((await run('delete')).status, 409);
+    assert.equal((await run('archive')).status, 409);
+    const filtered = async (filters: string) =>
+      (await api('/api/admin/payments/trips?' + filters, { token })).body.total;
+    assert.equal(await filtered('q=viaje&status=checked&period=upcoming'), 1);
+    assert.equal(await filtered('status=unchecked'), 0);
+    assert.equal((await run('cancel')).status, 200);
+    assert.equal((await receipts())[0].cancelled, true);
+    assert.equal((await receipts())[0].read, false);
+    assert.equal((await run('check')).status, 409);
+    assert.equal(await filtered('status=cancelled'), 1);
+    assert.equal((await update('cancel', confirmed.body.updatedAt)).status, 409);
+    assert.equal(await TripBooking.countDocuments({ trip: trip._id, status: 'active' }), 0);
+    assert.equal((await payments()).items[0].cancelled, true);
+    await Trip.updateOne({ _id: trip._id }, { startsAt: new Date(0), endsAt: new Date(1000) });
+    assert.equal((await run('archive')).status, 200);
+    assert.equal((await payments()).total, 0);
+    assert.equal(await filtered('archived=true&period=past'), 1);
+    assert.equal((await run('restore')).status, 200);
+    assert.equal((await run('delete')).status, 200);
+    assert.equal(await TripBooking.countDocuments({ trip: trip._id }), 0);
+    assert.ok(await Trip.exists({ _id: trip._id }));
   });
 
   test('protege los viajes y permite crear, listar y eliminar viajes sin grupo', async () => {
@@ -213,6 +453,68 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.equal(missing.status, 404);
   });
 
+  test('permite crear, listar, editar y eliminar épocas del año', async () => {
+    const user = await createTestUser();
+    const admin = await createTestUser({ role: 'admin' });
+    const adminToken = tokenFor(admin);
+
+    assert.equal((await api('/api/admin/trip-seasons')).status, 401);
+    assert.equal((await api('/api/admin/trip-seasons', { token: tokenFor(user) })).status, 403);
+
+    const created = await api('/api/admin/trip-seasons', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Primavera' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.name, 'Primavera');
+    assert.equal(created.body.key, 'primavera');
+
+    const listed = await api('/api/admin/trip-seasons', { token: adminToken });
+    assert.equal(listed.status, 200);
+    assert.equal(listed.body.length, 1);
+
+    const duplicate = await api('/api/admin/trip-seasons', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'PRIMAVERA' },
+    });
+    assert.equal(duplicate.status, 409);
+    assert.equal(duplicate.body.message, 'Esa época del año ya está registrada.');
+
+    const invalid = await api('/api/admin/trip-seasons', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: '   ' },
+    });
+    assert.equal(invalid.status, 400);
+
+    const updated = await api(`/api/admin/trip-seasons/${created.body._id}`, {
+      method: 'PUT',
+      token: adminToken,
+      body: { name: 'Verano' },
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.name, 'Verano');
+    assert.equal(updated.body.key, 'verano');
+
+    assert.equal(
+      (await api(`/api/admin/trip-seasons/${created.body._id}`, {
+        method: 'DELETE',
+        token: adminToken,
+      })).status,
+      204,
+    );
+    assert.equal(
+      (await api(`/api/admin/trip-seasons/${created.body._id}`, {
+        method: 'DELETE',
+        token: adminToken,
+      })).status,
+      404,
+    );
+    assert.equal(await TripSeason.countDocuments(), 0);
+  });
+
   test('permite crear, listar, editar y eliminar seguros de viaje', async () => {
     const user = await createTestUser();
     const admin = await createTestUser({ role: 'admin' });
@@ -288,6 +590,7 @@ describe('Administración de viajes y archivo de eventos', () => {
         title: 'Ruta por los Pirineos',
         description: '<p>Una ruta <strong>inolvidable</strong>.</p>',
         category: 'Aventura',
+        season: 'Invierno',
         destination: 'Pirineos',
         startsAt: '2027-12-31T09:00:00.000Z',
         endsAt: '2028-01-02T18:00:00.000Z',
@@ -350,6 +653,7 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.equal(response.status, 201);
     assert.equal(response.body.days, 3);
     assert.equal(response.body.category, 'Aventura');
+    assert.equal(response.body.season, 'Invierno');
     assert.equal(response.body.itinerary.length, 3);
     assert.equal(response.body.hotel.name, 'Hotel Miramar');
     assert.equal(response.body.hotel.website, 'https://hotelmiramar.example');
@@ -374,6 +678,7 @@ describe('Administración de viajes y archivo de eventos', () => {
         title: 'Escapada a la costa',
         description: '<p>Dos días junto al mar.</p>',
         category: 'Playas',
+        season: 'Verano',
         destination: 'San Sebastián',
         startsAt: startsAt.toISOString(),
         endsAt: endsAt.toISOString(),
@@ -390,6 +695,7 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.ok(publicTrip);
     assert.equal(publicTrip.title, 'Escapada a la costa');
     assert.equal(publicTrip.category, 'Playas');
+    assert.equal(publicTrip.season, 'Verano');
     assert.equal(publicTrip.destination, 'San Sebastián');
     assert.equal(publicTrip.price, 150);
     assert.equal(publicTrip.createdBy, undefined);

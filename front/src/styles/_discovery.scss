@@ -103,16 +103,17 @@ app-root.with-sidebar {
     .brand-highlight { color: white; }
     .main-nav { order: -1; }
     .main-nav::before { color: #bac3eb; }
-    .main-nav a, .admin-link, .messages-trigger {
+    .main-nav a, .admin-link, .inbox-trigger {
       color: #f3f5ff;
       &:hover, &[aria-expanded='true'] { background: #ffffff20; color: white; }
     }
+    .inbox-trigger.active,
     .main-nav a.active { background: var(--brand-gradient); color: white; }
     .main-nav:has(.account-link.active) a:not(.account-link) { background: transparent; }
     .main-nav a.active::before { display: none; }
     .header-actions { flex: 1; border: 0; margin: 0; padding: 0; }
     .messages-inbox { order: 0; margin: 0; }
-    .user-menu { order: 6; border-color: #ffffff38; }
+    .user-menu { order: -1; margin: 0; padding: 0; border: 0; }
     .user-menu-trigger { background: #ffffff15; border-color: #ffffff22; color: white; }
     .user-menu-chevron { color: white; }
     .user-menu-panel, .messages-panel {
@@ -259,25 +260,6 @@ app-root.with-sidebar {
 }
 
 @media (max-width: 760px) {
-  app-root.with-sidebar { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  .site-header.has-sidebar .main-nav {
-    position: fixed;
-    inset: auto 0 0;
-    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
-    background: white;
-    box-shadow: 0 -3px 20px #111b4312;
-    a, a.account-link {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 8px 0;
-      font-size: 11px;
-      gap: 4px;
-      .pi { display: inline-block; font-size: 13px; }
-    }
-    a:last-child { display: none; }
-    &:has(.account-link.active) a:not(.account-link) { background: transparent; color: var(--muted); }
-  }
   .site-header.has-sidebar { backdrop-filter: none; background: white; }
   .personal-highlights { width: calc(100% - 28px); }
   .personal-highlights a { gap: 8px; }

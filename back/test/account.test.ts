@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import bcrypt from 'bcryptjs';
+import nodemailer from 'nodemailer';
+import { sendPasswordResetEmail } from '../src/services/password-reset-email.js';
 import { ChatConversation } from '../src/models/chat-conversation.model.js';
 import { ChatMessage } from '../src/models/chat-message.model.js';
 import { Enrollment } from '../src/models/enrollment.model.js';
@@ -17,6 +19,32 @@ import {
   teardownTestApi,
   tokenFor,
 } from './helpers.js';
+
+test('Recuperación con alias de Gmail solo adapta el destino en Resend de prueba', async (t) => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = {
+    ...previous,
+    SMTP_HOST: 'smtp.resend.com',
+    SMTP_PORT: '587',
+    SMTP_USER: 'resend',
+    SMTP_PASSWORD: 'test',
+    SMTP_FROM: 'onboarding@resend.dev',
+    FRONTEND_ORIGIN: 'http://localhost:4200',
+  };
+  const destinations: string[] = [];
+  t.mock.method(nodemailer, 'createTransport', () => ({
+    sendMail: async ({ to }: { to: { address: string } }) => {
+      destinations.push(to.address);
+    },
+  }));
+  const alias = 'prueba+organizador@gmail.com';
+  await sendPasswordResetEmail(alias, 'test');
+  await sendPasswordResetEmail('prueba+organizador@example.org', 'test');
+  process.env['SMTP_FROM'] = 'cuentas@example.org';
+  await sendPasswordResetEmail(alias, 'test');
+  assert.deepEqual(destinations, ['prueba@gmail.com', 'prueba+organizador@example.org', alias]);
+});
 
 function groupData(name: string, createdBy: unknown) {
   return { name, description: `Descripción de ${name}`, createdBy };
@@ -46,6 +74,44 @@ describe('Cuenta: cambio de contraseña', () => {
   before(setupTestApi);
   after(teardownTestApi);
   beforeEach(resetDatabase);
+
+  test('recuperación con alias: permite reintentar tras un rechazo SMTP', async (t) => {
+    const previous = process.env;
+    t.after(() => { process.env = previous; });
+    process.env = {
+      ...previous,
+      TURNSTILE_SECRET_KEY: 'test',
+      SMTP_HOST: 'smtp.resend.com',
+      SMTP_PORT: '587',
+      SMTP_USER: 'resend',
+      SMTP_PASSWORD: 'test',
+      SMTP_FROM: 'onboarding@resend.dev',
+      FRONTEND_ORIGIN: 'http://localhost:4200',
+    };
+    const originalFetch = globalThis.fetch;
+    t.mock.method(globalThis, 'fetch', (url: string, options: RequestInit) =>
+      String(url).startsWith('https://challenges.cloudflare.com/')
+        ? Promise.resolve(Response.json({ success: true }))
+        : originalFetch(url, options),
+    );
+    const email = 'prueba+organizador@gmail.com';
+    await createTestUser({ email });
+    let attempts = 0;
+    t.mock.method(nodemailer, 'createTransport', () => ({
+      sendMail: async ({ to }: { to: { address: string } }) => {
+        assert.equal(to.address, 'prueba@gmail.com');
+        if (++attempts === 1) throw Object.assign(new Error(), { responseCode: 550 });
+      },
+    }));
+    const request = () => api('/api/auth/password/forgot', {
+      method: 'POST', body: { email, captchaToken: 'test' },
+    });
+    assert.equal((await request()).status, 503);
+    assert.equal(await User.exists({ email, passwordResetTokenHash: { $exists: true } }), null);
+    assert.equal((await request()).status, 200);
+    assert.ok(await User.exists({ email, passwordResetTokenHash: { $exists: true } }));
+    assert.equal(attempts, 2);
+  });
 
   test('rechaza la contraseña actual incorrecta', async () => {
     const user = await createTestUser();

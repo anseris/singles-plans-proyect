@@ -2,7 +2,8 @@
 
 .messages-inbox { position: relative; }
 
-.messages-trigger {
+.inbox-trigger {
+  text-decoration: none;
   position: relative;
   display: grid;
   width: 40px;
@@ -18,7 +19,7 @@
   &:hover,
   &[aria-expanded='true'] { background: var(--brand-soft); border-color: rgba(0, 110, 104, .16); }
 
-  .pi-comments { width: 22px; height: 22px; }
+  .pi { width: 22px; height: 22px; }
 }
 
 .messages-badge,
@@ -161,4 +162,60 @@
   .user-menu-trigger { padding: 3px; }
   .user-menu-panel { width: min(252px, calc(100vw - 32px)); }
   .messages-panel { right: -54px; }
+}
+
+.nav-toggle { display: none; }
+@media (min-width: 1024px) {
+  #member-nav {
+    margin-top: 10px;
+    padding-top: 14px;
+    border-top: 1px solid rgb(255 255 255 / 22%);
+  }
+}
+
+#member-nav {
+  color: #f3f5ff;
+  font-size: 14px;
+  font-weight: 600;
+  a, button, summary {
+    display: block;
+    width: 100%;
+    padding: 10px 8px;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    text-decoration: none;
+    &:hover { background: #ffffff20; }
+  }
+  summary {
+    display: list-item;
+    a { display: inline; padding: 0; }
+  }
+  details > :not(summary) {
+    margin-left: 17px;
+    width: calc(100% - 17px);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  a.active { background: var(--brand-gradient); }
+}
+@media (max-width: 1023px) {
+  .nav-toggle { display: block; padding: 8px; border: 0; background: transparent; color: var(--night); }
+  #member-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: min(320px, 100vw);
+    max-height: 65dvh;
+    overflow: auto;
+    padding: 14px;
+    background: #192451;
+    border-radius: var(--radius-md);
+    &.open { display: block; }
+  }
 }

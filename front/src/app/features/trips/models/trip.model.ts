@@ -51,6 +51,7 @@ export interface TripItem {
   title: string;
   description: string;
   category: string;
+  season?: string;
   destination: string;
   startsAt: string;
   endsAt: string;
@@ -85,7 +86,10 @@ export interface TripBookingPersonalData {
   notes: string;
 }
 
+export type TripPaymentMethod = 'simulated_card' | 'simulated_bizum' | 'form';
+
 export interface TripBookingInput {
+  paymentMethod: TripPaymentMethod;
   personalData: TripBookingPersonalData;
   insuranceIds: string[];
   busStopIndex: number | null;
@@ -96,7 +100,8 @@ export interface TripBookingResult {
   message: string;
   booking: {
     _id: string;
-    status: string;
+    status: 'active' | 'pre_reserved';
+    paymentMethod: TripPaymentMethod;
     totalPrice: number;
   };
 }

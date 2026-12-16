@@ -12,12 +12,48 @@
       <a routerLink="/viajes">Ver todos los viajes</a>
     </div>
   } @else if (trip(); as item) {
+    @if (booking()) {
+      <p-dialog
+        header="Condiciones de cancelación"
+        [visible]="cancelOpen()"
+        [modal]="true"
+        (visibleChange)="cancelOpen.set($event)"
+      >
+        <strong>{{ item.title }}</strong>
+        @if (item.cancellationPolicy) {
+          <app-rich-text [html]="item.cancellationPolicy" />
+        } @else {
+          <p>Este viaje no tiene condiciones de cancelación publicadas.</p>
+        }
+        <p>Al confirmar liberarás tu plaza. La cancelación no genera un reembolso automático.</p>
+        @if (cancelError()) {
+          <p role="alert">{{ cancelError() }}</p>
+        }
+        <p-button
+          label="Mantener reserva"
+          severity="secondary"
+          [disabled]="cancelling()"
+          (onClick)="cancelOpen.set(false)"
+        />
+        <p-button
+          label="Confirmar cancelación"
+          severity="danger"
+          [loading]="cancelling()"
+          (onClick)="cancelBooking()"
+        />
+      </p-dialog>
+    } @else if (cancelled()) {
+      <p role="status">Tu reserva se ha cancelado.</p>
+    }
     <article class="trip-hero">
       <div class="trip-hero-media">
         @if (heroImage()) {
           <img [src]="heroImage()" [alt]="item.title" />
         } @else {
           <span aria-hidden="true"><i class="pi pi-send"></i></span>
+        }
+        @if (booking(); as booked) {
+          <app-booking-badge [stamp]="true" [pending]="booked.status === 'pre_reserved'" />
         }
       </div>
 
@@ -134,82 +170,99 @@
                 }
 
                 @case ('insurances') {
-                  <p class="trip-tab-lead">
-                    Elige el seguro que quieras añadir a tu viaje. El precio total se actualiza al
-                    instante.
-                  </p>
-                  <div class="trip-options">
-                    <label class="trip-option" [class.selected]="!selectedInsuranceId()">
-                      <input
-                        type="radio"
-                        name="tripInsurance"
-                        [checked]="!selectedInsuranceId()"
-                        (change)="selectInsurance(null)"
-                      />
-                      <span class="trip-option-copy">
-                        <strong>Sin seguro</strong>
-                        <small>No añadir ningún seguro adicional al viaje.</small>
-                      </span>
-                      <span class="trip-option-price">Sin coste</span>
-                    </label>
-                    @for (insurance of insurances(); track insurance.id) {
-                      <label class="trip-option" [class.selected]="isInsuranceSelected(insurance.id)">
+                  @if (booking()) {
+                    <p>Los seguros de tu reserva no se pueden modificar desde esta ficha.</p>
+                  } @else {
+                    <p class="trip-tab-lead">
+                      Elige el seguro que quieras añadir a tu viaje. El precio total se actualiza al
+                      instante.
+                    </p>
+                    <div class="trip-options">
+                      <label class="trip-option" [class.selected]="!selectedInsuranceId()">
                         <input
                           type="radio"
                           name="tripInsurance"
-                          [checked]="isInsuranceSelected(insurance.id)"
-                          (change)="selectInsurance(insurance.id)"
+                          [checked]="!selectedInsuranceId()"
+                          (change)="selectInsurance(null)"
                         />
                         <span class="trip-option-copy">
-                          <strong>{{ insurance.name }}</strong>
-                          @if (insurance.coverage.length) {
-                            <ul class="trip-option-coverage">
-                              @for (coverage of insurance.coverage; track coverage) {
-                                <li>
-                                  <i class="pi pi-check"></i>
-                                  <app-rich-text [html]="coverage" />
-                                </li>
-                              }
-                            </ul>
-                          }
+                          <strong>Sin seguro</strong>
+                          <small>No añadir ningún seguro adicional al viaje.</small>
                         </span>
-                        <span class="trip-option-price">+{{ formatPrice(insurance.price) }}</span>
+                        <span class="trip-option-price">Sin coste</span>
                       </label>
-                    }
-                  </div>
-                }
-
-                @case ('bus') {
-                  <label class="trip-switch">
-                    <input type="checkbox" [checked]="busEnabled()" (change)="toggleBus($event)" />
-                    <span class="trip-switch-ui" aria-hidden="true"></span>
-                    <span class="trip-switch-copy">
-                      <strong>Quiero plaza de autobús</strong>
-                      <small>Activa esta opción y elige la parada de salida que mejor te venga.</small>
-                    </span>
-                  </label>
-
-                  @if (busEnabled()) {
-                    <div class="trip-options">
-                      @for (stop of item.bus.stops; track $index; let index = $index) {
+                      @for (insurance of insurances(); track insurance.id) {
                         <label
                           class="trip-option"
-                          [class.selected]="selectedBusStopIndex() === index"
+                          [class.selected]="isInsuranceSelected(insurance.id)"
                         >
                           <input
                             type="radio"
-                            name="busStop"
-                            [checked]="selectedBusStopIndex() === index"
-                            (change)="selectBusStop(index)"
+                            name="tripInsurance"
+                            [checked]="isInsuranceSelected(insurance.id)"
+                            (change)="selectInsurance(insurance.id)"
                           />
                           <span class="trip-option-copy">
-                            <strong>{{ stop.locality }}</strong>
-                            <small>{{ stop.province }} · {{ stop.location }}</small>
+                            <strong>{{ insurance.name }}</strong>
+                            @if (insurance.coverage.length) {
+                              <ul class="trip-option-coverage">
+                                @for (coverage of insurance.coverage; track coverage) {
+                                  <li>
+                                    <i class="pi pi-check"></i>
+                                    <app-rich-text [html]="coverage" />
+                                  </li>
+                                }
+                              </ul>
+                            }
                           </span>
-                          <span class="trip-option-price">+{{ formatPrice(stop.price) }}</span>
+                          <span class="trip-option-price">+{{ formatPrice(insurance.price) }}</span>
                         </label>
                       }
                     </div>
+                  }
+                }
+
+                @case ('bus') {
+                  @if (booking()) {
+                    <p>La parada de tu reserva no se puede modificar desde esta ficha.</p>
+                  } @else {
+                    <label class="trip-switch">
+                      <input
+                        type="checkbox"
+                        [checked]="busEnabled()"
+                        (change)="toggleBus($event)"
+                      />
+                      <span class="trip-switch-ui" aria-hidden="true"></span>
+                      <span class="trip-switch-copy">
+                        <strong>Quiero plaza de autobús</strong>
+                        <small
+                          >Activa esta opción y elige la parada de salida que mejor te venga.</small
+                        >
+                      </span>
+                    </label>
+
+                    @if (busEnabled()) {
+                      <div class="trip-options">
+                        @for (stop of item.bus.stops; track $index; let index = $index) {
+                          <label
+                            class="trip-option"
+                            [class.selected]="selectedBusStopIndex() === index"
+                          >
+                            <input
+                              type="radio"
+                              name="busStop"
+                              [checked]="selectedBusStopIndex() === index"
+                              (change)="selectBusStop(index)"
+                            />
+                            <span class="trip-option-copy">
+                              <strong>{{ stop.locality }}</strong>
+                              <small>{{ stop.province }} · {{ stop.location }}</small>
+                            </span>
+                            <span class="trip-option-price">+{{ formatPrice(stop.price) }}</span>
+                          </label>
+                        }
+                      </div>
+                    }
                   }
                 }
 
@@ -259,70 +312,90 @@
       <aside class="trip-booking-card" aria-label="Resumen de la reserva">
         <p class="eyebrow">TU RESERVA</p>
 
-        <div class="trip-booking-base">
-          <span>Precio base<small>por persona</small></span>
-          <strong>{{ priceLabel() }}</strong>
-        </div>
-
-        @if (selectedInsurances().length || selectedBusStop()) {
-          <ul class="trip-booking-extras">
-            @for (insurance of selectedInsurances(); track insurance.id) {
-              <li>
-                <span><i class="pi pi-shield"></i>{{ insurance.name }}</span>
-                <span class="trip-booking-extra-price">
-                  {{ formatPrice(insurance.price) }}
-                  <button
-                    type="button"
-                    aria-label="Quitar seguro"
-                    (click)="removeInsurance(insurance.id)"
-                  >
-                    <i class="pi pi-times" aria-hidden="true"></i>
-                  </button>
-                </span>
-              </li>
-            }
-            @if (selectedBusStop(); as stop) {
-              <li>
-                <span><i class="pi pi-users"></i>Autobús · {{ stop.locality }}</span>
-                <span class="trip-booking-extra-price">{{ formatPrice(stop.price) }}</span>
-              </li>
-            }
-          </ul>
+        @if (mine.error()) {
+          <p role="alert">No se pudo comprobar tu inscripción.</p>
+          <p-button label="Reintentar" (onClick)="mine.reload()" />
+        } @else if (mine.isLoading()) {
+          <p role="status">Consultando tu reserva…</p>
+        } @else if (booking(); as booked) {
+          <p>
+            {{
+              booked.status === 'active' ? 'Reserva confirmada' : 'Prerreserva pendiente de pago'
+            }}
+          </p>
+          <strong>{{ formatPrice(booked.totalPrice) }}</strong>
+          <p-button label="Cancelar reserva" severity="danger" (onClick)="cancelOpen.set(true)" />
         } @else {
-          <p class="trip-booking-hint">
-            Puedes añadir seguro y autobús desde las pestañas. El precio se actualizará aquí.
+          <div class="trip-booking-base">
+            <span>Precio base<small>por persona</small></span>
+            <strong>{{ priceLabel() }}</strong>
+          </div>
+
+          @if (selectedInsurances().length || selectedBusStop()) {
+            <ul class="trip-booking-extras">
+              @for (insurance of selectedInsurances(); track insurance.id) {
+                <li>
+                  <span><i class="pi pi-shield"></i>{{ insurance.name }}</span>
+                  <span class="trip-booking-extra-price">
+                    {{ formatPrice(insurance.price) }}
+                    <button
+                      type="button"
+                      aria-label="Quitar seguro"
+                      (click)="removeInsurance(insurance.id)"
+                    >
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  </span>
+                </li>
+              }
+              @if (selectedBusStop(); as stop) {
+                <li>
+                  <span><i class="pi pi-users"></i>Autobús · {{ stop.locality }}</span>
+                  <span class="trip-booking-extra-price">{{ formatPrice(stop.price) }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="trip-booking-hint">
+              Puedes añadir seguro y autobús desde las pestañas. El precio se actualizará aquí.
+            </p>
+          }
+
+          <div class="trip-booking-total">
+            <span>Total<small>por persona</small></span>
+            <strong>{{ totalLabel() }}</strong>
+          </div>
+
+          <p-button
+            label="Apuntarme"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            styleClass="sp-button-block"
+            (onClick)="startBooking()"
+          />
+          <p class="trip-booking-note">
+            Siguiente paso: tus datos personales y el resumen de lo que has seleccionado.
           </p>
         }
-
-        <div class="trip-booking-total">
-          <span>Total<small>por persona</small></span>
-          <strong>{{ totalLabel() }}</strong>
-        </div>
-
-        <p-button
-          label="Apuntarme"
-          icon="pi pi-arrow-right"
-          iconPos="right"
-          styleClass="sp-button-block"
-          (onClick)="startBooking()"
-        />
-        <p class="trip-booking-note">
-          Siguiente paso: tus datos personales y el resumen de lo que has seleccionado.
-        </p>
       </aside>
     </div>
 
     <div class="trip-price-dock">
-      <div>
-        <small>Total por persona</small>
-        <strong>{{ totalLabel() }}</strong>
-      </div>
-      <p-button
-        label="Apuntarme"
-        icon="pi pi-arrow-right"
-        iconPos="right"
-        (onClick)="startBooking()"
-      />
+      @if (booking(); as booked) {
+        <strong>{{ formatPrice(booked.totalPrice) }}</strong>
+        <p-button label="Cancelar reserva" severity="danger" (onClick)="cancelOpen.set(true)" />
+      } @else if (!mine.isLoading() && !mine.error()) {
+        <div>
+          <small>Total por persona</small>
+          <strong>{{ totalLabel() }}</strong>
+        </div>
+        <p-button
+          label="Apuntarme"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          (onClick)="startBooking()"
+        />
+      }
     </div>
   }
 </section>

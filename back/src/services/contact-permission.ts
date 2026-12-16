@@ -18,10 +18,13 @@ export interface ContactDecision {
 export async function getContactDecision(
   senderId: string,
   recipient: ContactTarget,
+  isAdmin = false,
 ): Promise<ContactDecision> {
   if (senderId === String(recipient._id)) {
     return { allowed: false, reason: 'No puedes enviarte mensajes a ti mismo.' };
   }
+
+  if (isAdmin) return { allowed: true, reason: '' };
 
   if (await isBlockedBetween(senderId, String(recipient._id))) {
     return { allowed: false, reason: 'No puedes contactar con esta persona.' };

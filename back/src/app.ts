@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import cors from 'cors';
 import express from 'express';
+import receiptRoutes from './routes/receipts.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import avatarsRoutes from './routes/avatars.routes.js';
@@ -44,6 +45,7 @@ app.use('/api/trips', tripsRoutes);
 app.use('/api/subscriptions', subscriptionsRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/messages', messagesRoutes);
+app.use('/api/receipts', receiptRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

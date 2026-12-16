@@ -347,16 +347,27 @@ export async function requestPasswordReset(
     const user = await User.findOne({ email });
     if (user) {
       const token = randomBytes(32).toString('base64url');
-      user.passwordResetTokenHash = createHash('sha256').update(token).digest('hex');
+      const tokenHash = createHash('sha256').update(token).digest('hex');
+      user.passwordResetTokenHash = tokenHash;
       user.passwordResetExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
       await user.save();
       try {
         await sendPasswordResetEmail(email, token);
       } catch (error) {
-        user.passwordResetTokenHash = undefined;
-        user.passwordResetExpiresAt = undefined;
-        await user.save();
-        throw error;
+        const smtp = error as { code?: string; responseCode?: number; command?: string };
+        console.error('Error de envío de recuperación', {
+          code: smtp?.code,
+          responseCode: smtp?.responseCode,
+          command: smtp?.command,
+        });
+        await User.updateOne(
+          { _id: user._id, passwordResetTokenHash: tokenHash },
+          { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } },
+        );
+        res.status(503).json({
+          message: 'No se ha podido enviar el correo de recuperación. Inténtalo más tarde.',
+        });
+        return;
       }
     }
 

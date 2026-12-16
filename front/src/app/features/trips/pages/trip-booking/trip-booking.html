@@ -20,8 +20,13 @@
   } @else if (bookingResult(); as result) {
     <article class="booking-success">
       <span class="booking-success-icon" aria-hidden="true"><i class="pi pi-check"></i></span>
-      <p class="eyebrow">INSCRIPCIÓN COMPLETADA</p>
+      <p class="eyebrow">{{ result.booking.status === 'pre_reserved' ? 'FORMULARIO ENVIADO' : 'PAGO SIMULADO' }}</p>
       <h1>{{ result.message }}</h1>
+      @if (result.booking.status === 'pre_reserved') {
+        <p>En menos de 48 horas nos pondremos en contacto contigo para darte las instrucciones de pago. Tu reserva se confirmará cuando realices el pago.</p>
+      } @else {
+        <p>Hemos simulado el pago {{ result.booking.paymentMethod === 'simulated_card' ? 'con tarjeta' : 'por Bizum' }}. No se ha realizado ningún cargo.</p>
+      }
       <p>
         Hemos registrado tu inscripción
         @if (trip(); as item) {
@@ -92,7 +97,18 @@
       </div>
     </article>
 
-    <div class="booking-layout">
+    @if (checkout(); as method) {
+      <app-trip-payment
+        [method]="method"
+        [title]="item.title"
+        [total]="totalLabel()"
+        [phone]="personalData().phone"
+        (approved)="confirmPayment()"
+        (cancelled)="checkout.set(null)"
+      />
+    }
+
+    <div class="booking-layout" [attr.inert]="checkout() ? '' : null">
       <form id="trip-booking-form" class="booking-form" (ngSubmit)="submit()" novalidate>
         @if (loginRequired() && !vm.user()) {
           <div class="alert info" role="status">
@@ -343,6 +359,43 @@
           </label>
         </section>
 
+        <section class="booking-section">
+          <h2 id="payment-heading">Forma de pago *</h2>
+          <fieldset class="payment-options" aria-labelledby="payment-heading" [disabled]="submitting()">
+            <label>
+              <input id="pay-now" type="radio" name="payment" value="now" required
+                [checked]="payNow()" (change)="paymentMethod.set('simulated_card'); submitError.set('')" />
+              Pagar ahora
+            </label>
+            @if (payNow()) {
+              <div class="payment-channels" role="group" aria-label="Método de pago simulado">
+                <label>
+                  <input type="radio" name="channel" value="card" [checked]="paymentMethod() === 'simulated_card'"
+                    (change)="paymentMethod.set('simulated_card')" />
+                  Con tarjeta
+                </label>
+                <label>
+                  <input type="radio" name="channel" value="bizum" [checked]="paymentMethod() === 'simulated_bizum'"
+                    (change)="paymentMethod.set('simulated_bizum')" />
+                  Por Bizum
+                </label>
+              </div>
+            }
+            <label>
+              <input type="radio" name="payment" value="form" required [checked]="paymentMethod() === 'form'"
+                (change)="paymentMethod.set('form'); submitError.set('')" />
+              Enviar formulario
+            </label>
+          </fieldset>
+          <div aria-live="polite">
+            @if (paymentMethod()) {
+              <p class="alert info">{{ payNow() ? 'Tu plaza quedará reservada automáticamente al completar el pago simulado. No se realizará ningún cargo.' : formNotice }}</p>
+            } @else if (termsTouched()) {
+              <small class="field-error">Elige una forma de pago para continuar.</small>
+            }
+          </div>
+        </section>
+
         <section class="booking-section booking-terms-section">
           <div class="booking-terms" [class.invalid]="termsTouched() && !acceptedTerms()">
             <p-checkbox
@@ -409,7 +462,7 @@
         </div>
 
         <p-button
-          label="Confirmar inscripción"
+          [label]="submitLabel()"
           icon="pi pi-check"
           styleClass="sp-button-block"
           [loading]="submitting()"
@@ -418,7 +471,7 @@
 
         @if (!vm.user()) {
           <p class="booking-summary-note">
-            Para confirmar la reserva te pediremos que inicies sesión.
+            Para enviar la inscripción te pediremos que inicies sesión.
           </p>
         } @else {
           <p class="booking-summary-note">
@@ -429,13 +482,13 @@
       </aside>
     </div>
 
-    <div class="booking-dock">
+    <div class="booking-dock" [attr.inert]="checkout() ? '' : null">
       <div>
         <small>Total por persona</small>
         <strong>{{ totalLabel() }}</strong>
       </div>
       <p-button
-        label="Confirmar"
+        [label]="submitLabel()"
         icon="pi pi-check"
         [loading]="submitting()"
         (onClick)="submit()"

@@ -42,7 +42,7 @@ const tripBookingSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     status: {
       type: String,
-      enum: ['active', 'cancelled'],
+      enum: ['active', 'pre_reserved', 'cancelled'],
       default: 'active',
       required: true,
     },
@@ -53,12 +53,26 @@ const tripBookingSchema = new Schema(
     insuranceTotal: { type: Number, min: 0, required: true },
     busTotal: { type: Number, min: 0, required: true },
     totalPrice: { type: Number, min: 0, required: true },
+    paymentCancelled: { type: Boolean, select: false },
+    paymentChecked: { type: Boolean, select: false },
+    paymentArchived: { type: Boolean, select: false },
+    receiptId: { type: Schema.Types.ObjectId, select: false },
+    receiptRecipient: { type: Schema.Types.ObjectId, select: false, index: true },
+    receiptRead: { type: Boolean, select: false },
+    paidAt: { type: Date, default: null },
+    adminPending: { type: Boolean, default: false },
+    paymentMethod: {
+      type: String,
+      enum: ['simulated_card', 'simulated_bizum', 'form'],
+      required: true,
+    },
     acceptedTerms: { type: Boolean, required: true },
   },
   { timestamps: true },
 );
 
 tripBookingSchema.index({ trip: 1, user: 1 }, { unique: true });
+tripBookingSchema.index({ adminPending: 1, updatedAt: -1 });
 tripBookingSchema.index({ trip: 1, status: 1 });
 tripBookingSchema.index({ user: 1, createdAt: -1 });
 

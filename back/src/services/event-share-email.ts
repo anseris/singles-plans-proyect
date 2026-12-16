@@ -1,25 +1,4 @@
-import nodemailer from 'nodemailer';
-
-interface SmtpConfig {
-  host: string;
-  port: number;
-  secure: boolean;
-  user: string;
-  password: string;
-  from: string;
-}
-
-function readSmtpConfig(): SmtpConfig | null {
-  const host = process.env['SMTP_HOST'];
-  const user = process.env['SMTP_USER'];
-  const password = process.env['SMTP_PASSWORD'];
-  const from = process.env['SMTP_FROM'];
-  const port = Number(process.env['SMTP_PORT'] ?? 587);
-  if (!host || !user || !password || !from || !Number.isInteger(port) || port < 1) {
-    return null;
-  }
-  return { host, port, secure: port === 465, user, password, from };
-}
+import { createMailer, readSmtpConfig } from './smtp.js';
 
 export function isShareEmailConfigured(): boolean {
   return readSmtpConfig() !== null;
@@ -48,12 +27,7 @@ export async function sendEventShareEmail(input: EventShareEmailInput): Promise<
     throw new Error('El envío de correos no está configurado.');
   }
 
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.secure,
-    auth: { user: config.user, pass: config.password },
-  });
+  const transporter = createMailer(config);
 
   const dateLabel = new Intl.DateTimeFormat('es-ES', {
     dateStyle: 'long',

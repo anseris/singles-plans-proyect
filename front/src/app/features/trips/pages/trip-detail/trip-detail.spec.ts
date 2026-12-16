@@ -41,7 +41,7 @@ const sampleTrip: TripItem = {
 };
 
 describe('TripDetailPage', () => {
-  async function render(trip: TripItem) {
+  async function render(trip: TripItem, booked = false) {
     TestBed.configureTestingModule({
       imports: [TripDetailPage],
       providers: [
@@ -50,7 +50,15 @@ describe('TripDetailPage', () => {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => trip._id } } },
         },
-        { provide: TripsService, useValue: { getPublic: () => of(trip) } },
+        {
+          provide: TripsService,
+          useValue: {
+            getPublic: () => of(trip),
+            mine: { error: () => undefined, isLoading: () => false },
+            bookingFor: () => (booked ? { status: 'active', totalPrice: 250 } : undefined),
+            cancel: () => of({}),
+          },
+        },
       ],
     });
 
@@ -60,6 +68,20 @@ describe('TripDetailPage', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('muestra la reserva y las condiciones antes de cancelar', async () => {
+    const fixture = await render(
+      { ...sampleTrip, cancellationPolicy: '<p>Hasta siete días antes</p>' },
+      true,
+    );
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.trip-hero-media .stamp')?.textContent).toContain('Ya estás apuntado');
+    expect(root.textContent).not.toContain('Apuntarme');
+    root.querySelector<HTMLButtonElement>('.trip-booking-card button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[role="dialog"]')?.textContent).toContain('Hasta siete días antes');
+    expect(fixture.componentInstance.cancelled()).toBe(false);
+  });
 
   it('shows every offered insurance and the age range', async () => {
     const fixture = await render(sampleTrip);

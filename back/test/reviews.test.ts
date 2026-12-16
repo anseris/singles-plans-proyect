@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { ChatMessage } from '../src/models/chat-message.model.js';
+import nodemailer from 'nodemailer';
+import { sendReviewReminders } from '../src/services/review-reminders.js';
 import { Enrollment } from '../src/models/enrollment.model.js';
 import { Event } from '../src/models/event.model.js';
 import { EventReview } from '../src/models/event-review.model.js';
@@ -43,6 +45,43 @@ describe('Valoraciones de eventos', () => {
   before(setupTestApi);
   after(teardownTestApi);
   beforeEach(resetDatabase);
+
+  test('envía un único recordatorio pendiente y reintenta si SMTP falla', async (t) => {
+    const previous = process.env;
+    t.after(() => { process.env = previous; });
+    process.env = {
+      ...previous, SMTP_HOST: 'smtp.resend.com', SMTP_PORT: '587', SMTP_USER: 'resend',
+      SMTP_PASSWORD: 'test', SMTP_FROM: 'onboarding@resend.dev', FRONTEND_ORIGIN: 'http://localhost:4200',
+    };
+    const sent: Array<{ to: { address: string }; html: string }> = [];
+    t.mock.method(nodemailer, 'createTransport', () => ({
+      sendMail: async (mail: typeof sent[number]) => {
+        sent.push(mail);
+        if (sent.length === 1) throw new Error('Prueba SMTP');
+      },
+    }));
+    const organizer = await createTestUser();
+    const member = await createTestUser({ email: 'prueba+lector@gmail.com' });
+    const reviewed = await createTestUser();
+    const { event } = await createPastEvent(organizer, {
+      startsAt: new Date(Date.now() - 7200000), endsAt: new Date(Date.now() - 3600000),
+    });
+    await Enrollment.create([
+      { event: event._id, user: member._id },
+      { event: event._id, user: reviewed._id },
+      { event: event._id, user: organizer._id, status: 'cancelled' },
+    ]);
+    await EventReview.create({ event: event._id, user: reviewed._id, rating: 4 });
+    await Promise.all([sendReviewReminders(), sendReviewReminders()]);
+    assert.equal(sent.length, 1);
+    const later = new Date(Date.now() + 7 * 3600000);
+    await sendReviewReminders(later);
+    await sendReviewReminders(later);
+    assert.deepEqual(sent.map(mail => mail.to.address), ['prueba@gmail.com', 'prueba@gmail.com']);
+    assert.ok(sent[1].html.includes('/eventos/detalles/' + event._id));
+    const alerts = await api('/api/events/pending-reviews', { token: tokenFor(member) });
+    assert.equal(alerts.body.length, 1);
+  });
 
   test('avisa al organizador y le permite responder a la reseña', async () => {
     const organizer = await createTestUser({ name: 'Organizadora' });

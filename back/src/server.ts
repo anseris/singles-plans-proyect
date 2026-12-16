@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import app from './app.js';
+import { sendReviewReminders } from './services/review-reminders.js';
 import { connectDatabase } from './config/database.js';
 import { ensureAvatarCatalog } from './services/avatar-catalog.js';
 import { processDueSubscriptionCancellations } from './services/subscriptions.js';
@@ -18,6 +19,17 @@ async function startServer(): Promise<void> {
     });
   }, 60 * 60 * 1000);
   cleanupTimer.unref();
+
+  async function scheduleReminders() {
+    try {
+      await sendReviewReminders();
+    } catch {
+      console.error('No se pudieron procesar los recordatorios de valoración.');
+    } finally {
+      setTimeout(scheduleReminders, 15 * 60 * 1000).unref();
+    }
+  }
+  setTimeout(scheduleReminders, 15 * 60 * 1000).unref();
 
   const port = Number(process.env['PORT'] ?? 3000);
   app.listen(port, '0.0.0.0', () => console.log(`Singles Plans API listening on port ${port}.`));

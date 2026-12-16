@@ -1,0 +1,145 @@
+.admin-heading {
+  flex-wrap: wrap;
+}
+.admin-heading > div {
+  flex: 1 1 320px;
+}
+.admin-list {
+  margin-top: 32px;
+  container-type: inline-size;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+small,
+th {
+  color: var(--muted);
+  font-size: 11px;
+}
+small {
+  display: block;
+  margin-top: 6px;
+}
+.admin-event-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 290px;
+  margin-left: auto;
+}
+.amount {
+  color: #b42332;
+  &.checked {
+    color: #087443;
+  }
+}
+.payment-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 20px;
+  border: none;
+
+  legend {
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  label {
+    display: grid;
+    flex: 1 1 135px;
+    min-width: 0;
+    gap: 6px;
+    font-size: 13px;
+  }
+  label:first-of-type {
+    flex-basis: 210px;
+  }
+  input,
+  select {
+    min-width: 0;
+    padding: 10px;
+    background: white;
+    color: inherit;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}
+.icon-action:disabled {
+  cursor: default;
+}
+td:nth-child(5),
+th:nth-child(5),
+td:last-child,
+th:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+td[colspan] {
+  white-space: normal;
+  text-align: center;
+}
+nav {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  font-size: 13px;
+}
+@container (max-width:900px) {
+  table,
+  tbody {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    grid-column: 1;
+    padding: 0;
+    border: 0;
+  }
+  td:first-child {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  td:last-child {
+    grid-column: 1/-1;
+    .admin-event-actions {
+      justify-content: flex-start;
+      margin: 0;
+      max-width: none;
+    }
+  }
+  td[colspan],
+  td:nth-child(4) {
+    grid-column: 1/-1;
+  }
+}

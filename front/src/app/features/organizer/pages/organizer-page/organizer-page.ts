@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { EventCard } from '../../../events/components/event-card/event-card';
 import type { EventStatus } from '../../../events/models/event.model';
@@ -14,6 +15,8 @@ type OrganizerEventsTab = 'upcoming' | 'past';
   styleUrl: './organizer-page.scss',
 })
 export class OrganizerPage implements OnInit {
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
+  readonly section = computed(() => this.params()?.get('seccion'));
   readonly vm = inject(SinglesPlansFacade);
   private readonly router = inject(Router);
   readonly scheduledCancellations = computed(() =>

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { bookingStatuses, type BookingList } from '../../models/admin-booking.model';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog, UiInputText, UiTag } from '../../../../shared/design-system';
@@ -56,6 +57,15 @@ export class AdminDashboard {
   readonly activeReportAction = signal<{ id: string; type: 'message' | 'dismiss' } | null>(null);
   readonly reportDraft = signal('');
   readonly reportToDelete = signal<AdminReport | null>(null);
+  readonly bookingAlerts = input<BookingList>();
+  readonly bookingAlertsError = input(false);
+  readonly bookingStatuses = bookingStatuses;
+  readonly paymentAlerts = input({ trips: 0, events: 0 });
+  readonly pendingTotal = input<number>();
+  readonly notificationCount = computed(() =>
+    this.pendingTotal() ??
+    (this.pendingReviewEvents().length + this.pendingReports().length + (this.bookingAlerts()?.total ?? 0)),
+  );
   readonly pendingReports = computed(() => this.reports().filter((report) => report.status === 'pending'));
   readonly pendingReviewEvents = computed(() => this.events().filter((event) => event.status === 'pending'));
 
@@ -121,6 +131,11 @@ export class AdminDashboard {
       plans: 'Gestión de planes',
       groups: 'Grupos',
       reports: 'Denuncias',
+      bookings: 'Reservas',
+      payments: 'Pagos recibidos',
+      'trip-payments': 'Pagos de viajes',
+      'event-payments': 'Pagos de eventos',
+      users: 'Listado de usuarios',
       avatars: 'Avatares',
       'trip-manage': 'Viajes',
       'trip-create': 'Añadir viaje',
@@ -129,6 +144,9 @@ export class AdminDashboard {
       'trip-categories': 'Categorías',
       'trip-category-list': 'Categorías',
       'trip-category-create': 'Añadir categoría',
+      'trip-seasons': 'Época del año',
+      'trip-season-list': 'Época del año',
+      'trip-season-create': 'Añadir época',
       'trip-insurances': 'Seguros',
       'trip-insurance-list': 'Seguros',
       'trip-insurance-create': 'Añadir seguro',
@@ -151,6 +169,9 @@ export class AdminDashboard {
       case 'trip-categories':
       case 'trip-category-list':
       case 'trip-category-create':
+      case 'trip-seasons':
+      case 'trip-season-list':
+      case 'trip-season-create':
       case 'trip-insurances':
       case 'trip-insurance-list':
       case 'trip-insurance-create':

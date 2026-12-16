@@ -73,8 +73,10 @@ $sp-icon-end: "%3C/svg%3E";
 .pi-ticket { @include icon("%3Cpath d='M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM9 6v12'/%3E"); }
 .pi-search { @include icon("%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E"); }
 .pi-filter { @include icon("%3Cpath d='M3 6h18M3 12h18M3 18h18'/%3E%3Ccircle cx='15' cy='6' r='2.5'/%3E%3Ccircle cx='9' cy='12' r='2.5'/%3E%3Ccircle cx='17' cy='18' r='2.5'/%3E"); }
+.pi-sliders-h { @include icon("%3Cpath d='M3 6h18M3 12h18M3 18h18'/%3E%3Ccircle cx='15' cy='6' r='2.5'/%3E%3Ccircle cx='9' cy='12' r='2.5'/%3E%3Ccircle cx='17' cy='18' r='2.5'/%3E"); }
 .pi-history { @include icon("%3Cpath d='M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v5h5m4-1v4l3 2'/%3E"); }
 .pi-trash { @include icon("%3Cpath d='M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3'/%3E"); }
+.pi-folder-open { @include icon("%3Cpath d='m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v2'/%3E"); }
 .pi-archive { @include icon("%3Cpath d='M3 4h18v4H3zM5 8v12h14V8m-7 3v6m-3-3 3 3 3-3'/%3E"); }
 .pi-plus { @include icon("%3Cpath d='M12 5v14M5 12h14'/%3E"); }
 .pi-ban { @include icon("%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m5.6 5.6 12.8 12.8'/%3E"); }

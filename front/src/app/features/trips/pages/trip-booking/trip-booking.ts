@@ -5,8 +5,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { UiButton, UiCheckbox, UiInputText } from '../../../../shared/design-system';
+import { TripPayment } from '../../components/trip-payment/trip-payment';
 import { TripsService } from '../../data-access/trips.service';
 import type {
+  TripPaymentMethod,
   TripBookingPersonalData,
   TripBookingResult,
   TripInsurance,
@@ -50,7 +52,7 @@ function emptyPersonalData(): TripBookingPersonalData {
 
 @Component({
   selector: 'app-trip-booking',
-  imports: [FormsModule, RouterLink, UiButton, UiCheckbox, UiInputText],
+  imports: [TripPayment, FormsModule, RouterLink, UiButton, UiCheckbox, UiInputText],
   templateUrl: './trip-booking.html',
   styleUrl: './trip-booking.scss',
 })
@@ -66,6 +68,14 @@ export class TripBookingPage implements OnInit {
 
   readonly personalData = signal<TripBookingPersonalData>(emptyPersonalData());
   readonly touched = signal<Partial<Record<PersonalField, boolean>>>({});
+  readonly checkout = signal<Exclude<TripPaymentMethod, 'form'> | null>(null);
+  readonly paymentMethod = signal<TripPaymentMethod | null>(null);
+  readonly payNow = computed(() => this.paymentMethod() !== null && this.paymentMethod() !== 'form');
+  readonly submitLabel = computed(() => {
+    if (this.payNow()) return 'Simular pago';
+    return this.paymentMethod() === 'form' ? 'Enviar formulario' : 'Confirmar';
+  });
+  readonly formNotice = 'Tu plaza quedará prerreservada. En menos de 48 horas nos pondremos en contacto contigo para darte las instrucciones de pago. La reserva solo se confirmará cuando realices el pago.';
   readonly acceptedTerms = signal(false);
   readonly termsTouched = signal(false);
   readonly submitting = signal(false);
@@ -167,9 +177,15 @@ export class TripBookingPage implements OnInit {
   }
 
   async submit(): Promise<void> {
-    if (this.submitting()) return;
+    if (this.submitting() || this.checkout() || this.bookingResult()) return;
 
     this.markAllTouched();
+    const paymentMethod = this.paymentMethod();
+    if (!paymentMethod) {
+      this.submitError.set('Elige una forma de pago para continuar.');
+      document.getElementById('pay-now')?.focus();
+      return;
+    }
     if (PERSONAL_FIELDS.some((field) => this.validationMessage(field)) || !this.acceptedTerms()) {
       this.submitError.set('Revisa los campos marcados antes de confirmar tu inscripción.');
       return;
@@ -182,16 +198,30 @@ export class TripBookingPage implements OnInit {
       return;
     }
 
-    const trip = this.trip();
-    if (!trip) return;
-
     this.loginRequired.set(false);
+    this.submitError.set('');
+    if (paymentMethod === 'form') {
+      await this.saveBooking(paymentMethod);
+    } else {
+      this.checkout.set(paymentMethod);
+    }
+  }
+
+  async confirmPayment(): Promise<void> {
+    const method = this.checkout();
+    if (method) await this.saveBooking(method);
+  }
+
+  private async saveBooking(paymentMethod: TripPaymentMethod): Promise<void> {
+    const trip = this.trip();
+    if (!trip || this.submitting() || this.bookingResult()) return;
     this.submitting.set(true);
     this.submitError.set('');
 
     try {
       const result = await firstValueFrom(
         this.tripsApi.book(trip._id, {
+          paymentMethod,
           personalData: this.normalizedPersonalData(),
           insuranceIds: this.selectedInsuranceIds(),
           busStopIndex: this.selectedBusStop() ? this.busStopIndex() : null,
@@ -212,6 +242,7 @@ export class TripBookingPage implements OnInit {
         );
       }
     } finally {
+      this.checkout.set(null);
       this.submitting.set(false);
     }
   }

@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.payment-simulated-form h2 {
+  margin: 0 0 16px;
+  font:
+    800 22px Inter,
+    sans-serif;
+}
+.payment-sim-badge {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fff3cd;
+  color: #856404;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.payment-sim-note {
+  margin: -6px 0 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.payment-simulated-form {
+  display: grid;
+  gap: 14px;
+}
+.payment-simulated-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.payment-simulated-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7f7f5;
+  color: var(--muted);
+  font:
+    500 14px Inter,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.payment-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.payment-simulated-form input,
+.payment-simulated-form label {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .payment-form-row {
+    grid-template-columns: 1fr;
+  }
+}

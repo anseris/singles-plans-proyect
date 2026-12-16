@@ -41,7 +41,7 @@ export async function startConversation(
       return;
     }
 
-    const decision = await getContactDecision(senderId, recipient);
+    const decision = await getContactDecision(senderId, recipient, req.auth?.role === 'admin');
     if (!decision.allowed) {
       res.status(403).json({ message: decision.reason });
       return;
@@ -107,7 +107,7 @@ export async function listConversations(
     const result = await Promise.all(
       conversations.map(async (conversation) => {
         const otherId = otherParticipantId(conversation, userId);
-        if (await isBlockedBy(otherId, userId)) return null;
+        if (req.auth?.role !== 'admin' && await isBlockedBy(otherId, userId)) return null;
         const otherUser = usersById.get(otherId);
         const lastMessage = conversation.lastMessage
           ? messagesById.get(String(conversation.lastMessage))
@@ -138,7 +138,7 @@ export async function listConversations(
 
         const decision = otherUser.deactivatedAt
           ? { allowed: false, reason: 'Esta persona ha desactivado su cuenta.' }
-          : await getContactDecision(userId, otherUser);
+          : await getContactDecision(userId, otherUser, req.auth?.role === 'admin');
         return {
           id: String(conversation._id),
           otherUser: {
@@ -180,7 +180,7 @@ export async function getConversation(
     }
 
     const recipientId = otherParticipantId(conversation, userId);
-    if (await isBlockedBy(recipientId, userId)) {
+    if (req.auth?.role !== 'admin' && await isBlockedBy(recipientId, userId)) {
       res.status(404).json({ message: 'Conversación no encontrada.' });
       return;
     }
@@ -220,7 +220,7 @@ export async function getConversation(
 
     const decision = otherUser.deactivatedAt
       ? { allowed: false, reason: 'Esta persona ha desactivado su cuenta.' }
-      : await getContactDecision(userId, otherUser);
+      : await getContactDecision(userId, otherUser, req.auth?.role === 'admin');
     res.json({
       id: String(conversation._id),
       otherUser: {
@@ -304,7 +304,9 @@ export async function sendMessage(
       });
       return;
     }
-    const decision = await getContactDecision(senderId, recipient);
+    const decision = await getContactDecision(
+      senderId, recipient, req.auth?.role === 'admin',
+    );
     if (!decision.allowed) {
       res.status(403).json({ message: decision.reason });
       return;

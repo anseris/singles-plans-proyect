@@ -18,6 +18,7 @@ import type {
   AdminTripHotel,
   AdminTripInsurancePlan,
   AdminTripItineraryDay,
+  AdminTripSeason,
   CreateAdminTripInput,
 } from '../../../models/admin-trip.model';
 import { SPANISH_PROVINCES } from '../../../models/trip-options';
@@ -60,6 +61,15 @@ interface TripWizardStep {
   label: string;
 }
 
+// Compara los campos del formulario sin serializar las imágenes en cada pulsación.
+function sameFields(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && sameFields(Reflect.get(a, key), Reflect.get(b, key)));
+}
+
 function emptyItineraryDay(title = ''): AdminTripItineraryDay {
   return { title, description: '', imageUrl: '' };
 }
@@ -92,6 +102,7 @@ function emptyTrip(): CreateAdminTripInput {
     title: '',
     description: '',
     category: '',
+    season: '',
     destination: '',
     startsAt: '',
     endsAt: '',
@@ -194,6 +205,9 @@ export class AdminTripCreateWizard {
   readonly categories = signal<AdminTripCategory[]>([]);
   readonly categoriesLoading = signal(false);
   readonly categoriesError = signal('');
+  readonly seasons = signal<AdminTripSeason[]>([]);
+  readonly seasonsLoading = signal(false);
+  readonly seasonsError = signal('');
   readonly insuranceOptions = signal<AdminTripInsurancePlan[]>([]);
   readonly insuranceLoading = signal(false);
   readonly insuranceError = signal('');
@@ -202,6 +216,7 @@ export class AdminTripCreateWizard {
   readonly dayCount = signal(0);
   readonly error = signal('');
   readonly submitting = signal(false);
+  readonly pendingImages = signal(0);
   readonly createdTrip = signal<AdminTrip | null>(null);
 
   readonly steps = computed<TripWizardStep[]>(() => [
@@ -246,6 +261,19 @@ export class AdminTripCreateWizard {
   );
 
   private autoDayTitles: string[] = ['Día 1'];
+  private initialState?: ReturnType<AdminTripCreateWizard['editState']>;
+
+  private editState() {
+    return {
+      draft: this.draft,
+      insuranceIds: [...this.selectedInsuranceIds()].sort(),
+      ages: this.ageRangeEnabled() ? [this.ageMinimum, this.ageMaximum] : null,
+    };
+  }
+
+  hasChanges(): boolean {
+    return !!this.initialState && !sameFields(this.initialState, this.editState());
+  }
 
   ngOnInit(): void {
     const trip = this.trip();
@@ -266,9 +294,13 @@ export class AdminTripCreateWizard {
       this.ageMinimum = trip.ageRange?.min ?? 18;
       this.ageMaximum = trip.ageRange?.max ?? 100;
     }
-    this.syncItinerary();
     this.onDatesChanged();
+    if (trip) {
+      this.maxStepReached.set(this.steps().length - 1);
+      this.initialState = structuredClone(this.editState());
+    }
     void this.loadCategories();
+    void this.loadSeasons();
     void this.loadInsuranceOptions();
   }
 
@@ -283,6 +315,18 @@ export class AdminTripCreateWizard {
       );
     } finally {
       this.categoriesLoading.set(false);
+    }
+  }
+
+  private async loadSeasons(): Promise<void> {
+    this.seasonsLoading.set(true);
+    this.seasonsError.set('');
+    try {
+      this.seasons.set(await firstValueFrom(this.adminApi.listTripSeasons()));
+    } catch (error) {
+      this.seasonsError.set(this.errorMessage(error, 'No se pudieron cargar las épocas del año.'));
+    } finally {
+      this.seasonsLoading.set(false);
     }
   }
 
@@ -303,6 +347,7 @@ export class AdminTripCreateWizard {
   onDatesChanged(): void {
     const count = tripDayCount(this.draft.startsAt, this.draft.endsAt);
     this.dayCount.set(count);
+    if (!count && this.trip()) return;
     this.syncItinerary();
     this.currentDayIndex.update((index) => Math.min(index, Math.max(0, count - 1)));
   }
@@ -345,13 +390,17 @@ export class AdminTripCreateWizard {
   }
 
   onSubmit(): void {
-    if (this.createdTrip()) return;
-    const steps = this.steps();
-    if (this.currentStepIndex() < steps.length - 1) {
+    if (this.createdTrip() || this.submitting()) return;
+    if (this.currentStepIndex() < this.steps().length - 1) {
       this.nextStep();
       return;
     }
+    this.validateAndSave();
+  }
 
+  validateAndSave(): void {
+    if (this.createdTrip() || this.submitting() || this.pendingImages()) return;
+    const steps = this.steps();
     for (let index = 0; index < steps.length; index += 1) {
       const step = steps[index];
       if (!this.validateStep(step)) {
@@ -654,6 +703,7 @@ export class AdminTripCreateWizard {
       ...this.draft,
       title: this.draft.title.trim(),
       category: this.draft.category.trim(),
+      season: this.draft.season?.trim() ?? '',
       destination: this.draft.destination.trim(),
       startsAt: new Date(this.draft.startsAt).toISOString(),
       endsAt: new Date(this.draft.endsAt).toISOString(),
@@ -708,11 +758,14 @@ export class AdminTripCreateWizard {
       this.error.set('Selecciona una imagen JPG, PNG o WebP de máximo 6 MB.');
       return;
     }
+    this.pendingImages.update((count) => count + 1);
     try {
       assign(await optimizeImage(file));
       this.error.set('');
     } catch {
       this.error.set('No se pudo procesar la imagen seleccionada.');
+    } finally {
+      this.pendingImages.update((count) => count - 1);
     }
   }
 

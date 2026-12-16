@@ -54,6 +54,10 @@ describe('AdminTripCreateWizard', () => {
             listTrips: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([{ _id: 'cat-1', name: 'Aventura' }]),
+            listTripSeasons: () => of([
+              { _id: 'season-1', name: 'Invierno' },
+              { _id: 'season-2', name: 'Verano' },
+            ]),
             listTripInsurances: () => of([
               { _id: 'insurance-basic', name: 'Seguro básico', price: 15, coverage: ['Asistencia médica'] },
               { _id: 'insurance-plus', name: 'Seguro plus', price: 25, coverage: ['Equipaje'] },
@@ -67,6 +71,56 @@ describe('AdminTripCreateWizard', () => {
     fixture.detectChanges();
     return { fixture, wizard: fixture.componentInstance, createTrip, updateTrip };
   }
+
+  it('salta al precio y guarda desde ese paso sin perder otros días', async () => {
+    const itinerary = ['Llegada', 'Excursión', 'Vuelta'].map((title) => ({
+      title, description: '<p>Programa de ' + title + '</p>', imageUrl: '',
+    }));
+    const { fixture, wizard, updateTrip } = setup({ ...createdTrip, itinerary });
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const steps = root.querySelectorAll<HTMLButtonElement>('.trip-wizard-progress button');
+    expect(Array.from(steps).every((button) => !button.disabled)).toBe(true);
+    steps[9].querySelector('span')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(wizard.currentStep().key).toBe('price');
+    const save = () => Array.from(root.querySelectorAll('button')).find(
+      (button) => button.textContent.trim() === 'Guardar cambios',
+    );
+    expect(save()).toBeUndefined();
+    const price = root.querySelector<HTMLInputElement>('input[name="price"]')!;
+    price.value = '275';
+    price.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    save()!.click();
+    await fixture.whenStable();
+    expect(updateTrip).toHaveBeenCalledWith(
+      createdTrip._id, expect.objectContaining({ price: 275, itinerary }),
+    );
+    expect(updateTrip).toHaveBeenCalledTimes(1);
+  });
+
+  it('detecta cambios y reversiones y señala el primer paso inválido al guardar', () => {
+    const { wizard, updateTrip } = setup(createdTrip);
+    wizard.toggleInsurance('insurance-basic');
+    expect(wizard.hasChanges()).toBe(true);
+    wizard.toggleInsurance('insurance-basic');
+    expect(wizard.hasChanges()).toBe(false);
+    wizard.draft.title = '';
+    wizard.goToStep(6);
+    wizard.validateAndSave();
+    expect(wizard.currentStep().key).toBe('info');
+    expect(wizard.error()).toContain('nombre');
+    expect(updateTrip).not.toHaveBeenCalled();
+  });
+
+  it('mantiene el avance secuencial al crear un viaje', () => {
+    const { wizard } = setup();
+    wizard.goToStep(9);
+    expect(wizard.currentStepIndex()).toBe(0);
+    expect(wizard.hasChanges()).toBe(false);
+  });
 
   it('calculates the days and prefills each itinerary day from the dates', () => {
     const { wizard } = setup();
@@ -125,6 +179,36 @@ describe('AdminTripCreateWizard', () => {
       ageRange: { min: 25, max: 40 },
     }));
     expect(wizard.createdTrip()?._id).toBe('trip-2');
+  });
+
+  it('shows the season select after the category and sends it with the trip', async () => {
+    const { fixture, wizard, createTrip } = setup();
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const selectNames = Array.from(root.querySelectorAll<HTMLSelectElement>('select')).map(
+      (select) => select.name,
+    );
+    expect(selectNames.indexOf('season')).toBe(selectNames.indexOf('category') + 1);
+    expect(root.querySelector<HTMLSelectElement>('select[name="season"]')?.options.length).toBe(3);
+
+    wizard.draft.title = 'Ruta por los Pirineos';
+    wizard.draft.category = 'Aventura';
+    wizard.draft.season = 'Invierno';
+    wizard.draft.destination = 'Pirineos';
+    wizard.draft.description = '<p>Una ruta inolvidable.</p>';
+    wizard.draft.startsAt = '2027-12-31T09:00';
+    wizard.draft.endsAt = '2028-01-02T18:00';
+    wizard.onDatesChanged();
+    wizard.currentStepIndex.set(wizard.steps().length - 1);
+    wizard.maxStepReached.set(wizard.steps().length - 1);
+
+    wizard.onSubmit();
+    await fixture.whenStable();
+
+    expect(createTrip).toHaveBeenCalledWith(expect.objectContaining({ season: 'Invierno' }));
   });
 
   it('requires a category before creating the trip', () => {

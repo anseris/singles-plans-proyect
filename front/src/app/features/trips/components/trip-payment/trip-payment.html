@@ -1,0 +1,70 @@
+<p-dialog
+  [visible]="true"
+  (visibleChange)="close()"
+  [header]="method() === 'simulated_card' ? 'Pago con tarjeta' : 'Pago por Bizum'"
+>
+  <div class="summary">
+    <div>
+      <small>Plandeando</small><strong>{{ title() }}</strong>
+    </div>
+    <strong>{{ total() }}</strong>
+  </div>
+  @if (method() === 'simulated_card') {
+    <app-simulated-card />
+  } @else {
+    <div class="bizum">
+      <strong>Bizum · Simulación</strong>
+      <p>No se enviará ninguna solicitud real ni se hará ningún cargo.</p>
+    </div>
+    <div aria-live="polite">
+      @switch (step()) {
+        @case ('review') {
+          <h3>Móvil asociado a Bizum</h3>
+          <p>••• ••• {{ phone().trim().slice(-3) }}</p>
+          <p>En el siguiente paso podrás abrir la app bancaria simulada para autorizar el pago.</p>
+        }
+        @case ('pending') {
+          <h3>Esperando autorización</h3>
+          <p>Hay una solicitud de Plandeando pendiente en tu app bancaria simulada.</p>
+        }
+        @case ('bank') {
+          <h3>App bancaria simulada</h3>
+          <p>
+            ¿Autorizas el pago de <strong>{{ total() }}</strong> a Plandeando con Bizum?
+          </p>
+        }
+        @case ('rejected') {
+          <p>Has rechazado el pago. No se ha reservado la plaza.</p>
+        }
+        @case ('expired') {
+          <p>La solicitud ha caducado. No se ha reservado la plaza.</p>
+        }
+      }
+    </div>
+    @if (step() === 'pending' || step() === 'bank') {
+      <p role="timer">
+        Tiempo para autorizar <strong>{{ clock() }}</strong>
+      </p>
+    }
+  }
+  <div class="actions">
+    @if (step() === 'processing') {
+      <p-button label="Procesando pago…" [loading]="true" [disabled]="true" />
+    } @else {
+      <button class="back" type="button" (click)="close()">Volver</button>
+      @if (method() === 'simulated_card') {
+        <p-button icon="pi pi-lock" label="Confirmar pago y reservar" (onClick)="confirm()" />
+      } @else if (step() === 'pending') {
+        <p-button label="Abrir app simulada" (onClick)="step.set('bank')" />
+      } @else if (step() === 'bank') {
+        <p-button severity="secondary" label="Rechazar" (onClick)="reject()" />
+        <p-button label="Autorizar pago" (onClick)="confirm()" />
+      } @else {
+        <p-button
+          [label]="step() === 'review' ? 'Solicitar pago' : 'Reintentar'"
+          (onClick)="requestBizum()"
+        />
+      }
+    }
+  </div>
+</p-dialog>

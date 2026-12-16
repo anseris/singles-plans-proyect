@@ -11,6 +11,7 @@ import { GroupInterest } from '../models/group-interest.model.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripCategory } from '../models/trip-category.model.js';
+import { TripSeason } from '../models/trip-season.model.js';
 import { TripInsurancePlan } from '../models/trip-insurance.model.js';
 import { User } from '../models/user.model.js';
 import { UserBlock } from '../models/user-block.model.js';
@@ -65,6 +66,7 @@ export async function connectDatabase(): Promise<void> {
     Trip.createIndexes(),
     TripBooking.createIndexes(),
     TripCategory.createIndexes(),
+    TripSeason.createIndexes(),
     TripInsurancePlan.createIndexes(),
     Enrollment.createIndexes(),
     ChatConversation.createIndexes(),

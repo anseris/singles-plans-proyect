@@ -3,7 +3,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
@@ -15,6 +15,7 @@ import { GroupsService } from './features/groups/data-access/groups.service';
 import type { GroupDetails } from './features/groups/models/group.model';
 import { AdminService } from './features/admin/data-access/admin.service';
 import { TripsService } from './features/trips/data-access/trips.service';
+import type { TripItem } from './features/trips/models/trip.model';
 
 registerLocaleData(localeEs, 'es-ES');
 
@@ -57,6 +58,7 @@ describe('App', () => {
   } | null;
   let eventDetailsResponse: EventDetails;
   let publicEventsResponse: EventItem[];
+  let publicTripsResponse: TripItem[];
   let groupDetailsResponse: GroupDetails;
 
   beforeEach(async () => {
@@ -69,6 +71,7 @@ describe('App', () => {
     resetResponse = { message: 'Si existe una cuenta con ese email, recibirás instrucciones.' };
     loginRequest = null;
     publicEventsResponse = [];
+    publicTripsResponse = [];
     eventDetailsResponse = {
       _id: 'event-1',
       title: 'Encuentro en Madrid',
@@ -121,6 +124,7 @@ describe('App', () => {
         requestedSection = section;
         return of(publicEventsResponse);
       },
+      pendingReviews: () => of([]),
       adminEvents: () => of([]),
       myEvents: () => of({ created: [], enrolled: [] }),
       favoriteEvents: () => of([]),
@@ -142,9 +146,13 @@ describe('App', () => {
         { provide: AuthService, useValue: auth },
         { provide: EventsService, useValue: events },
         { provide: TripsService, useValue: {
+          bookingFor: () => undefined,
+          changes: new Subject<void>(),
+          receipts: vi.fn(() => of([])),
+          receiptAction: vi.fn(() => of({})),
           listPublic: () => {
             tripsRequested = true;
-            return of([]);
+            return of(publicTripsResponse);
           },
           getPublic: () => of({}),
         } },
@@ -179,7 +187,30 @@ describe('App', () => {
           }
         } },
         { provide: AdminService, useValue: {
+          pendingNotificationCount: vi.fn(() => of({ total: 1 })),
           listReports: () => of([]),
+          contactUser: vi.fn(() => of({})),
+          checkPayment: vi.fn(() => of({ checked: true })),
+          openPaymentChat: vi.fn(() => of({ id: 'chat-1' })),
+          listPayments: vi.fn((kind: string) => of({
+            total: 1, pages: 1, items: [{
+              _id: 'p1', title: kind === 'trips' ? 'Viaje de prueba' : 'Evento de prueba',
+              payer: 'Ana', checked: false, canContact: true, amount: 25, method: 'simulated_card', date: '2026-01-01',
+            }],
+          })),
+          listBookings: vi.fn(() => of({ items: [{
+            _id: 'booking-1', trip: { title: 'Viaje de prueba' }, status: 'pre_reserved',
+            paymentMethod: 'form', personalData: { fullName: 'Ana' }, totalPrice: 90, adminPending: true,
+          }], total: 1, pages: 1 })),
+          bookingDetails: () => of({
+            _id: 'booking-1', trip: { title: 'Viaje de prueba' }, status: 'pre_reserved',
+            paymentMethod: 'form', personalData: { fullName: 'Ana', email: 'ana@example.test' },
+            totalPrice: 90, adminPending: true, insurances: [],
+          }),
+          contactBooking: vi.fn(() => of({message: 'Enviado'})),
+          updateBooking: vi.fn(() => of({})),
+          listUsers: vi.fn(({ role }) => of({ items: [{ _id: '1', name: 'Usuario de prueba', role: 'user',
+            email: 'usuario@example.test', superusuario: role === 'organizer' }], total: 1, pages: 1 })),
           dismissReport: () => of({}),
           messageReportedUser: () => of({}),
           deleteReportedUser: () => of(undefined),
@@ -215,6 +246,247 @@ describe('App', () => {
     expect(tripsRequested).toBe(true);
   });
 
+  it('aplica filtros a los viajes de /viajes', async () => {
+    const buildTrip = (_id: string, title: string, category: string, destination: string): TripItem => ({
+      _id,
+      title,
+      description: 'Un viaje para conocer el destino.',
+      category,
+      destination,
+      startsAt: '2026-12-20T09:00:00Z',
+      endsAt: '2026-12-22T18:00:00Z',
+      days: 3,
+      price: 120,
+      capacity: 20,
+      imageUrl: '',
+      detailImageUrl: '',
+      itinerary: [],
+      moreInfo: { offers: '', includes: '', excludes: '' },
+      hotel: {
+        name: 'Hotel Central',
+        description: '',
+        imageUrl: '',
+        location: destination,
+        latitude: null,
+        longitude: null,
+        website: '',
+      },
+      insurances: [],
+      ageRange: null,
+      cancellationPolicy: '',
+      bus: { enabled: false, stops: [] },
+      coordinator: false,
+      createdAt: '2026-11-01T09:00:00Z',
+    });
+    publicTripsResponse = [
+      buildTrip('trip-1', 'Costa del Sol', 'Playa', 'Málaga'),
+      buildTrip('trip-2', 'Sierra Nevada', 'Montaña', 'Granada'),
+    ];
+
+    const fixture = await renderApp('/viajes');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('app-trip-card')).toHaveLength(2);
+
+    const filterButton = root.querySelector<HTMLButtonElement>('.all-events-filter-button');
+    expect(filterButton?.getAttribute('aria-label')).toBe('Filtrar viajes');
+    filterButton!.click();
+    fixture.detectChanges();
+
+    const drawer = root.querySelector<HTMLElement>('.all-events-filter-drawer');
+    expect(drawer).not.toBeNull();
+    const category = drawer!.querySelector<HTMLSelectElement>('select')!;
+    category.value = 'Montaña';
+    category.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(drawer!.querySelector('.all-events-live-count')?.textContent).toContain('1 resultado');
+    expect(root.querySelectorAll('app-trip-card')).toHaveLength(2);
+
+    drawer!.querySelector<HTMLButtonElement>('.all-events-filter-drawer-actions .sp-button')!.click();
+    await settle(fixture);
+    expect(root.querySelectorAll('app-trip-card')).toHaveLength(1);
+    expect(root.querySelector('app-trip-card h3')?.textContent).toContain('Sierra Nevada');
+  });
+
+  it('abre administración desde la raíz y permite volver a la vista pública', async () => {
+    currentUser.set({ id: 'a', name: 'Ana', email: 'ana@example.test', role: 'admin' });
+    const fixture = await renderApp('/');
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/administracion');
+    const sections = fixture.nativeElement.querySelectorAll('#member-nav > details');
+    expect(sections[0].open).toBe(true);
+    expect(sections[1].open).toBe(false);
+    await router.navigateByUrl('/eventos');
+    await settle(fixture);
+    expect(router.url).toBe('/eventos');
+  });
+
+  it('abre eventos desde la raíz sin sesión', async () => {
+    await renderApp('/');
+    expect(TestBed.inject(Router).url).toBe('/eventos');
+  });
+
+  it('abre el aviso de pago y exige confirmar la cancelación', async () => {
+    currentUser.set({ id: 'member', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const trips = TestBed.inject(TripsService);
+    vi.mocked(trips.receipts).mockReturnValue(of([{
+      id: 'r1', title: 'Lisboa', read: false,
+      booking: { name: 'Ana', total: 90, insurances: [] },
+    }]));
+    const fixture = await renderApp();
+    const root = fixture.nativeElement as HTMLElement;
+    const click = async (label: string) => {
+      Array.from(root.querySelectorAll('button')).find(b => b.textContent.trim() === label)!.click();
+      await settle(fixture);
+    };
+    root.querySelector('.pi-bell')!.closest('button')!.click();
+    await settle(fixture);
+    root.querySelector<HTMLButtonElement>('.payment-notice')!.click();
+    await settle(fixture);
+    expect(trips.receiptAction).toHaveBeenCalledWith('r1', 'read');
+    expect(root.textContent).toContain('La reserva está hecha correctamente y ya hemos recibido el pago');
+    await click('Ver reserva');
+    expect(root.textContent).toContain('Titular · Ana');
+    await click('Cancelar reserva');
+    expect(trips.receiptAction).not.toHaveBeenCalledWith('r1', 'cancel');
+    await click('Confirmar cancelación');
+    expect(trips.receiptAction).toHaveBeenCalledWith('r1', 'cancel');
+    expect(root.textContent).toContain('Tu reserva se ha cancelado');
+  });
+
+  it('abre el evento de cada aviso y no vuelve a mostrar el aviso ya abierto', async () => {
+    currentUser.set({ id: 'member', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const trips = TestBed.inject(TripsService);
+    vi.mocked(trips.receipts).mockReturnValue(of([
+      { id: 'e1', title: 'Evento uno', read: false, eventId: 'event-1' },
+      { id: 'e2', title: 'Evento dos', read: false, eventId: 'event-2' },
+    ]));
+    const fixture = await renderApp();
+    const root = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    const openBell = async () => {
+      root.querySelector('.pi-bell')!.closest('button')!.click();
+      await settle(fixture);
+    };
+    const clickDialogButton = async (label: string) => {
+      Array.from(root.querySelectorAll('button'))
+        .find((button) => button.textContent!.trim() === label)!
+        .click();
+      await settle(fixture);
+    };
+
+    await openBell();
+    expect(root.querySelectorAll('.payment-notice')).toHaveLength(2);
+    root.querySelector<HTMLButtonElement>('.payment-notice')!.click();
+    await settle(fixture);
+    expect(Array.from(root.querySelectorAll('button')).some((button) => button.textContent!.trim() === 'Cerrar')).toBe(true);
+    expect(trips.receiptAction).toHaveBeenCalledWith('e1', 'read');
+
+    await clickDialogButton('Ver evento');
+    expect(navigate).toHaveBeenCalledWith(['/eventos/detalles', 'event-1']);
+    expect(fixture.componentInstance.selected()).toBeNull();
+
+    await openBell();
+    expect(root.querySelectorAll('.payment-notice')).toHaveLength(1);
+    expect(root.querySelector('.payment-notice')!.textContent).toContain('Evento dos');
+    root.querySelector<HTMLButtonElement>('.payment-notice')!.click();
+    await settle(fixture);
+
+    await clickDialogButton('Ver evento');
+    expect(navigate).toHaveBeenCalledWith(['/eventos/detalles', 'event-2']);
+  });
+
+  it('muestra las valoraciones pendientes en la campana y oculta el cero', async () => {
+    currentUser.set({ id: 'member', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const fixture = await renderApp();
+    const root = fixture.nativeElement as HTMLElement;
+    const bell = root.querySelector('.pi-bell')!.closest('button')!;
+    expect(bell.querySelector('.messages-badge')).toBeNull();
+    fixture.componentInstance.pendingReviewEvents.set(Array(100).fill(eventDetailsResponse));
+    fixture.detectChanges();
+    expect(bell.querySelector('.messages-badge')?.textContent?.trim()).toBe('99+');
+    expect(bell.getAttribute('aria-label')).toContain('100 pendientes');
+    currentUser.set(null);
+    await settle(fixture);
+    expect(fixture.componentInstance.pendingReviewEvents()).toHaveLength(0);
+    expect(TestBed.inject(AdminService).pendingNotificationCount).not.toHaveBeenCalled();
+  });
+
+  it('abre una reserva desde el aviso, combina filtros y permite contactar y confirmar', async () => {
+    currentUser.set({ id: 'a', name: 'Admin', email: 'admin@example.test', role: 'admin' });
+    const fixture = await renderApp('/administracion/notificaciones');
+    const root = fixture.nativeElement as HTMLElement;
+    const api = TestBed.inject(AdminService);
+    const link = root.querySelector<HTMLAnchorElement>('a[aria-label="Ver reserva"]')!;
+    expect(link.href).toContain('reservas?reserva=booking-1');
+    const bell = root.querySelector('.pi-bell')!.closest('a')!;
+    expect(bell.querySelector('.messages-badge')?.textContent?.trim()).toBe('1');
+    vi.mocked(api.pendingNotificationCount).mockReturnValue(of({ total: 0 }));
+    link.click();
+    await settle(fixture);
+    const click = async (label: string) => {
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('app-admin-bookings button'));
+      buttons.find(button => button.textContent?.trim() === label)!.click();
+      await settle(fixture);
+    };
+    await click('Correo');
+    const textarea = root.querySelector('app-admin-bookings textarea') as HTMLTextAreaElement;
+    textarea.value = 'Prueba';
+    textarea.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    await click('Enviar');
+    expect(api.contactBooking).toHaveBeenCalledWith('booking-1', 'email', 'Prueba');
+    const [status, method] = Array.from(root.querySelectorAll<HTMLSelectElement>('app-admin-bookings .filters select'));
+    status.value = 'pre_reserved';
+    method.value = 'form';
+    method.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(fixture);
+    expect(api.listBookings).toHaveBeenLastCalledWith({
+      status: 'pre_reserved', paymentMethod: 'form', page: 1,
+    });
+    root.querySelector<HTMLButtonElement>('button[title="Gestionar reserva"]')!.click();
+    await settle(fixture);
+    await click('Confirmar pago recibido');
+    await click('Confirmar reserva');
+    expect(bell.querySelector('.messages-badge')).toBeNull();
+    expect(api.updateBooking).toHaveBeenCalledWith(expect.objectContaining({ _id: 'booking-1' }), 'confirm');
+  });
+
+  it('sustituye Avatares por Pagos recibidos y abre ambos historiales', async () => {
+    currentUser.set({ id: 'a', name: 'Admin', email: 'admin@example.test', role: 'admin' });
+    const fixture = await renderApp('/administracion');
+    const root = fixture.nativeElement as HTMLElement;
+    const cards = () => Array.from(root.querySelectorAll<HTMLAnchorElement>('.admin-navigation-card'));
+    expect(cards().some(card => card.textContent?.includes('Avatares'))).toBe(false);
+    cards().find(card => card.textContent?.includes('Pagos recibidos'))!.click();
+    await settle(fixture);
+    expect(cards().map(card => card.pathname)).toEqual([
+      '/administracion/pagos/viajes', '/administracion/pagos/eventos',
+    ]);
+    for (const [index, title] of ['Viaje de prueba', 'Evento de prueba'].entries()) {
+      cards()[index].click();
+      await settle(fixture);
+      expect(root.querySelector('app-admin-payments tbody')?.textContent).toContain(title);
+      const check = root.querySelector<HTMLButtonElement>('.check-payment button')!;
+      check.click();
+      await settle(fixture);
+      expect(root.querySelector('.check-payment')).toBeNull();
+      expect(root.querySelector('app-admin-payments tbody')?.textContent).toContain('Comprobado');
+      expect(root.querySelector('.amount.checked')).toBeTruthy();
+      const router = TestBed.inject(Router);
+      const origin = router.url;
+      const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      root.querySelector<HTMLButtonElement>('button[title="Enviar mensaje"]')!.click();
+      await settle(fixture);
+      expect(navigate).toHaveBeenCalledWith(['/mensajes'], {
+        queryParams: { conversacion: 'chat-1', origen: origin },
+      });
+      navigate.mockRestore();
+      root.querySelector<HTMLAnchorElement>('app-admin-payments .admin-back-link')!.click();
+      await settle(fixture);
+    }
+  });
+
   it('navigates through the admin event and trip areas', async () => {
     currentUser.set({
       id: 'admin-1',
@@ -223,8 +495,15 @@ describe('App', () => {
       role: 'admin',
     });
     const fixture = await renderApp('/administracion');
+    const nav = fixture.nativeElement.querySelector('#member-nav') as HTMLElement;
+    const alerts = fixture.nativeElement.querySelector('a[href="/administracion/notificaciones"].inbox-trigger');
+    expect(alerts?.querySelector('.pi-bell')).toBeTruthy();
+    expect(nav.querySelector('a')?.textContent?.trim()).toBe('Administrador');
+    expect(nav.querySelector('a[href="/administracion/usuarios/listado"]')).toBeTruthy();
+    expect(nav.querySelector('a[href="/administracion/viajes/seguros/anadir"]')).toBeTruthy();
+    expect(nav.querySelector('a[href="/organizador"]')).toBeNull();
 
-    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(4);
     await TestBed.inject(Router).navigateByUrl('/administracion/eventos');
     await settle(fixture);
     expect(fixture.nativeElement.textContent).toContain('Gestionar eventos');
@@ -236,10 +515,54 @@ describe('App', () => {
 
     await TestBed.inject(Router).navigateByUrl('/administracion/viajes');
     await settle(fixture);
-    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(4);
     expect(fixture.nativeElement.textContent).toContain('Viajes');
     expect(fixture.nativeElement.textContent).toContain('Categorías');
+    expect(fixture.nativeElement.textContent).toContain('Época del año');
     expect(fixture.nativeElement.textContent).toContain('Seguros');
+
+    await TestBed.inject(Router).navigateByUrl('/administracion/usuarios/listado');
+    await settle(fixture);
+    expect(fixture.nativeElement.querySelector('app-admin-users tbody')?.textContent)
+      .toContain('usuario@example.test');
+    const table = fixture.nativeElement.querySelector('app-admin-users table') as HTMLElement;
+    expect(table.querySelector('a[href="mailto:usuario@example.test"] .pi-envelope')).toBeTruthy();
+    const preview = table.querySelector('button[aria-expanded]') as HTMLButtonElement;
+    expect(preview.querySelector('.pi-eye')).toBeTruthy();
+    preview.click();
+    fixture.detectChanges();
+    expect(table.querySelector('.preview')).toBeTruthy();
+    expect(preview.querySelector('.pi-eye-slash')).toBeTruthy();
+    preview.click();
+    fixture.detectChanges();
+    expect(table.querySelector('.preview')).toBeNull();
+
+    table.querySelector<HTMLButtonElement>('button[title="Enviar mensaje o notificación"]')!.click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('app-admin-users [role="dialog"]') as HTMLElement;
+    dialog.querySelector('select')!.value = 'notification';
+    const message = dialog.querySelector('textarea')!;
+    message.value = 'Aviso de prueba';
+    message.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    dialog.querySelector<HTMLButtonElement>('p-button button')!.click();
+    await settle(fixture);
+    expect(TestBed.inject(AdminService).contactUser).toHaveBeenCalledWith(
+      expect.any(String), 'notification', 'Aviso de prueba',
+    );
+
+    const users = fixture.nativeElement.querySelector('app-admin-users') as HTMLElement;
+    const [role, status] = Array.from(users.querySelectorAll('select'));
+    role.value = 'organizer';
+    role.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(users.querySelector('tbody')?.textContent).toContain('Organizador');
+    status.value = 'active';
+    status.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(TestBed.inject(AdminService).listUsers).toHaveBeenLastCalledWith({
+      role: 'organizer', status: 'active', q: '', page: 1,
+    });
   });
 
   it('shows a fixed return-to-top control after scrolling', async () => {

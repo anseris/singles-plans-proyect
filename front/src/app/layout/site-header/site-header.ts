@@ -1,4 +1,7 @@
 import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
+import { AdminNotifications } from '../../features/admin/data-access/admin-notifications.service';
+import { adminSections } from '../../features/admin/models/admin-navigation';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
 import { UiButton } from '../../shared/design-system';
@@ -10,7 +13,7 @@ import { UserAvatar } from '../../shared/components/user-avatar/user-avatar';
 
 @Component({
   selector: 'app-site-header',
-  imports: [UiButton, RouterLink, RouterLinkActive, UserAvatar],
+  imports: [NgTemplateOutlet, UiButton, RouterLink, RouterLinkActive, UserAvatar],
   templateUrl: './site-header.html',
   styleUrl: './site-header.scss',
 })
@@ -25,8 +28,9 @@ export class SiteHeader {
   readonly adminView = input.required<boolean>();
   readonly organizerView = input.required<boolean>();
   readonly sectionSelected = output<'events' | 'trips'>();
-  readonly adminViewToggled = output<void>();
-  readonly organizerViewToggled = output<void>();
+  readonly adminSections = adminSections;
+  readonly notificationsRequested = output<void>();
+  readonly navigationOpen = signal(false);
   readonly loginRequested = output<void>();
   readonly registerRequested = output<void>();
   readonly logoutRequested = output<void>();
@@ -35,9 +39,23 @@ export class SiteHeader {
   readonly messagesOpen = signal(false);
   readonly inbox = signal<ChatConversationSummary[]>([]);
   readonly inboxError = signal('');
+  private readonly notifications = inject(AdminNotifications);
+  readonly pendingReviews = input(0);
+  readonly notificationCount = computed(() =>
+    this.isAdmin ? (this.notifications.total() ?? 0) : this.pendingReviews(),
+  );
+  readonly notificationLabel = computed(() => {
+    const total = this.notificationCount();
+    if (!total) return 'Notificaciones';
+    return total === 1 ? 'Notificaciones, 1 pendiente' : 'Notificaciones, ' + total + ' pendientes';
+  });
   readonly unreadCount = computed(() => this.inbox().reduce((total, item) => total + item.unreadCount, 0));
 
   constructor() {
+    effect((onCleanup) => {
+      if (this.user()?.role === 'admin') onCleanup(this.notifications.watch());
+    });
+
     effect((onCleanup) => {
       if (!this.auth.user()) {
         this.inbox.set([]);
@@ -81,6 +99,7 @@ export class SiteHeader {
   }
 
   toggleMenu(): void {
+    this.navigationOpen.set(false);
     this.menuOpen.update((open) => !open);
     this.closeMessages();
   }
@@ -90,6 +109,7 @@ export class SiteHeader {
   }
 
   toggleMessages(): void {
+    this.navigationOpen.set(false);
     this.messagesOpen.update((open) => !open);
     this.closeMenu();
   }
@@ -101,13 +121,13 @@ export class SiteHeader {
   @HostListener('document:click', ['$event.target'])
   onDocumentClick(target: EventTarget | null): void {
     if (target instanceof Node && !this.host.nativeElement.contains(target)) {
-      this.closeMenu();
-      this.closeMessages();
+      this.onEscape();
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    this.navigationOpen.set(false);
     this.closeMenu();
     this.closeMessages();
   }

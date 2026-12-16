@@ -2,7 +2,8 @@
   <ol class="trip-wizard-progress" aria-label="Pasos del viaje">
     @for (step of steps(); track step.key; let i = $index) {
       <li [class.current]="currentStepIndex() === i" [class.completed]="currentStepIndex() > i">
-        <button type="button" [disabled]="i > maxStepReached()" (click)="goToStep(i)">
+        <button type="button" [disabled]="submitting() || i > maxStepReached()"
+          [attr.aria-current]="currentStepIndex() === i ? 'step' : null" (click)="goToStep(i)">
           <span>{{ i + 1 }}</span>
           <small>{{ step.label }}</small>
         </button>
@@ -68,6 +69,27 @@
                 </small>
               } @else {
                 <small class="trip-help">Aparecerá en las tarjetas y en el detalle del viaje.</small>
+              }
+            </label>
+            <label>Época del año
+              <select name="season" [(ngModel)]="draft.season" [disabled]="seasonsLoading()">
+                <option value="">Sin época concreta</option>
+                @for (season of seasons(); track season._id) {
+                  <option [value]="season.name">{{ season.name }}</option>
+                }
+              </select>
+              @if (seasonsLoading()) {
+                <small class="trip-help">Cargando épocas del año...</small>
+              } @else if (seasonsError()) {
+                <small class="trip-help trip-help-error">{{ seasonsError() }}</small>
+              } @else if (seasons().length === 0) {
+                <small class="trip-help">
+                  No hay épocas disponibles.
+                  <a routerLink="/administracion/viajes/epocas">Añade una época</a>
+                  para poder seleccionarla.
+                </small>
+              } @else {
+                <small class="trip-help">No se muestra en la tarjeta ni en el detalle; sirve para filtrar viajes.</small>
               }
             </label>
 
@@ -472,6 +494,9 @@
         </section>
       }
 
+      @if (pendingImages()) {
+        <p role="status">Procesando imágenes…</p>
+      }
       <div class="trip-wizard-actions">
         @if (currentStepIndex() > 0 || (currentStep().key === 'details' && currentDayIndex() > 0)) {
           <button type="button" class="trip-text-action" (click)="previousStep()">
@@ -479,9 +504,16 @@
           </button>
         }
         @if (currentStepIndex() < steps().length - 1 || (currentStep().key === 'details' && currentDayIndex() < dayCount() - 1)) {
-          <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" />
+          @let changed = hasChanges();
+          <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit"
+            [severity]="changed ? 'secondary' : 'primary'" [disabled]="submitting()" />
+          @if (changed) {
+            <p-button label="Guardar cambios" icon="pi pi-check" type="button"
+              [loading]="submitting()" [disabled]="submitting() || pendingImages() > 0"
+              (onClick)="validateAndSave()" />
+          }
         } @else {
-          <p-button [label]="trip() ? 'Guardar cambios' : 'Añadir viaje'" [icon]="trip() ? 'pi pi-check' : 'pi pi-plus'" type="submit" [loading]="submitting()" [disabled]="submitting()" />
+          <p-button [label]="trip() ? 'Guardar cambios' : 'Añadir viaje'" [icon]="trip() ? 'pi pi-check' : 'pi pi-plus'" type="submit" [loading]="submitting()" [disabled]="submitting() || pendingImages() > 0" />
         }
       </div>
     }

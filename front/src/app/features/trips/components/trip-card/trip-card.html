@@ -18,6 +18,9 @@
     @if (trip().category) {
       <span class="trip-card-category">{{ trip().category }}</span>
     }
+    @if (booking(); as reservation) {
+      <app-booking-badge [pending]="reservation.status === 'pre_reserved'" />
+    }
     <h3>{{ trip().title }}</h3>
     <p class="trip-card-location"><i class="pi pi-map-marker"></i>{{ trip().destination }}</p>
     <p class="trip-card-dates"><i class="pi pi-calendar"></i>{{ dateRange() }}</p>

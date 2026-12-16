@@ -3,7 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { RichText } from '../../../../shared/components/rich-text/rich-text';
-import { UiButton } from '../../../../shared/design-system';
+import { UiButton, UiDialog } from '../../../../shared/design-system';
+import { BookingBadge } from '../../components/booking-badge/booking-badge';
 import { TripsService } from '../../data-access/trips.service';
 import type { TripBusStop, TripInsurance, TripItem } from '../../models/trip.model';
 
@@ -23,7 +24,7 @@ interface TripInfoTab {
 
 @Component({
   selector: 'app-trip-detail',
-  imports: [RichText, RouterLink, UiButton],
+  imports: [RichText, RouterLink, UiButton, UiDialog, BookingBadge],
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })
@@ -33,6 +34,31 @@ export class TripDetailPage {
   private readonly tripsApi = inject(TripsService);
 
   readonly trip = signal<TripItem | null>(null);
+  readonly booking = computed(() => this.tripsApi.bookingFor(this.trip()?._id ?? ''));
+  readonly mine = this.tripsApi.mine;
+  readonly cancelOpen = signal(false);
+  readonly cancelling = signal(false);
+  readonly cancelError = signal('');
+  readonly cancelled = signal(false);
+
+  async cancelBooking(): Promise<void> {
+    const booking = this.booking();
+    if (!booking || this.cancelling()) return;
+    this.cancelling.set(true);
+    this.cancelError.set('');
+    try {
+      await firstValueFrom(this.tripsApi.cancel(booking));
+      this.cancelOpen.set(false);
+      this.cancelled.set(true);
+    } catch (error) {
+      this.cancelError.set(error instanceof HttpErrorResponse && error.status === 401
+        ? 'Vuelve a iniciar sesión para cancelar.'
+        : 'No se pudo cancelar la reserva. Revisa su estado e inténtalo de nuevo.');
+    } finally {
+      this.cancelling.set(false);
+    }
+  }
+
   readonly loading = signal(true);
   readonly error = signal('');
 

@@ -1,0 +1,50 @@
+.summary,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.summary {
+  padding: 16px;
+  background: var(--mist);
+  border-radius: var(--radius-md);
+  margin-bottom: 22px;
+  div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  > strong {
+    white-space: nowrap;
+    font-size: 20px;
+  }
+}
+.actions {
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.back {
+  background: none;
+  border: none;
+  color: var(--sea);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 10px;
+}
+.bizum {
+  border-bottom: 1px solid var(--line);
+  color: var(--ocean);
+}
+p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+[role='timer'] {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}

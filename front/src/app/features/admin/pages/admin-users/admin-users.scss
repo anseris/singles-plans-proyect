@@ -1,0 +1,129 @@
+.admin-heading {
+  margin-bottom: 28px;
+}
+form,
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+label:first-child {
+  flex: 1 1 210px;
+}
+.sp-input {
+  min-width: 0;
+}
+nav {
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-size: 11px;
+  color: var(--muted);
+}
+th:last-child {
+  text-align: right;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+.identity {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.admin-event-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.icon-action {
+  display: inline-flex;
+  font-size: 16px;
+}
+.icon-action[aria-expanded='true'],
+.preview {
+  background: var(--mist);
+  color: var(--ocean);
+}
+.preview span {
+  display: inline-block;
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  table,
+  tbody {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0;
+    border: 0;
+  }
+  .identity {
+    grid-column: 1;
+  }
+  .actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  td[colspan] {
+    grid-column: 1/-1;
+  }
+}
+
+.contact-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  select, textarea {
+    font: inherit;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 0;
+  }
+}

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, HostListener, computed, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
 import type { EventListView } from '../../../../core/application/singles-plans.facade';
@@ -10,11 +11,18 @@ import { PublicEventsHome } from '../../components/public-events-home/public-eve
 import { GroupCollection } from '../../../groups/components/group-collection/group-collection';
 import { TripCard } from '../../../trips/components/trip-card/trip-card';
 import type { TripItem } from '../../../trips/models/trip.model';
+import {
+  cloneTripFilters,
+  countActiveTripFilters,
+  emptyTripFilters,
+  filterTrips,
+  type TripFilters,
+} from '../../../trips/utils/filter-trips';
 import { groupEventsByDay } from '../../utils/group-events-by-day';
 
 @Component({
   selector: 'app-events-page',
-  imports: [UiButton, UiDialog, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink, TripCard],
+  imports: [FormsModule, UiButton, UiDialog, DatePipe, EventCard, GroupCollection, PublicEventsHome, RouterLink, TripCard],
   templateUrl: './events-page.html',
   styleUrl: './events-page.scss'
 })
@@ -73,6 +81,58 @@ export class EventsPage {
   readonly shareEmailSending = signal(false);
   readonly nativeShareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
+
+  readonly tripFiltersOpen = signal(false);
+  readonly tripFilters = signal<TripFilters>(emptyTripFilters());
+  readonly tripDraftFilters = signal<TripFilters>(emptyTripFilters());
+  readonly activeTripFilterCount = computed(() => countActiveTripFilters(this.tripFilters()));
+  readonly draftTripFilterCount = computed(() => countActiveTripFilters(this.tripDraftFilters()));
+  readonly visibleTrips = computed(() => filterTrips(this.filteredTrips(), this.tripFilters()));
+  readonly draftTripResultCount = computed(() =>
+    filterTrips(this.filteredTrips(), this.tripDraftFilters()).length,
+  );
+
+  readonly tripCategories = computed(() =>
+    this.uniqueTripValues(this.trips().map((trip) => trip.category)),
+  );
+  readonly tripSeasons = computed(() =>
+    this.uniqueTripValues(this.trips().map((trip) => trip.season)),
+  );
+  readonly tripDestinations = computed(() =>
+    this.uniqueTripValues(this.trips().map((trip) => trip.destination)),
+  );
+  readonly tripHotels = computed(() =>
+    this.uniqueTripValues(this.trips().map((trip) => trip.hotel?.name)),
+  );
+  readonly tripBusProvinces = computed(() =>
+    this.uniqueTripValues(this.trips().flatMap((trip) => trip.bus?.stops?.map((stop) => stop.province) ?? [])),
+  );
+  readonly tripBusLocalities = computed(() =>
+    this.uniqueTripValues(this.trips().flatMap((trip) => trip.bus?.stops?.map((stop) => stop.locality) ?? [])),
+  );
+  readonly tripBusStops = computed(() =>
+    this.uniqueTripValues(this.trips().flatMap((trip) => trip.bus?.stops?.map((stop) => stop.location) ?? [])),
+  );
+  readonly tripInsurances = computed(() =>
+    this.uniqueTripValues(this.trips().flatMap((trip) => trip.insurances?.map((insurance) => insurance.name) ?? [])),
+  );
+  readonly tripPriceCeiling = computed(() => {
+    const highest = Math.max(0, ...this.trips().map((trip) => trip.price));
+    return Math.max(100, Math.ceil(highest / 50) * 50);
+  });
+  readonly tripAgeMinValue = computed(() => this.tripDraftFilters().minAge ?? 18);
+  readonly tripAgeMaxValue = computed(() => this.tripDraftFilters().maxAge ?? 100);
+  readonly tripPriceMinValue = computed(() => this.tripDraftFilters().minPrice ?? 0);
+  readonly tripPriceMaxValue = computed(() => this.tripDraftFilters().maxPrice ?? this.tripPriceCeiling());
+  readonly tripDaysMinValue = computed(() => this.tripDraftFilters().minDays ?? 1);
+  readonly tripDaysMaxValue = computed(() => this.tripDraftFilters().maxDays ?? 60);
+  readonly tripAgeStartPercent = computed(() => this.rangePercent(this.tripAgeMinValue(), 18, 100));
+  readonly tripAgeEndPercent = computed(() => this.rangePercent(this.tripAgeMaxValue(), 18, 100));
+  readonly tripPriceStartPercent = computed(() => this.rangePercent(this.tripPriceMinValue(), 0, this.tripPriceCeiling()));
+  readonly tripPriceEndPercent = computed(() => this.rangePercent(this.tripPriceMaxValue(), 0, this.tripPriceCeiling()));
+  readonly tripDaysStartPercent = computed(() => this.rangePercent(this.tripDaysMinValue(), 1, 60));
+  readonly tripDaysEndPercent = computed(() => this.rangePercent(this.tripDaysMaxValue(), 1, 60));
+
   readonly showEventViewTabs = computed(
     () =>
       this.authenticated() ||
@@ -113,6 +173,97 @@ export class EventsPage {
   readonly favoriteToggleRequested = output<EventItem>();
   readonly unenrollRequested = output<EventItem>();
   readonly locationRetryRequested = output<void>();
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.tripFiltersOpen()) this.closeTripFilters();
+  }
+
+  toggleTripFilters(): void {
+    if (this.tripFiltersOpen()) {
+      this.closeTripFilters();
+      return;
+    }
+    this.tripDraftFilters.set(cloneTripFilters(this.tripFilters()));
+    this.tripFiltersOpen.set(true);
+  }
+
+  closeTripFilters(): void {
+    this.tripDraftFilters.set(cloneTripFilters(this.tripFilters()));
+    this.tripFiltersOpen.set(false);
+  }
+
+  setTripDraft<K extends keyof TripFilters>(key: K, value: TripFilters[K]): void {
+    this.tripDraftFilters.update((filters) => {
+      const next: TripFilters = { ...filters, [key]: value };
+      if (key === 'anyAge' && value === true) {
+        next.minAge = null;
+        next.maxAge = null;
+      }
+      if (key === 'minAge' || key === 'maxAge') next.anyAge = false;
+      return next;
+    });
+  }
+
+  toggleTripInsurance(name: string): void {
+    this.tripDraftFilters.update((filters) => ({
+      ...filters,
+      insurances: filters.insurances.includes(name)
+        ? filters.insurances.filter((item) => item !== name)
+        : [...filters.insurances, name],
+    }));
+  }
+
+  setTripRangeBound(kind: 'age' | 'price' | 'days', bound: 'min' | 'max', rawValue: number): void {
+    const value = Number(rawValue);
+    this.tripDraftFilters.update((filters) => {
+      if (kind === 'age') {
+        const currentMin = filters.minAge ?? 18;
+        const currentMax = filters.maxAge ?? 100;
+        const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
+        const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
+        return {
+          ...filters,
+          minAge: nextMin === 18 ? null : nextMin,
+          maxAge: nextMax === 100 ? null : nextMax,
+          anyAge: false,
+        };
+      }
+      if (kind === 'days') {
+        const currentMin = filters.minDays ?? 1;
+        const currentMax = filters.maxDays ?? 60;
+        const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
+        const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
+        return {
+          ...filters,
+          minDays: nextMin === 1 ? null : nextMin,
+          maxDays: nextMax === 60 ? null : nextMax,
+        };
+      }
+      const ceiling = this.tripPriceCeiling();
+      const currentMin = filters.minPrice ?? 0;
+      const currentMax = filters.maxPrice ?? ceiling;
+      const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
+      const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
+      return {
+        ...filters,
+        minPrice: nextMin === 0 ? null : nextMin,
+        maxPrice: nextMax >= ceiling ? null : nextMax,
+      };
+    });
+  }
+
+  applyTripFilters(): void {
+    this.tripFilters.set(cloneTripFilters(this.tripDraftFilters()));
+    this.tripFiltersOpen.set(false);
+  }
+
+  clearTripFilters(): void {
+    const empty = emptyTripFilters();
+    this.tripFilters.set(empty);
+    this.tripDraftFilters.set(empty);
+    this.searchCleared.emit();
+  }
 
   ownsEvent(event: EventItem): boolean {
     return this.myEvents().some((ownedEvent) => ownedEvent._id === event._id);
@@ -227,5 +378,16 @@ export class EventsPage {
       if (error instanceof Error && error.name === 'AbortError') return;
       this.shareError.set('No se pudo abrir el menú para compartir. Usa otra opción o copia el enlace.');
     }
+  }
+
+  private uniqueTripValues(values: Array<string | undefined | null>): string[] {
+    return [...new Set(values.filter((value): value is string => !!value?.trim()))].sort(
+      (first, second) => first.localeCompare(second, 'es'),
+    );
+  }
+
+  private rangePercent(value: number, min: number, max: number): number {
+    if (max <= min) return 0;
+    return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
   }
 }

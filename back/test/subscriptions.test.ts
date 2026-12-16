@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
+import { ChatMessage } from '../src/models/chat-message.model.js';
 import { Enrollment } from '../src/models/enrollment.model.js';
 import { Event } from '../src/models/event.model.js';
 import { Group } from '../src/models/group.model.js';
@@ -196,6 +197,37 @@ describe('Suscripciones de organizador', () => {
     );
     assert.ok(received);
     assert.equal(received.amount, 20);
+
+    const path = '/api/admin/payments/events';
+    assert.equal((await api(path)).status, 401);
+    assert.equal((await api(path, { token: tokenFor(owner) })).status, 403);
+    const token = tokenFor(await createTestUser({ role: 'admin' }));
+    const history = await api(path, { token });
+    assert.equal(history.status, 200);
+    assert.equal(history.body.total, 2);
+    assert.equal(history.body.items[0].method, 'estimated');
+    assert.equal(history.body.items[0].amount, 2);
+    await Event.updateOne({ _id: paidEvent._id }, { simulatedCreationFee: 4 });
+    const updated = await api(path, { token });
+    assert.equal(updated.body.items[0].amount, 4);
+    assert.equal(updated.body.items[0].method, 'simulated_card');
+    const action = (action: string) => api(path + '/' + paidEvent._id, {
+      method: 'POST', token, body: { action, date: updated.body.items[0].date },
+    });
+    assert.equal((await action('check')).status, 200);
+    const chat = await action('chat');
+    assert.equal(chat.status, 200);
+    assert.equal(await ChatMessage.countDocuments({ conversation: chat.body.id }), 0);
+    const receipts = await api('/api/receipts', { token: tokenFor(owner) });
+    assert.equal(receipts.body[0].eventId, String(paidEvent._id));
+    assert.equal((await action('cancel')).status, 200);
+    assert.equal((await api('/api/receipts', { token: tokenFor(owner) })).body[0].cancelled, true);
+    assert.equal((await Event.findById(paidEvent._id))?.status, 'published');
+    owner.contactPermission = 'nadie';
+    await owner.save();
+    assert.equal((await action('chat')).status, 200);
+    assert.equal((await api('/api/messages/' + chat.body.id, { token })).body.canSend, true);
+    assert.equal((await api(path + '?page=0', { token })).status, 400);
     assert.equal(received.status, 'received');
 
     const period = await api('/api/subscriptions', { token: tokenFor(owner) });

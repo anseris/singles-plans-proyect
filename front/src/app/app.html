@@ -1,11 +1,11 @@
 <app-site-header
+  [pendingReviews]="pendingReviewEvents().length + unread()"
   [user]="vm.user()"
   [activeSection]="vm.activeSection()"
   [adminView]="vm.adminView()"
   [organizerView]="vm.organizerView()"
   (sectionSelected)="vm.switchSection($event)"
-  (adminViewToggled)="vm.switchView(!vm.adminView())"
-  (organizerViewToggled)="vm.switchOrganizerView(!vm.organizerView())"
+  (notificationsRequested)="reviewListOpen.set(true)"
   (loginRequested)="vm.openAuth('login')"
   (registerRequested)="vm.openAuth('register')"
   (logoutRequested)="vm.logout()"
@@ -16,6 +16,61 @@
 </main>
 
 <app-site-footer />
+
+@if (selected(); as notice) {
+  <p-dialog [visible]="true" (visibleChange)="!$event && selected.set(null)"
+    [header]="notice.message ? notice.title : notice.cancelled ? 'Pago cancelado' : 'Pago recibido'" [modal]="true" styleClass="review-prompt-dialog">
+    @if (!notice.message) { <strong>{{ notice.title }}</strong> }
+    @if (notice.message) {
+      <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ notice.message }}</p>
+    } @else if (notice.cancelled) {
+      <p>{{ notice.eventId ? 'Administración ha cancelado el pago de creación del evento.' : 'Administración ha cancelado tu reserva y su pago.' }}</p>
+      <p>La cancelación no genera un reembolso automático.</p>
+    } @else if (notice.booking; as booking) {
+      @switch (receiptView()) {
+        @case ('cancelled') {
+          <p role="status">Tu reserva se ha cancelado.</p>
+        }
+        @case ('cancel') {
+          <h3>Condiciones de cancelación</h3>
+          @if (booking.policy) {
+            <app-rich-text [html]="booking.policy" />
+          } @else {
+            <p>Este viaje no tiene condiciones de cancelación publicadas.</p>
+          }
+          <p>¿Quieres cancelar tu reserva? Esta acción no realiza un reembolso automático.</p>
+          <div class="receipt-actions">
+            <p-button label="Mantener reserva" [disabled]="cancelling()" (onClick)="receiptView.set('summary')" />
+            <p-button label="Confirmar cancelación" severity="danger" [loading]="cancelling()" (onClick)="cancelBooking(notice)" />
+          </div>
+        }
+        @default {
+          <p>La reserva está hecha correctamente y ya hemos recibido el pago</p>
+          @if (receiptView() === 'details') {
+            <p>Titular · {{ booking.name }}</p>
+            @if (booking.startsAt) { <p>Salida · {{ booking.startsAt | date:'longDate' }}</p> }
+            @if (booking.stop) { <p>Parada · {{ booking.stop }}</p> }
+            @if (booking.insurances.length) { <p>Seguros · {{ booking.insurances.join(', ') }}</p> }
+            <p>Total pagado · {{ booking.total | currency:'EUR' }}</p>
+          }
+          <div class="receipt-actions">
+            @if (receiptView() === 'summary') {
+              <p-button label="Ver reserva" (onClick)="receiptView.set('details')" />
+            }
+            <p-button label="Cancelar reserva" severity="danger" (onClick)="receiptView.set('cancel')" />
+          </div>
+        }
+      }
+    } @else if (notice.eventId; as id) {
+      <p>Hemos recibido el pago por la creación del evento.</p>
+      <div class="receipt-actions">
+        <p-button label="Ver evento" (onClick)="viewPaidEvent(id)" />
+        <p-button label="Cerrar" severity="secondary" (onClick)="closeNotice()" />
+      </div>
+    }
+    @if (receiptError()) { <p role="alert">{{ receiptError() }}</p> }
+  </p-dialog>
+}
 
 @if (showBackToTop()) {
   <button
@@ -362,12 +417,28 @@
 <p-dialog
   [visible]="reviewListOpen()"
   (visibleChange)="!$event && reviewListOpen.set(false)"
-  header="Eventos pendientes de valorar"
+  header="Notificaciones"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
   styleClass="review-prompt-dialog"
 >
+  @if (noticesFailed()) {
+    <p role="alert">No se pudieron actualizar las notificaciones.</p>
+  }
+  @for (notice of notices(); track notice.id) {
+    <button class="payment-notice" type="button" (click)="openNotice(notice)">
+      @if (!notice.read) { <strong>Nueva · </strong> }
+      @if (notice.message) {
+        Administración · {{ notice.message.slice(0, 70) }}{{ notice.message.length > 70 ? '…' : '' }}
+      } @else {
+        {{ notice.cancelled ? 'Pago cancelado' : 'Pago recibido' }} · {{ notice.title }}
+      }
+    </button>
+  }
+  @if (!pendingReviewEvents().length && !notices().length && !noticesFailed()) {
+    <p>No tienes notificaciones pendientes.</p>
+  } @else if (pendingReviewEvents().length) {
   <p class="dialog-subtitle">Has asistido a estos eventos. ¿Quieres dejar tu valoración?</p>
   <ul class="review-event-list">
     @for (event of pendingReviewEvents(); track event._id) {
@@ -396,6 +467,7 @@
   <div class="review-prompt-actions">
     <p-button label="No valorar" severity="secondary" (onClick)="dismissAllReviews()" />
   </div>
+  }
 </p-dialog>
 
 <p-dialog

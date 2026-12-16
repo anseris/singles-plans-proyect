@@ -1,5 +1,7 @@
-import { DatePipe } from '@angular/common';
-import { Component, HostListener, OnInit, inject, signal, viewChild } from '@angular/core';
+import { RichText } from './shared/components/rich-text/rich-text';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { TripsService, type PaymentNotice } from './features/trips/data-access/trips.service';
+import { Component, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -16,7 +18,9 @@ import type { EventItem } from './features/events/models/event.model';
   selector: 'app-root',
   imports: [
     FormsModule,
+    RichText,
     DatePipe,
+    CurrencyPipe,
     RouterOutlet,
     SiteHeader,
     SiteFooter,
@@ -35,6 +39,51 @@ export class App implements OnInit {
   readonly vm = inject(SinglesPlansFacade);
   private readonly eventsApi = inject(EventsService);
   private readonly router = inject(Router);
+  private readonly trips = inject(TripsService);
+  readonly notices = signal<PaymentNotice[]>([]);
+  readonly unread = computed(() => this.notices().filter(n => !n.read).length);
+  readonly selected = signal<PaymentNotice | null>(null);
+  readonly receiptView = signal<'summary' | 'details' | 'cancel' | 'cancelled'>('summary');
+  readonly receiptError = signal('');
+  readonly noticesFailed = signal(false);
+  readonly cancelling = signal(false);
+
+  openNotice(notice: PaymentNotice): void {
+    this.reviewListOpen.set(false);
+    this.selected.set(notice);
+    this.receiptView.set('summary');
+    this.receiptError.set('');
+    this.notices.update(items => items.filter(item => item.id !== notice.id));
+    if (notice.read) return;
+    this.trips.receiptAction(notice.id, 'read').subscribe({
+      error: () => this.receiptError.set('No se pudo marcar la notificación como leída.'),
+    });
+  }
+
+  closeNotice(): void {
+    this.selected.set(null);
+    this.receiptError.set('');
+  }
+
+  async cancelBooking(notice: PaymentNotice): Promise<void> {
+    if (this.cancelling()) return;
+    this.cancelling.set(true);
+    this.receiptError.set('');
+    try {
+      await firstValueFrom(this.trips.receiptAction(notice.id, 'cancel'));
+      this.notices.update(items => items.filter(item => item.id !== notice.id));
+      if (this.selected() === notice) this.receiptView.set('cancelled');
+    } catch {
+      this.receiptError.set('No se pudo cancelar la reserva. Comprueba su estado.');
+    } finally {
+      this.cancelling.set(false);
+    }
+  }
+
+  viewPaidEvent(id: string): void {
+    this.closeNotice();
+    void this.router.navigate(['/eventos/detalles', id]);
+  }
   readonly showBackToTop = signal(false);
   private readonly captcha = viewChild(TurnstileWidget);
 
@@ -53,9 +102,58 @@ export class App implements OnInit {
   }
   readonly currentReviewPromptEvent = signal<EventItem | null>(null);
 
+  private readonly sessionUserId = computed(() => this.vm.user()?.id);
+
+  constructor() {
+    effect((onCleanup) => {
+      this.notices.set([]);
+      this.noticesFailed.set(false);
+      this.selected.set(null);
+      if (!this.sessionUserId() || this.vm.user()?.role === 'admin') return;
+      const refresh = () => this.trips.receipts().subscribe({
+        next: items => {
+          this.notices.set(items.filter(item => !item.read));
+          this.noticesFailed.set(false);
+        },
+        error: () => this.noticesFailed.set(true),
+      });
+      let request = refresh();
+      const changes = this.trips.changes.subscribe(() => {
+        request.unsubscribe();
+        request = refresh();
+      });
+      const timer = setInterval(() => {
+        request.unsubscribe();
+        request = refresh();
+      }, 30000);
+      onCleanup(() => {
+        changes.unsubscribe();
+        clearInterval(timer);
+        request.unsubscribe();
+      });
+    });
+    effect((onCleanup) => {
+      const userId = this.sessionUserId();
+      this.pendingReviewEvents.set([]);
+      this.reviewListOpen.set(false);
+      this.closeReviewPrompt();
+      if (!userId) return;
+      this.attendance.load(userId);
+      const subscription = this.eventsApi.pendingReviews().subscribe({
+        next: (events) => {
+          const dismissed = this.readDismissed(userId);
+          const items = events.filter((event) => !dismissed.has(event._id));
+          this.pendingReviewEvents.set(items);
+          this.reviewListOpen.set(items.length > 0);
+        },
+        error: () => this.pendingReviewEvents.set([]),
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     await this.vm.initialize();
-    await this.loadPendingReviews();
   }
 
   @HostListener('window:scroll')
@@ -70,28 +168,11 @@ export class App implements OnInit {
   async submitAuth(): Promise<void> {
     await this.vm.submitAuth();
     if (this.vm.error() || !this.vm.dialogOpen()) this.captcha()?.reset();
-    if (this.vm.user()) await this.loadPendingReviews();
   }
 
   async requestPasswordReset(): Promise<void> {
     await this.vm.requestPasswordReset();
     if (this.vm.error() || !this.vm.dialogOpen()) this.captcha()?.reset();
-  }
-
-  private async loadPendingReviews(): Promise<void> {
-    const user = this.vm.user();
-    if (!user) return;
-    this.attendance.load(user.id);
-    try {
-      const dismissed = this.readDismissed(user.id);
-      const items = (await firstValueFrom(this.eventsApi.pendingReviews())).filter(
-        (event) => !dismissed.has(event._id),
-      );
-      this.pendingReviewEvents.set(items);
-      this.reviewListOpen.set(items.length > 0);
-    } catch {
-      // No bloqueamos la app si falla.
-    }
   }
 
   private dismissedKey(userId: string): string {

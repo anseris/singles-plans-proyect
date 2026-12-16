@@ -177,6 +177,62 @@ describe('AdminTripsPage', () => {
     expect(fixture.componentInstance.categories()).toHaveLength(0);
   });
 
+  it('creates, lists, edits and deletes seasons of the year', async () => {
+    const season = { _id: 'season-1', name: 'Primavera' };
+    const createTripSeason = vi.fn(() => of(season));
+    const updateTripSeason = vi.fn(() => of({ _id: 'season-1', name: 'Verano' }));
+    const deleteTripSeason = vi.fn(() => of(undefined));
+
+    TestBed.configureTestingModule({
+      imports: [AdminTripsPage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AdminService,
+          useValue: {
+            createTrip: () => of(sampleTrip),
+            listTrips: () => of([]),
+            deleteTrip: () => of(undefined),
+            listTripCategories: () => of([]),
+            listTripSeasons: () => of([season]),
+            listTripInsurances: () => of([]),
+            createTripSeason,
+            updateTripSeason,
+            deleteTripSeason,
+          },
+        },
+      ],
+    });
+
+    const createFixture = TestBed.createComponent(AdminTripsPage);
+    createFixture.componentRef.setInput('page', 'trip-season-create');
+    createFixture.detectChanges();
+    createFixture.componentInstance.seasonDraft = 'Primavera';
+    await createFixture.componentInstance.createSeason();
+    expect(createTripSeason).toHaveBeenCalledWith('Primavera');
+    expect(createFixture.componentInstance.seasons().map((item) => item.name)).toContain('Primavera');
+
+    const listFixture = TestBed.createComponent(AdminTripsPage);
+    listFixture.componentRef.setInput('page', 'trip-season-list');
+    listFixture.detectChanges();
+    await listFixture.whenStable();
+    listFixture.detectChanges();
+    expect(listFixture.nativeElement.textContent).toContain('Primavera');
+    expect(listFixture.nativeElement.querySelector('[aria-label="Editar época Primavera"]')).not.toBeNull();
+
+    const page = listFixture.componentInstance;
+    page.startEditSeason(season);
+    page.seasonEditDraft = 'Verano';
+    await page.saveSeason(season);
+    expect(updateTripSeason).toHaveBeenCalledWith('season-1', 'Verano');
+    expect(page.seasons()[0].name).toBe('Verano');
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await page.deleteSeason({ _id: 'season-1', name: 'Verano' });
+    expect(deleteTripSeason).toHaveBeenCalledWith('season-1');
+    expect(page.seasons()).toHaveLength(0);
+  });
+
   it('creates, views, edits and deletes insurance plans', async () => {
     const insurance = {
       _id: 'insurance-1',

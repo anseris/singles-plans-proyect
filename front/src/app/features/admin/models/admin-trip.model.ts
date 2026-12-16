@@ -25,6 +25,14 @@ export interface AdminTripCategory {
   updatedAt?: string;
 }
 
+export interface AdminTripSeason {
+  _id: string;
+  name: string;
+  key?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface AdminTripInsurancePlan {
   _id: string;
   name: string;

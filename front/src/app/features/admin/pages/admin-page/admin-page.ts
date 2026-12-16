@@ -1,30 +1,25 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom } from 'rxjs';
+import { AdminBookings } from '../admin-bookings/admin-bookings';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, timer, switchMap } from 'rxjs';
 import { AdminAvatarsPage } from '../admin-avatars/admin-avatars';
 import { AdminDashboard } from '../admin-dashboard/admin-dashboard';
 import { AdminTripsPage } from '../admin-trips/admin-trips';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import type { EventItem } from '../../../events/models/event.model';
+import { AdminNotifications } from '../../data-access/admin-notifications.service';
 import { AdminService } from '../../data-access/admin.service';
 import type { AdminReport } from '../../models/admin-report.model';
 import type { AdminPageView } from '../../models/admin-page-view.model';
 
-interface AdminNavigationLink {
-  label: string;
-  route: string;
-  children?: Array<{ label: string; route: string }>;
-}
-
-interface AdminNavigationGroup {
-  title: string;
-  links: AdminNavigationLink[];
-}
+import { adminSections } from '../../models/admin-navigation';
+import { AdminPayments } from '../admin-payments/admin-payments';
+import { AdminUsers } from '../admin-users/admin-users';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminAvatarsPage, AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
+  imports: [AdminPayments, AdminBookings, AdminUsers, AdminAvatarsPage, AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
@@ -34,58 +29,10 @@ export class AdminPage {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly adminApi = inject(AdminService);
+  readonly notifications = inject(AdminNotifications);
   readonly ready = signal(false);
   readonly adminMenuOpen = signal(false);
-  readonly adminNavigationGroups: AdminNavigationGroup[] = [
-    {
-      title: 'General',
-            links: [
-        { label: 'Inicio de administración', route: '/administracion' },
-        { label: 'Notificaciones', route: '/administracion/notificaciones' },
-        { label: 'Avatares', route: '/administracion/avatares' },
-      ],
-    },
-    {
-      title: 'Eventos',
-      links: [
-        { label: 'Gestionar eventos', route: '/administracion/eventos' },
-        { label: 'Eventos', route: '/administracion/eventos/lista' },
-        { label: 'Intereses', route: '/administracion/eventos/intereses' },
-        { label: 'Gestión de planes', route: '/administracion/eventos/planes' },
-        { label: 'Grupos', route: '/administracion/eventos/grupos' },
-        { label: 'Denuncias', route: '/administracion/eventos/denuncias' },
-      ],
-    },
-    {
-      title: 'Viajes',
-      links: [
-        {
-          label: 'Viajes',
-          route: '/administracion/viajes/gestionar',
-          children: [
-            { label: 'Gestionar viajes', route: '/administracion/viajes/listado' },
-            { label: 'Añadir viaje', route: '/administracion/viajes/anadir' },
-          ],
-        },
-        {
-          label: 'Categorías',
-          route: '/administracion/viajes/categorias',
-          children: [
-            { label: 'Gestionar categorías', route: '/administracion/viajes/categorias/lista' },
-            { label: 'Añadir categoría', route: '/administracion/viajes/categorias/anadir' },
-          ],
-        },
-        {
-          label: 'Seguros',
-          route: '/administracion/viajes/seguros',
-          children: [
-            { label: 'Gestionar seguros', route: '/administracion/viajes/seguros/lista' },
-            { label: 'Añadir seguro', route: '/administracion/viajes/seguros/anadir' },
-          ],
-        },
-      ],
-    },
-  ];
+  readonly adminNavigationGroups = adminSections;
   readonly page = signal<AdminPageView>('home');
   readonly tripId = signal<string | null>(null);
   readonly tripPage = computed(() => {
@@ -98,6 +45,9 @@ export class AdminPage {
       case 'trip-categories':
       case 'trip-category-list':
       case 'trip-category-create':
+      case 'trip-seasons':
+      case 'trip-season-list':
+      case 'trip-season-create':
       case 'trip-insurances':
       case 'trip-insurance-list':
       case 'trip-insurance-create':
@@ -106,6 +56,14 @@ export class AdminPage {
         return null;
     }
   });
+  readonly bookingAlerts = rxResource({
+    params: () => this.ready() && (this.page() === 'home' || this.page() === 'notifications')
+      ? this.page() : undefined,
+    stream: () => timer(0, 30000).pipe(
+      switchMap(() => this.adminApi.listBookings({ pending: true })),
+    ),
+  });
+
   readonly reports = signal<AdminReport[]>([]);
   readonly reportsLoading = signal(false);
 
@@ -167,7 +125,12 @@ export class AdminPage {
   }
 
   updateStatus(event: EventItem, status: 'published' | 'rejected'): void {
-    void this.vm.setStatus(event, status);
+    void this.vm.setStatus(event, status).then(() => this.notifications.refresh());
+  }
+
+  async archiveEvent(event: EventItem, archived: boolean): Promise<void> {
+    await this.vm.setArchived(event, archived);
+    this.notifications.refresh();
   }
 
   editEvent(event: EventItem): void {
@@ -175,13 +138,14 @@ export class AdminPage {
   }
 
   deleteEvent(event: EventItem): void {
-    void this.vm.deleteEvent(event);
+    void this.vm.deleteEvent(event).then(() => this.notifications.refresh());
   }
 
   async dismissReport(payload: { id: string; adminNote: string }): Promise<void> {
     try {
       const updated = await firstValueFrom(this.adminApi.dismissReport(payload.id, payload.adminNote));
       this.reports.update((items) => items.map((item) => (item._id === updated._id ? updated : item)));
+      this.notifications.refresh();
       this.vm.notice.set('Denuncia marcada como revisada.');
     } catch {
       this.vm.error.set('No se pudo actualizar la denuncia.');
@@ -192,6 +156,7 @@ export class AdminPage {
     try {
       const updated = await firstValueFrom(this.adminApi.messageReportedUser(payload.id, payload.message));
       this.reports.update((items) => items.map((item) => (item._id === updated._id ? updated : item)));
+      this.notifications.refresh();
       this.vm.notice.set('Mensaje enviado al usuario denunciado.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'No se pudo enviar el mensaje.';
@@ -202,6 +167,7 @@ export class AdminPage {
   async deleteReportedUser(id: string): Promise<void> {
     try {
       await firstValueFrom(this.adminApi.deleteReportedUser(id));
+      this.notifications.refresh();
       await this.loadReports();
       this.vm.notice.set('Usuario eliminado de la aplicación.');
     } catch {

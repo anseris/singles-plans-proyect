@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { SinglesPlansFacade } from './core/application/singles-plans.facade';
 import { Routes } from '@angular/router';
 import { EventsList } from './features/events/pages/events-list/events-list';
 import { EventDetailPage } from './features/events/pages/event-detail/event-detail';
@@ -20,7 +22,15 @@ import { TripBookingPage } from './features/trips/pages/trip-booking/trip-bookin
 import { TripDetailPage } from './features/trips/pages/trip-detail/trip-detail';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'eventos' },
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: async () => {
+      const vm = inject(SinglesPlansFacade);
+      await vm.ensureSession();
+      return vm.isAdmin ? '/administracion' : '/eventos';
+    },
+  },
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
   { path: 'viajes/detalles/:id/inscripcion', component: TripBookingPage },
   { path: 'viajes/detalles/:id', component: TripDetailPage },
@@ -36,6 +46,9 @@ export const routes: Routes = [
   { path: 'grupos/:id/resenas', component: GroupReviewsPage, title: 'Plandeando | Reseñas del grupo' },
   { path: 'grupos/:id', component: GroupDetail },
   { path: 'administracion', pathMatch: 'full', component: AdminPage, data: { adminPage: 'home' } },
+  { path: 'administracion/pagos', component: AdminPage, data: { adminPage: 'payments' } },
+  { path: 'administracion/pagos/viajes', component: AdminPage, data: { adminPage: 'trip-payments' } },
+  { path: 'administracion/pagos/eventos', component: AdminPage, data: { adminPage: 'event-payments' } },
   { path: 'administracion/notificaciones', pathMatch: 'full', component: AdminPage, data: { adminPage: 'notifications' } },
   { path: 'administracion/eventos', pathMatch: 'full', component: AdminPage, data: { adminPage: 'events-home' } },
   { path: 'administracion/eventos/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'event-list' } },
@@ -43,8 +56,11 @@ export const routes: Routes = [
   { path: 'administracion/eventos/planes', pathMatch: 'full', component: AdminPage, data: { adminPage: 'plans' } },
   { path: 'administracion/eventos/grupos', pathMatch: 'full', component: AdminPage, data: { adminPage: 'groups' } },
   { path: 'administracion/eventos/denuncias', pathMatch: 'full', component: AdminPage, data: { adminPage: 'reports' } },
+  { path: 'administracion/usuarios', redirectTo: 'administracion/usuarios/listado', pathMatch: 'full' },
+  { path: 'administracion/usuarios/listado', component: AdminPage, data: { adminPage: 'users' } },
   { path: 'administracion/avatares', pathMatch: 'full', component: AdminPage, data: { adminPage: 'avatars' } },
   { path: 'administracion/viajes', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trips-home' } },
+  { path: 'administracion/viajes/reservas', component: AdminPage, data: { adminPage: 'bookings' } },
   { path: 'administracion/viajes/gestionar', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-manage' } },
   { path: 'administracion/viajes/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-create' } },
   { path: 'administracion/viajes/editar/:id', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-edit' } },
@@ -52,6 +68,9 @@ export const routes: Routes = [
   { path: 'administracion/viajes/categorias', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-categories' } },
   { path: 'administracion/viajes/categorias/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-category-list' } },
   { path: 'administracion/viajes/categorias/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-category-create' } },
+  { path: 'administracion/viajes/epocas', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-seasons' } },
+  { path: 'administracion/viajes/epocas/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-season-list' } },
+  { path: 'administracion/viajes/epocas/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-season-create' } },
   { path: 'administracion/viajes/seguros', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-insurances' } },
   { path: 'administracion/viajes/seguros/lista', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-insurance-list' } },
   { path: 'administracion/viajes/seguros/anadir', pathMatch: 'full', component: AdminPage, data: { adminPage: 'trip-insurance-create' } },

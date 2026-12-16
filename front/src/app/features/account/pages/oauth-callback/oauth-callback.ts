@@ -42,7 +42,7 @@ export class OAuthCallback implements OnInit {
     try {
       await this.auth.completeOAuth(token);
       await this.vm.loadEvents();
-      await this.router.navigate(['/eventos']);
+      await this.router.navigate([this.vm.isAdmin ? '/administracion' : '/eventos']);
     } catch {
       this.error.set('La sesión de acceso no es válida. Vuelve a iniciar sesión.');
     } finally {

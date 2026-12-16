@@ -1,14 +1,18 @@
-import { Component, computed, input } from '@angular/core';
+import { BookingBadge } from '../booking-badge/booking-badge';
+import { TripsService } from '../../data-access/trips.service';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TripItem } from '../../models/trip.model';
 
 @Component({
   selector: 'app-trip-card',
-  imports: [RouterLink],
+  imports: [RouterLink, BookingBadge],
   templateUrl: './trip-card.html',
   styleUrl: './trip-card.scss',
 })
 export class TripCard {
+  private readonly trips = inject(TripsService);
+  readonly booking = computed(() => this.trips.bookingFor(this.trip()._id));
   readonly trip = input.required<TripItem>();
 
   readonly dateRange = computed(() => {

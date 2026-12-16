@@ -1,3 +1,4 @@
+import { pendingPayments } from './admin-payments.controller.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { basename, dirname, join } from 'node:path';
@@ -11,7 +12,9 @@ import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
 import { TripCategory } from '../models/trip-category.model.js';
+import { TripSeason } from '../models/trip-season.model.js';
 import { TripInsurancePlan } from '../models/trip-insurance.model.js';
+import { simulatedCreationFee } from '../services/event-payment.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
 import {
   EVENT_DESCRIPTION_MAX,
@@ -25,10 +28,12 @@ import { PlanSettings } from '../models/plan-settings.model.js';
 import { UserReport } from '../models/user-report.model.js';
 import { User } from '../models/user.model.js';
 import { UserBlock } from '../models/user-block.model.js';
+import { sendAdminMessage } from '../services/admin-message.js';
 import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { notifyAttendeesAboutEvent, notifyOwnedEventAttendeesBeforeDeletion } from '../services/account-lifecycle.js';
+import { sendUserNotificationEmailSafe } from '../services/user-notification-email.js';
 
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -209,6 +214,96 @@ export async function deleteTripCategory(req: Request, res: Response, next: Next
   }
 }
 
+export async function listTripSeasons(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const seasons = await TripSeason.find().sort({ name: 1 }).lean();
+    res.json(seasons);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createTripSeason(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const name = typeof req.body['name'] === 'string' ? req.body['name'].trim() : '';
+    if (!name || name.length > 80) {
+      res.status(400).json({ message: 'La época del año debe tener entre 1 y 80 caracteres.' });
+      return;
+    }
+
+    const key = name.toLocaleLowerCase('es');
+    const existing = await TripSeason.findOne({ key });
+    if (existing) {
+      res.status(409).json({ message: 'Esa época del año ya está registrada.' });
+      return;
+    }
+
+    const season = await TripSeason.create({ name, key });
+    res.status(201).json(season);
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: number }).code === 11000) {
+      res.status(409).json({ message: 'Esa época del año ya está registrada.' });
+      return;
+    }
+    next(error);
+  }
+}
+
+export async function updateTripSeason(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró la época del año.' });
+      return;
+    }
+    const name = typeof req.body['name'] === 'string' ? req.body['name'].trim() : '';
+    if (!name || name.length > 80) {
+      res.status(400).json({ message: 'La época del año debe tener entre 1 y 80 caracteres.' });
+      return;
+    }
+
+    const key = name.toLocaleLowerCase('es');
+    const existing = await TripSeason.findOne({ key, _id: { $ne: req.params['id'] } });
+    if (existing) {
+      res.status(409).json({ message: 'Esa época del año ya está registrada.' });
+      return;
+    }
+
+    const season = await TripSeason.findByIdAndUpdate(
+      req.params['id'],
+      { name, key },
+      { new: true, runValidators: true },
+    );
+    if (!season) {
+      res.status(404).json({ message: 'No se encontró la época del año.' });
+      return;
+    }
+    res.json(season);
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: number }).code === 11000) {
+      res.status(409).json({ message: 'Esa época del año ya está registrada.' });
+      return;
+    }
+    next(error);
+  }
+}
+
+export async function deleteTripSeason(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!mongoose.isValidObjectId(req.params['id'])) {
+      res.status(404).json({ message: 'No se encontró la época del año.' });
+      return;
+    }
+    const season = await TripSeason.findByIdAndDelete(req.params['id']);
+    if (!season) {
+      res.status(404).json({ message: 'No se encontró la época del año.' });
+      return;
+    }
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
 function parseTripInsuranceInput(body: Record<string, unknown>): {
   valid: boolean;
   name: string;
@@ -347,6 +442,7 @@ export async function createEvent(req: AuthenticatedRequest, res: Response, next
 
     const event = await Event.create({
       ...eventFields(input),
+      simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),
       status: 'published',
       createdBy: req.auth?.userId
     });
@@ -678,6 +774,43 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   return true;
 }
 
+export async function listUsers(req: Request, res: Response): Promise<void> {
+  const { q = '', role = '', status = '', page = '1' } = req.query;
+  if (typeof q !== 'string' || q.length > 254 ||
+      (role !== '' && role !== 'user' && role !== 'organizer' && role !== 'admin') ||
+      (status !== '' && status !== 'active' && status !== 'inactive') ||
+      typeof page !== 'string' || !/^[1-9]\d{0,6}$/.test(page)) {
+    res.status(400).json({ message: 'Filtros de usuario no válidos.' });
+    return;
+  }
+
+  const search = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const filter = {
+    ...(q.trim() && { $or: [{ name: search }, { email: search }] }),
+    ...(role === 'organizer' && { superusuario: true }),
+    ...(role === 'user' && { role: 'user' as const, superusuario: { $ne: true } }),
+    ...(role === 'admin' && { role: 'admin' as const }),
+    ...(status && { deactivatedAt: status === 'active' ? null : { $ne: null } }),
+  };
+  const limit = 20;
+  const [items, total] = await Promise.all([
+    User.find(filter).select('name email role location superusuario createdAt deactivatedAt')
+      .sort({ name: 1, _id: 1 }).skip((Number(page) - 1) * limit).limit(limit).lean(),
+    User.countDocuments(filter),
+  ]);
+  res.json({ items, total, pages: Math.ceil(total / limit) });
+}
+
+export async function countPendingNotifications(_req: Request, res: Response): Promise<void> {
+  const [payments, events, reports, bookings] = await Promise.all([
+    pendingPayments(),
+    Event.countDocuments({ status: 'pending' }),
+    UserReport.countDocuments({ status: 'pending' }),
+    TripBooking.countDocuments({ adminPending: true }),
+  ]);
+  res.json({ payments, total: events + reports + bookings + payments.trips + payments.events });
+}
+
 export async function listReports(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const reports = await UserReport.find()
@@ -753,33 +886,7 @@ export async function messageReportedUser(req: AuthenticatedRequest, res: Respon
     }
 
     const adminId = req.auth!.userId;
-    const pairKey = [adminId, reportedId].sort().join(':');
-    let conversation = await ChatConversation.findOne({ pairKey });
-    if (!conversation) {
-      try {
-        conversation = await ChatConversation.create({ pairKey, participants: [adminId, reportedId] });
-      } catch (error) {
-        if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: number }).code === 11000) {
-          conversation = await ChatConversation.findOne({ pairKey });
-        } else {
-          throw error;
-        }
-      }
-    }
-    if (!conversation) {
-      res.status(500).json({ message: 'No se pudo crear la conversación.' });
-      return;
-    }
-    const message = await ChatMessage.create({
-      conversation: conversation._id,
-      sender: adminId,
-      recipient: reportedId,
-      content,
-      kind: 'user',
-    });
-    conversation.lastMessage = message._id;
-    conversation.lastMessageAt = message.createdAt;
-    await conversation.save();
+    await sendAdminMessage(adminId, reportedId, content);
 
     const updated = await UserReport.findByIdAndUpdate(
       id,
@@ -823,4 +930,38 @@ export async function deleteReportedUser(req: AuthenticatedRequest, res: Respons
   } catch (error) {
     next(error);
   }
+}
+
+export async function contactUser(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const id = req.params['id'];
+  const { channel, message } = req.body ?? {};
+  if (typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id) || id === req.auth!.userId ||
+      !['app', 'notification'].includes(channel) || typeof message !== 'string' ||
+      !message.trim() || message.trim().length > 1800) {
+    res.status(400).json({ message: 'Comprueba el destinatario, el canal y el texto.' });
+    return;
+  }
+  const filter = { _id: id, deactivatedAt: null };
+  const text = message.trim();
+  const recipient = channel === 'notification'
+    ? await User.findOneAndUpdate(filter, {
+        $push: { adminNotices: { message: text, read: false } },
+      }).select('_id email')
+    : await User.findOne(filter).select('_id email');
+  if (!recipient) {
+    res.status(404).json({ message: 'Cuenta no disponible.' });
+    return;
+  }
+  if (channel === 'app') await sendAdminMessage(req.auth!.userId, id, text);
+  if (recipient.email) {
+    await sendUserNotificationEmailSafe({
+      to: recipient.email,
+      subject: 'Tienes una notificación de Plandeando',
+      title: channel === 'notification' ? 'Mensaje de administración' : 'Nuevo mensaje de administración',
+      message: text,
+      actionPath: channel === 'app' ? '/mensajes' : '/eventos',
+      actionLabel: 'Ver en Plandeando',
+    });
+  }
+  res.json({ ok: true });
 }

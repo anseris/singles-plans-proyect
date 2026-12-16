@@ -1,4 +1,8 @@
-﻿import { HttpClient } from '@angular/common/http';
+﻿import type {
+  BookingAction, BookingChannel, BookingDetails, BookingList,
+} from '../models/admin-booking.model';
+import type { AdminPayment, AdminPaymentList, PaymentKind } from '../models/admin-payment.model';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type { AvatarOption } from '../../account/models/avatar-option.model';
@@ -7,8 +11,26 @@ import type {
   AdminTrip,
   AdminTripCategory,
   AdminTripInsurancePlan,
+  AdminTripSeason,
   CreateAdminTripInput,
 } from '../models/admin-trip.model';
+
+export interface AdminUser {
+  _id: string;
+  name: string;
+  email: string;
+  location: string;
+  role: 'user' | 'admin';
+  superusuario: boolean;
+  createdAt: string;
+  deactivatedAt: string | null;
+}
+
+export interface UserList {
+  items: AdminUser[];
+  pages: number;
+  total: number;
+}
 
 export interface AdminTripInsuranceInput {
   name: string;
@@ -19,6 +41,62 @@ export interface AdminTripInsuranceInput {
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
+
+  listPayments(kind: PaymentKind, page: number, filters: Record<string, string> = {}) {
+    return this.http.get<AdminPaymentList>('/api/admin/payments/' + kind, { params: { page, ...filters } });
+  }
+
+  changePayment(kind: PaymentKind, item: AdminPayment, action: 'cancel' | 'archive' | 'restore' | 'delete') {
+    return this.http.post('/api/admin/payments/' + kind + '/' + encodeURIComponent(item._id),
+      { action, date: item.date });
+  }
+
+  checkPayment(kind: PaymentKind, item: AdminPayment) {
+    return this.http.post<{ checked: boolean }>(
+      '/api/admin/payments/' + kind + '/' + encodeURIComponent(item._id),
+      { action: 'check', date: item.date },
+    );
+  }
+
+  openPaymentChat(kind: PaymentKind, item: AdminPayment) {
+    return this.http.post<{ id: string }>(
+      '/api/admin/payments/' + kind + '/' + encodeURIComponent(item._id),
+      { action: 'chat', date: item.date },
+    );
+  }
+
+  contactUser(id: string, channel: 'app' | 'notification', message: string) {
+    return this.http.post('/api/admin/users/' + encodeURIComponent(id) + '/contact', { channel, message });
+  }
+
+  pendingNotificationCount() {
+    return this.http.get<{ total: number; payments?: { trips: number; events: number } }>('/api/admin/notifications/count');
+  }
+
+  listBookings(params: { page?: number; status?: string; paymentMethod?: string; pending?: boolean }) {
+    return this.http.get<BookingList>('/api/admin/bookings', { params });
+  }
+
+  bookingDetails(id: string) {
+    return this.http.get<BookingDetails>('/api/admin/bookings/' + encodeURIComponent(id));
+  }
+
+  updateBooking(booking: BookingDetails, action: BookingAction) {
+    return this.http.patch('/api/admin/bookings/' + encodeURIComponent(booking._id), {
+      action, updatedAt: booking.updatedAt,
+    });
+  }
+
+  contactBooking(id: string, channel: BookingChannel, message: string) {
+    return this.http.post<{ message: string }>(
+      '/api/admin/bookings/' + encodeURIComponent(id) + '/message',
+      { channel, message },
+    );
+  }
+
+  listUsers(params: { q: string; role: string; status: string; page: number }): Observable<UserList> {
+    return this.http.get<UserList>('/api/admin/users', { params });
+  }
 
   listReports(): Observable<AdminReport[]> {
     return this.http.get<AdminReport[]>('/api/admin/reports');
@@ -84,6 +162,25 @@ export class AdminService {
 
   deleteTripCategory(id: string): Observable<void> {
     return this.http.delete<void>(`/api/admin/trip-categories/${encodeURIComponent(id)}`);
+  }
+
+  listTripSeasons(): Observable<AdminTripSeason[]> {
+    return this.http.get<AdminTripSeason[]>('/api/admin/trip-seasons');
+  }
+
+  createTripSeason(name: string): Observable<AdminTripSeason> {
+    return this.http.post<AdminTripSeason>('/api/admin/trip-seasons', { name });
+  }
+
+  updateTripSeason(id: string, name: string): Observable<AdminTripSeason> {
+    return this.http.put<AdminTripSeason>(
+      `/api/admin/trip-seasons/${encodeURIComponent(id)}`,
+      { name },
+    );
+  }
+
+  deleteTripSeason(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/trip-seasons/${encodeURIComponent(id)}`);
   }
 
   listTripInsurances(): Observable<AdminTripInsurancePlan[]> {
