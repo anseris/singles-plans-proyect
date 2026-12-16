@@ -46,6 +46,12 @@
           (onClick)="plansRequested.emit()"
         />
         @if (activeSection() === 'events') {
+          <a class="hero-secondary" routerLink="/viajes">
+            <i class="pi pi-send" aria-hidden="true"></i> Descubrir viajes
+          </a>
+          <a class="hero-secondary" routerLink="/seguidos/recibidas/aceptadas">
+            <i class="pi pi-users" aria-hidden="true"></i> Ver seguidores
+          </a>
           <button class="hero-secondary" type="button" (click)="createGroupRequested.emit()">
             <i class="pi pi-users"></i> Crear grupo
           </button>

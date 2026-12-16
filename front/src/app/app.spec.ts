@@ -406,6 +406,18 @@ describe('App', () => {
     expect(TestBed.inject(Router).url).toBe('/eventos');
   });
 
+  it.each([false, true])('ofrece viajes y seguidores desde Eventos con sesión %s', async (member) => {
+    if (member) {
+      currentUser.set({ id: 'me', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    }
+    const fixture = await renderApp('/eventos');
+    const actions = fixture.nativeElement.querySelector(member ? '.hero-actions' : '.intro-links');
+    expect(actions.querySelector('a[href="/viajes"]').textContent).toContain('Descubrir viajes');
+    expect(actions.querySelector('a[href="/seguidos/recibidas/aceptadas"]').textContent).toContain(
+      'Ver seguidores',
+    );
+  });
+
   it('mantiene la solicitud al cerrarla y permite aceptar o denegar desde la campana', async () => {
     currentUser.set({ id: 'member', name: 'Ana', email: 'ana@example.test', role: 'user' });
     const trips = TestBed.inject(TripsService);

@@ -10,21 +10,37 @@ export interface Follow {
 
 export const followViews = [
   {
-    path: 'enviadas', label: 'Solicitudes de seguimiento enviadas', short: 'Enviadas',
-    sent: true, status: 'pending', empty: 'No tienes solicitudes enviadas pendientes.',
+    path: 'enviadas/aceptadas',
+    label: 'Sigues a',
+    short: 'Sigues a',
+    sent: true,
+    status: 'accepted',
+    empty: 'Todavía no sigues a nadie.',
   },
   {
-    path: 'enviadas/aceptadas', label: 'Solicitudes aceptadas enviadas', short: 'Personas que sigues',
-    sent: true, status: 'accepted', empty: 'Todavía no sigues a nadie.',
+    path: 'recibidas/aceptadas',
+    label: 'Te siguen',
+    short: 'Te siguen',
+    sent: false,
+    status: 'accepted',
+    empty: 'Todavía no tienes seguidores.',
   },
   {
-    path: 'recibidas', label: 'Solicitudes de seguimiento recibidas', short: 'Recibidas',
-    sent: false, status: 'pending', empty: 'No tienes solicitudes por responder.',
+    path: 'enviadas',
+    label: 'Solicitudes enviadas',
+    short: 'Solicitudes enviadas',
+    sent: true,
+    status: 'pending',
+    empty: 'No tienes solicitudes enviadas pendientes.',
   },
   {
-    path: 'recibidas/aceptadas', label: 'Solicitudes aceptadas recibidas', short: 'Seguidores',
-    sent: false, status: 'accepted', empty: 'Todavía no tienes seguidores.',
+    path: 'recibidas',
+    label: 'Solicitudes recibidas',
+    short: 'Solicitudes recibidas',
+    sent: false,
+    status: 'pending',
+    empty: 'No tienes solicitudes por responder.',
   },
 ] as const;
 
-export type FollowView = typeof followViews[number];
+export type FollowView = (typeof followViews)[number];
