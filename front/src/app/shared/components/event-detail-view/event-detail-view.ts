@@ -20,12 +20,22 @@ export class EventDetailView {
   readonly organizerSelected = output<string>();
   readonly authenticationRequested = output<void>();
 
-  readonly organizerName = computed(
-    () => this.event().createdBy?.name || 'Comunidad Plandeando',
-  );
-  readonly organizerId = computed(() => {
+  readonly organizers = computed(() => {
     const creator = this.event().createdBy;
-    return creator?._id ?? creator?.id ?? '';
+    return [
+      {
+        id: creator?._id ?? creator?.id ?? '',
+        name: creator?.name || 'Comunidad Plandeando',
+        avatarUrl: creator?.avatarUrl ?? '',
+        role: 'Organizador',
+      },
+      ...(this.event().coorganizerProfiles ?? []).map(person => ({
+        id: person._id,
+        name: person.name,
+        avatarUrl: person.avatarUrl ?? '',
+        role: 'Coorganizador',
+      })),
+    ];
   });
   readonly mapUrl = computed(() => meetingPointMapUrl(this.event()));
   readonly ageRangeLabel = computed(() => {
@@ -38,8 +48,7 @@ export class EventDetailView {
   });
   readonly hasDescription = computed(() => richTextToPlainText(this.event().description).length > 0);
 
-  openOrganizer(): void {
-    const id = this.organizerId();
+  openOrganizer(id: string): void {
     if (!this.interactive() || !id) return;
     if (!this.authenticated()) {
       this.authenticationRequested.emit();

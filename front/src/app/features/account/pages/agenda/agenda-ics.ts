@@ -1,4 +1,6 @@
 export interface AgendaItem {
+  checkedIn?: boolean;
+  absent?: boolean;
   kind: 'event' | 'trip';
   id: string;
   uid: string;

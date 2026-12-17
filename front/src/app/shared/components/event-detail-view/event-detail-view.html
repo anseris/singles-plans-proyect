@@ -54,29 +54,33 @@
     </a>
   }
 
-  @if (interactive() && organizerId()) {
-    <button
-      type="button"
-      class="detail-fact detail-organizer detail-clickable-card"
-      [attr.aria-label]="'Ver información de ' + organizerName()"
-      (click)="openOrganizer()"
-    >
-      <app-user-avatar [name]="organizerName()" [avatarUrl]="event().createdBy?.avatarUrl ?? ''" size="small" />
-      <span>
-        <strong>Organizador</strong>
-        <small>{{ organizerName() }}</small>
-      </span>
-      <i class="pi pi-arrow-up-right detail-card-arrow"></i>
-    </button>
-  } @else {
-    <div class="detail-fact detail-organizer">
-      <app-user-avatar [name]="organizerName()" [avatarUrl]="event().createdBy?.avatarUrl ?? ''" size="small" />
-      <span>
-        <strong>Organizador</strong>
-        <small>{{ organizerName() }}</small>
-      </span>
-    </div>
-  }
+  <div class="detail-organizers">
+    @for (person of organizers(); track person.id) {
+      @if (interactive() && person.id) {
+        <button
+          type="button"
+          class="detail-fact detail-organizer detail-clickable-card"
+          [attr.aria-label]="'Ver información de ' + person.name"
+          (click)="openOrganizer(person.id)"
+        >
+          <app-user-avatar [name]="person.name" [avatarUrl]="person.avatarUrl" size="small" />
+          <span>
+            <strong>{{ person.role }}</strong>
+            <small>{{ person.name }}</small>
+          </span>
+          <i class="pi pi-arrow-up-right detail-card-arrow"></i>
+        </button>
+      } @else {
+        <div class="detail-fact detail-organizer">
+          <app-user-avatar [name]="person.name" [avatarUrl]="person.avatarUrl" size="small" />
+          <span>
+            <strong>{{ person.role }}</strong>
+            <small>{{ person.name }}</small>
+          </span>
+        </div>
+      }
+    }
+  </div>
 
   <a
     class="detail-fact detail-clickable-card detail-meeting-point"

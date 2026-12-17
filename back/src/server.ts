@@ -1,3 +1,4 @@
+import { restoreCoorganizerSeats } from './services/coorganizers.js';
 import { processWaitlists } from './services/plan-availability.js';
 import 'dotenv/config';
 import app from './app.js';
@@ -13,6 +14,7 @@ async function startServer(): Promise<void> {
   }
   await connectDatabase();
   await ensureAvatarCatalog();
+  await restoreCoorganizerSeats();
 
   async function checkWaitlists() {
     try {

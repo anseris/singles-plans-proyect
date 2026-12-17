@@ -128,6 +128,15 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 | `/messages` | Todo requiere sesión. GET lista, POST /conversations inicia conversación, GET o POST /:id consulta o envía y POST /:id/read marca lectura. |
 | `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, avatares, eventos con archive y restore, trips, trip-categories, trip-seasons, trip-insurances y reports con dismiss, message o delete-user. |
 
+### Coorganizadores de eventos
+
+- Aceptar inscribe al coorganizador si necesita plaza, respetando las ofertas y el aforo. Sin plaza queda pendiente. La baja retira también los permisos aceptados y una nueva inscripción no los recupera. El detalle presenta coorganizerProfiles con identificador, nombre y avatar de los perfiles aceptados visibles. En asistentes se indican con isCoorganizer. La inscripción no acredita la asistencia real. Al arrancar se recuperan las plazas de coorganizadores aceptados sin inscripción en eventos publicados futuros si hay disponibilidad. Se respetan las bajas y la cola. En asistentes, unseated identifica al coorganizador sin plaza y queda fuera del recuento.
+
+- Bajo `/api/events/:id`, GET /coorganizers devuelve los permisos de la sesión. El creador invita con POST /coorganizers/:userId y retira el acceso con DELETE /coorganizers/:invitationId. Solo el destinatario responde con POST /coorganizers/:invitationId/decision y accept booleano. Las invitaciones de la campana permanecen pendientes hasta resolverlas.
+- Event.coorganizers se excluye por defecto. Los permisos attendees y announcements son independientes, requieren aceptación y no modifican createdBy, el rol JWT, los pagos ni los permisos de edición. El creador busca cuentas activas por nombre con q y page en GET /coorganizers. PATCH /attendees/:userId cambia checkedIn sin alterar la inscripción. DELETE /attendees/:userId da de baja a otro asistente antes del inicio, protege al creador y reutiliza el ajuste de aforo y la promoción automática. POST /announcements envía por SMTP y guarda los avisos en Enrollment.announcements para las inscripciones activas y GET /api/receipts los muestra hasta su lectura. Pruebas en back/test/coorganizers.test.ts.
+
+- En inscripciones activas, checkedIn=true confirma asistencia. PATCH /attendees/:userId admite checkedIn=false y absent=true para registrar una ausencia solo tras finalizar. Ambos en false retiran el registro. Las inscripciones antiguas sin registro no cuentan como ausencias. GET /events/mine devuelve attendance (total, present, absent) en eventos publicados propios y checkedIn en inscripciones propias. Mi agenda muestra el historial personal y «Asistidos» exige asistencia registrada en eventos publicados finalizados de los últimos diez días.
+
 ### Lista de espera de eventos y viajes
 
 - El listado público de eventos y los favoritos incluyen isWaitlisted para la cuenta actual. En /eventos alimenta la pestaña «En lista de espera» y la etiqueta morada de las tarjetas.

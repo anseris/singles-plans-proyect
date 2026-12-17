@@ -1,13 +1,14 @@
 import type { AgendaItem } from '../../account/pages/agenda/agenda-ics';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import type { EventAttendee, EventCreateInput, EventDetails, EventItem } from '../models/event.model';
+import { Observable, Subject, tap } from 'rxjs';
+import type { EventPermissions, EventTeam, EventAttendee, EventCreateInput, EventDetails, EventItem } from '../models/event.model';
 import type { EventReviewItem, EventReviewsResponse } from '../../groups/models/group.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private readonly http = inject(HttpClient);
+  readonly invitationAccepted = new Subject<string>();
 
   publicEvents(section: 'events' | 'trips'): Observable<EventItem[]> {
     const params = new HttpParams().set('section', section);
@@ -40,6 +41,39 @@ export class EventsService {
 
   eventDetails(id: string): Observable<EventDetails> {
     return this.http.get<EventDetails>(`/api/events/${id}/details`);
+  }
+
+  announce(id: string, message: string) {
+    return this.http.post<{ message: string }>(`/api/events/${id}/announcements`, { message });
+  }
+
+  checkIn(id: string, user: string, checkedIn: boolean, absent = false) {
+    return this.http.patch<{ message: string }>(`/api/events/${id}/attendees/${user}`, { checkedIn, absent });
+  }
+
+  removeAttendee(id: string, user: string) {
+    return this.http.delete<{ message: string }>(`/api/events/${id}/attendees/${user}`);
+  }
+
+  eventTeam(id: string, q = '', page = 1) {
+    return this.http.get<EventTeam | null>(`/api/events/${id}/coorganizers`, { params: { q, page } });
+  }
+
+  invite(id: string, user: string, permissions: EventPermissions) {
+    return this.http.post<{ message: string }>(`/api/events/${id}/coorganizers/${user}`, permissions);
+  }
+
+  revoke(id: string, invitation: string) {
+    return this.http.delete<{ message: string }>(`/api/events/${id}/coorganizers/${invitation}`);
+  }
+
+  decideInvitation(eventId: string, invitationId: string, accept: boolean) {
+    return this.http.post<{ message: string }>(
+      `/api/events/${eventId}/coorganizers/${invitationId}/decision`,
+      { accept },
+    ).pipe(tap(() => {
+      if (accept) this.invitationAccepted.next(eventId);
+    }));
   }
 
   eventAttendees(id: string): Observable<EventAttendee[]> {

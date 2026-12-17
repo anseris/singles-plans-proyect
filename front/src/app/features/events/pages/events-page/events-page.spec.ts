@@ -107,6 +107,14 @@ describe('EventsPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.attendance-overlay.waiting')?.textContent)
       .toContain('En lista de espera');
+    const past = { ...plan, startsAt: '2020-01-01T10:00Z', endsAt: '2020-01-01T12:00Z', isEnrolled: true };
+    fixture.componentRef.setInput('filteredEvents', [past]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.attendance-overlay.attended')).toBeNull();
+    fixture.componentRef.setInput('filteredEvents', [{ ...past, checkedIn: true }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.attendance-overlay.attended')?.textContent)
+      .toContain('Has asistido');
     fixture.componentRef.setInput('filteredEvents', [plan]);
     fixture.detectChanges();
 

@@ -1,3 +1,4 @@
+import { EventDetailView } from './shared/components/event-detail-view/event-detail-view';
 import { WaitlistApi } from './shared/components/waitlist/waitlist.service';
 import { UsersService } from './features/account/data-access/users.service';
 import { LOCALE_ID, signal } from '@angular/core';
@@ -134,6 +135,9 @@ describe('App', () => {
       removeFavoriteEvent: () => of(undefined),
       eventDetails: () => of(eventDetailsResponse),
       eventAttendees: () => of([]),
+      eventTeam: () => of(null),
+      invitationAccepted: new Subject<string>(),
+      decideInvitation: vi.fn(() => of({ message: 'Respuesta guardada.' })),
       enroll: () => of({ message: 'ok', joinedGroup: false }),
       unenroll: () => of({ message: 'ok' }),
       create: () => of({}),
@@ -395,6 +399,119 @@ describe('App', () => {
         expect(users.decideFollow).toHaveBeenCalledWith('c', 'accept');
       }
     }
+  });
+
+  it('destaca a los coorganizadores sin sumar las plazas pendientes al aforo', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    vi.spyOn(TestBed.inject(EventsService), 'eventAttendees').mockReturnValue(
+      of([
+        { id: 'a', name: 'Ana', status: 'active' as const },
+        { id: 'b', name: 'Eva', status: 'active' as const, isCoorganizer: true },
+        { id: 'c', name: 'Luis', status: 'unseated' as const, isCoorganizer: true },
+      ]),
+    );
+    const fixture = await renderApp('/eventos/detalles/event-1/asistentes');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#attendees-active-tab span')?.textContent).toBe('2');
+    expect(root.querySelector('.attendee-name')?.textContent).toContain('Eva');
+    expect(root.querySelectorAll('.coorganizer')).toHaveLength(2);
+    expect(root.textContent).toContain('Sin plaza confirmada');
+  });
+
+  it('muestra la confirmación de baja sin conceder anuncios ni invitaciones', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const events = TestBed.inject(EventsService);
+    vi.spyOn(events, 'eventTeam').mockReturnValue(
+      of({ owner: false, attendees: true, announcements: false, checkedIn: ['b'] }),
+    );
+    vi.spyOn(events, 'eventAttendees').mockReturnValue(
+      of([{ id: 'b', name: 'Eva', status: 'active' as const, isCoorganizer: true }]),
+    );
+    const fixture = await renderApp('/eventos/detalles/event-1/asistentes');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.team textarea')).toBeNull();
+    expect(root.querySelector('.team input[type=search]')).toBeNull();
+    expect(root.textContent).toContain('Desmarcar asistencia');
+    expect(root.querySelector('.organizer-attendee')?.textContent).toContain('Coorganizador');
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.attendee-actions button');
+    buttons[1].click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Confirmar baja');
+  });
+
+  it('distingue ausencias confirmadas de inscripciones sin registrar', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    eventDetailsResponse = { ...eventDetailsResponse, endsAt: '2020-01-01T12:00Z' };
+    const events = TestBed.inject(EventsService);
+    vi.spyOn(events, 'eventTeam').mockReturnValue(
+      of({ owner: false, attendees: true, announcements: false, checkedIn: ['a'], absent: ['b'] }),
+    );
+    vi.spyOn(events, 'eventAttendees').mockReturnValue(
+      of(['a', 'b', 'c'].map(id => ({ id, name: 'Persona ' + id, status: 'active' as const }))),
+    );
+    const fixture = await renderApp('/eventos/detalles/event-1/asistentes');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('1 de 3 inscritos');
+    root.querySelector<HTMLButtonElement>('#attendees-absent-tab')!.click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.attendee-name')).toHaveLength(1);
+    expect(root.querySelector('.attendee-name')?.textContent).toContain('Persona b');
+  });
+
+  it('limita el panel de anuncios al permiso concedido y a la sesión actual', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    vi.spyOn(TestBed.inject(EventsService), 'eventTeam').mockReturnValue(
+      of({ owner: false, attendees: false, announcements: true }),
+    );
+    const fixture = await renderApp('/eventos/detalles/event-1/asistentes');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.team textarea')).toBeTruthy();
+    expect(root.querySelector('.team select')).toBeNull();
+    currentUser.set(null);
+    fixture.detectChanges();
+    expect(root.querySelector('.team')).toBeNull();
+  });
+
+  it('abre el perfil de cada organizador y pide sesión a visitantes', () => {
+    const fixture = TestBed.createComponent(EventDetailView);
+    fixture.componentRef.setInput('event', {
+      ...eventDetailsResponse, createdBy: { _id: 'owner', name: 'Ana' },
+      coorganizerProfiles: [{ _id: 'guest', name: 'Eva' }],
+    });
+    const selected = vi.fn();
+    const login = vi.fn();
+    fixture.componentInstance.organizerSelected.subscribe(selected);
+    fixture.componentInstance.authenticationRequested.subscribe(login);
+    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll('button.detail-organizer');
+    expect(buttons[1].textContent).toContain('Coorganizador');
+    buttons[0].click();
+    buttons[1].click();
+    expect(selected.mock.calls).toEqual([['owner'], ['guest']]);
+    fixture.componentRef.setInput('authenticated', false);
+    fixture.detectChanges();
+    buttons[1].click();
+    expect(login).toHaveBeenCalledOnce();
+    expect(selected).toHaveBeenCalledTimes(2);
+  });
+
+  it('mantiene la invitación pendiente al abrirla y permite rechazarla', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const fixture = await renderApp('/eventos');
+    const app = fixture.componentInstance;
+    const invitation = {
+      id: 'inv-1', eventId: 'event-1', title: 'Evento de prueba', read: false,
+      message: 'Invitación para coorganizar', coorganizerInvite: true,
+    };
+    app.notices.set([invitation]);
+    app.openNotice(invitation);
+    fixture.detectChanges();
+    expect(app.unread()).toBe(1);
+    expect(TestBed.inject(TripsService).receiptAction).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Aceptar invitación');
+    await app.decideInvitation(invitation, false);
+    expect(TestBed.inject(EventsService).decideInvitation).toHaveBeenCalledWith('event-1', 'inv-1', false);
+    expect(app.unread()).toBe(0);
   });
 
   it('protege el acceso directo a Seguidos sin sesión', async () => {

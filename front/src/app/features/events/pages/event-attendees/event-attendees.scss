@@ -18,9 +18,11 @@
 .person-button:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
 .person-button>i:last-child{color:var(--sea);font-size:11px}
 .attendee-avatar{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:50%;background:var(--brand-soft);color:var(--sea);font:800 15px Inter,sans-serif}
-.attendee-name{overflow:hidden;flex:1;color:var(--ink);font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-.organizer-attendee{display:inline-flex;margin-left:7px;padding:3px 7px;border-radius:999px;background:var(--brand-soft);color:var(--sea);font-size:9px}
-.blocked-attendee{display:inline-flex;margin-left:7px;padding:3px 7px;border-radius:999px;background:#fdeaea;color:#b45858;font-size:9px;font-weight:700}
+.attendee-name{display:flex;flex:1;min-width:0;align-items:center;flex-wrap:wrap;gap:5px;color:var(--ink);font-size:12px;font-weight:700;white-space:normal}
+.person-name{flex-basis:100%;overflow-wrap:anywhere}
+.organizer-attendee.coorganizer{background:#eee7ff;color:#583293}
+.organizer-attendee{display:inline-flex;padding:3px 7px;border-radius:999px;background:var(--brand-soft);color:var(--sea);font-size:9px}
+.blocked-attendee{display:inline-flex;padding:3px 7px;border-radius:999px;background:#fdeaea;color:#b45858;font-size:9px;font-weight:700}
 .attendee-list li>i{color:var(--sea);font-size:14px}
 .attendee-list li>.pi-times-circle{color:#b45858}
 .attendees-state{display:flex;align-items:center;gap:10px;padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:12px}
@@ -28,3 +30,16 @@
 .attendees-state.error{color:#8d3939}
 .attendees-state.error>i{color:inherit}
 @media(max-width:600px){.event-attendees-page{padding:24px 18px 50px}.attendee-list{grid-template-columns:1fr}}
+
+.team { padding:18px; border:1px solid var(--line); border-radius:16px; background:white; margin-bottom:18px; }
+.team h2 { font-size:18px; margin:0; }
+.team summary { cursor:pointer; font-weight:700; color:var(--sea); margin:14px 0; }
+.team-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+.team select { display:block; max-width:100%; padding:8px; margin-top:6px; }
+
+.team textarea { width:100%; display:block; padding:10px; margin:8px 0; resize:vertical; }
+
+.team input[type=search] { max-width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; }
+.team-row label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+.team-row button { color:var(--sea); border:0; background:none; cursor:pointer; }
+.attendee-actions { padding:0 12px; }

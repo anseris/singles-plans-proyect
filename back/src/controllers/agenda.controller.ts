@@ -16,7 +16,7 @@ export async function myAgenda(req: AuthenticatedRequest, res: Response) {
   const user = req.auth!.userId;
   const fields = 'title startsAt endsAt updatedAt';
   const [events, trips] = await Promise.all([
-    Enrollment.find({ user }).select('event status updatedAt')
+    Enrollment.find({ user }).select('event status updatedAt checkedIn absent')
       .populate<{ event: Plan | null }>({
         path: 'event', select: fields + ' status', match: { status: { $in: ['published', 'cancelled'] } },
       }).lean(),
@@ -34,7 +34,11 @@ export async function myAgenda(req: AuthenticatedRequest, res: Response) {
   }
 
   res.json([
-    ...events.flatMap(row => row.event ? [entry('event', row.event, row)] : []),
+    ...events.flatMap(row => row.event ? [{
+      ...entry('event', row.event, row),
+      checkedIn: row.checkedIn === true,
+      absent: row.absent === true,
+    }] : []),
     ...trips.flatMap(row => row.trip ? [entry('trip', row.trip, row)] : []),
   ].sort((a, b) => +a.startsAt - +b.startsAt));
 }

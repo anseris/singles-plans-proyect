@@ -1,3 +1,4 @@
+import { invitationNotices } from '../services/coorganizers.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { promotionMessage } from '../services/event-enrollment.js';
 import { refreshPlan, waitlistNotices } from '../services/plan-availability.js';
@@ -15,7 +16,7 @@ router.use(requireAuth);
 
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
-  const [user, bookings, events, follows, offers, promotions] = await Promise.all([
+  const [user, bookings, events, follows, offers, invitations, notices] = await Promise.all([
     User.findById(receiptRecipient).select('adminNotices').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
       .select('paymentCancelled receiptId receiptRead trip totalPrice busStop insurances personalData.fullName')
@@ -23,16 +24,22 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
     Event.find({ receiptRecipient }).select('paymentCancelled receiptId receiptRead title').lean(),
     followNotices(receiptRecipient),
     waitlistNotices(receiptRecipient),
-    Enrollment.find({ user: receiptRecipient, status: 'active', promotionNoticeId: { $exists: true } })
-      .select('promotionNoticeId event')
+    invitationNotices(receiptRecipient),
+    Enrollment.find({ user: receiptRecipient, status: 'active',
+      $or: [{ promotionNoticeId: { $exists: true } }, { 'announcements.0': { $exists: true } }] })
+      .select('promotionNoticeId announcements event')
       .populate<{ event: { _id: unknown; title: string } | null }>({
         path: 'event', select: 'title', match: { status: 'published' },
       }).lean(),
   ]);
   res.json([
-    ...promotions.flatMap(p => p.event ? [{
+    ...notices.flatMap(({ event, announcements }) => event ? (announcements ?? []).map(n => ({
+      id: n._id, title: 'Anuncio · ' + event.title, eventId: event._id, read: false, message: n.message,
+    })) : []),
+    ...notices.flatMap(p => p.event && p.promotionNoticeId ? [{
       id: p.promotionNoticeId, eventId: p.event._id, title: p.event.title, read: false, message: promotionMessage,
     }] : []),
+    ...invitations,
     ...offers,
     ...follows,
     ...(user?.adminNotices ?? []).slice().reverse().map(n => ({
@@ -56,6 +63,14 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     return;
   }
   if (action === 'read') {
+    const announcement = await Enrollment.updateOne(
+      { user: req.auth!.userId, 'announcements._id': id },
+      { $pull: { announcements: { _id: id } } }, { timestamps: false },
+    );
+    if (announcement.modifiedCount) {
+      res.json({ ok: true });
+      return;
+    }
     const promotion = await Enrollment.updateOne(
       { user: req.auth!.userId, promotionNoticeId: id },
       { $unset: { promotionNoticeId: 1 } }, { timestamps: false },

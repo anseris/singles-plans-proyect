@@ -54,3 +54,7 @@
   .organizer-group-grid, .organizer-event-grid { grid-template-columns: 1fr; }
   .organizer-event-tabs button { padding: 11px 12px; }
 }
+
+.attendance-stats { display:grid; gap:7px; padding:14px; color:var(--ink); font-size:13px; }
+.attendance-stats progress { width:100%; accent-color:var(--sea); }
+.attendance-stats a { color:var(--sea); font-weight:700; }

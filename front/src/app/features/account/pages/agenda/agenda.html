@@ -25,65 +25,71 @@
           <button
             type="button"
             [attr.aria-pressed]="kind() === filter.key"
-            (click)="kind.set(filter.key)"
+            (click)="kind.set(filter.key); day.set('')"
           >
             {{ filter.label }}
           </button>
         }
       </div>
-      <section class="month" aria-label="Calendario mensual">
-        <div class="navigation">
-          <button type="button" aria-label="Mes anterior" (click)="changeMonth(offset() - 1)">
-            ‹
-          </button>
-          <h2 aria-live="polite">{{ month().label }}</h2>
-          <button type="button" aria-label="Mes siguiente" (click)="changeMonth(offset() + 1)">
-            ›
-          </button>
-        </div>
-        <div class="days">
-          @for (label of weekdays; track label) {
-            <strong>{{ label }}</strong>
-          }
-          @for (date of month().days; track date.key; let first = $first) {
-            <button
-              type="button"
-              [style.grid-column-start]="first ? month().column : null"
-              [attr.aria-current]="date.key === today() ? 'date' : null"
-              [attr.aria-pressed]="day() === date.key"
-              [attr.aria-label]="
-                date.number +
-                ' de ' +
-                month().label +
-                (date.titles ? ', ' + date.titles : ', sin planes')
-              "
-              [title]="date.titles"
-              (click)="day.set(day() === date.key ? '' : date.key)"
-            >
-              {{ date.number }}
-              <span class="marks">
-                @if (date.events) {
-                  <span class="event">{{ date.events }}</span>
-                }
-                @if (date.trips) {
-                  <span class="trip">{{ date.trips }}</span>
-                }
-              </span>
+      @if (kind() !== 'history') {
+        <section class="month" aria-label="Calendario mensual">
+          <div class="navigation">
+            <button type="button" aria-label="Mes anterior" (click)="changeMonth(offset() - 1)">
+              ‹
             </button>
-          }
-        </div>
-        <div class="legend">
-          <span class="event">Eventos</span><span class="trip">Viajes</span>
-          <button type="button" (click)="changeMonth(0); day.set(today())">Hoy</button>
-          @if (day()) {
-            <button type="button" (click)="day.set('')">Ver todas las fechas</button>
-          }
-        </div>
+            <h2 aria-live="polite">{{ month().label }}</h2>
+            <button type="button" aria-label="Mes siguiente" (click)="changeMonth(offset() + 1)">
+              ›
+            </button>
+          </div>
+          <div class="days">
+            @for (label of weekdays; track label) {
+              <strong>{{ label }}</strong>
+            }
+            @for (date of month().days; track date.key; let first = $first) {
+              <button
+                type="button"
+                [style.grid-column-start]="first ? month().column : null"
+                [attr.aria-current]="date.key === today() ? 'date' : null"
+                [attr.aria-pressed]="day() === date.key"
+                [attr.aria-label]="
+                  date.number +
+                  ' de ' +
+                  month().label +
+                  (date.titles ? ', ' + date.titles : ', sin planes')
+                "
+                [title]="date.titles"
+                (click)="day.set(day() === date.key ? '' : date.key)"
+              >
+                {{ date.number }}
+                <span class="marks">
+                  @if (date.events) {
+                    <span class="event">{{ date.events }}</span>
+                  }
+                  @if (date.trips) {
+                    <span class="trip">{{ date.trips }}</span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+          <div class="legend">
+            <span class="event">Eventos</span><span class="trip">Viajes</span>
+            <button type="button" (click)="changeMonth(0); day.set(today())">Hoy</button>
+            @if (day()) {
+              <button type="button" (click)="day.set('')">Ver todas las fechas</button>
+            }
+          </div>
+          <p>
+            Selecciona un día para consultar sus planes. Los cancelados solo aparecen en el listado
+            completo.
+          </p>
+        </section>
+      } @else {
         <p>
-          Selecciona un día para consultar sus planes. Los cancelados solo aparecen en el listado
-          completo.
+          La organización registra la asistencia. Si no hay registro, no se considera una ausencia.
         </p>
-      </section>
+      }
       @for (group of groups(); track group.title) {
         <h2 class="period">
           {{ group.title }} <span>{{ group.items.length }}</span>
@@ -98,7 +104,13 @@
                     ? 'Cancelado'
                     : item.status === 'pre_reserved'
                       ? 'Prerreserva'
-                      : 'Confirmado'
+                      : group.past && item.kind === 'event'
+                        ? item.checkedIn
+                          ? 'Has asistido'
+                          : item.absent
+                            ? 'Ausencia confirmada'
+                            : 'Asistencia sin registrar'
+                        : 'Confirmado'
                 }}</small
               >
               <h3>{{ item.title }}</h3>

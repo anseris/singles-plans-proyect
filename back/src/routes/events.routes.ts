@@ -1,3 +1,4 @@
+import { invite, decide, revoke, getTeam, announce, checkIn } from '../controllers/coorganizers.controller.js';
 import { myAgenda } from '../controllers/agenda.controller.js';
 import { waitlist } from '../controllers/waitlist.controller.js';
 import { Router } from 'express';
@@ -25,6 +26,13 @@ router.get('/favorites', requireAuth, listFavoriteEvents);
 router.get('/pending-reviews', requireAuth, listPendingReviews);
 router.post('/:id/favorite', requireAuth, addFavoriteEvent);
 router.delete('/:id/favorite', requireAuth, removeFavoriteEvent);
+router.post('/:id/announcements', requireAuth, announce);
+router.get('/:id/coorganizers', requireAuth, getTeam);
+router.post('/:id/coorganizers/:userId', requireAuth, invite);
+router.post('/:id/coorganizers/:invitationId/decision', requireAuth, decide);
+router.delete('/:id/coorganizers/:invitationId', requireAuth, revoke);
+router.patch('/:id/attendees/:userId', requireAuth, checkIn);
+router.delete('/:id/attendees/:userId', requireAuth, unenroll);
 router.get('/:id/attendees', requireAuth, listEventAttendees);
 router.get('/:id/reviews', optionalAuth, getEventReviews);
 router.post('/:id/reviews', requireAuth, upsertEventReview);

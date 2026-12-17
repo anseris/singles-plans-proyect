@@ -28,8 +28,8 @@ export async function activateEventSeat(eventId: string, userId: string, joinGro
     await Enrollment.findOneAndUpdate(
       { event: eventId, user: userId, status: 'cancelled' },
       promotionNoticeId
-        ? { $set: { status: 'active', promotionNoticeId } }
-        : { $set: { status: 'active' }, $unset: { promotionNoticeId: 1 } },
+        ? { $set: { status: 'active', promotionNoticeId }, $unset: { announcements: 1, checkedIn: 1, absent: 1 } }
+        : { $set: { status: 'active' }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1 } },
       { upsert: true, new: true, runValidators: true }
     );
     activated = true;

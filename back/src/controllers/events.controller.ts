@@ -1,3 +1,5 @@
+import { eventAccess } from '../services/coorganizers.js';
+import { isBlockedBetween } from '../services/user-blocks.js';
 import { withPlan, reservePlace, SeatConflict, updatePlan } from '../services/plan-availability.js';
 import { activateEventSeat, notifyEventEnrollment } from '../services/event-enrollment.js';
 import type { NextFunction, Request, Response } from 'express';
@@ -76,11 +78,11 @@ export async function listMine(req: AuthenticatedRequest, res: Response, next: N
   try {
     const [created, enrollments] = await Promise.all([
       Event.find({ createdBy: req.auth?.userId, status: { $ne: 'archived' } }).populate('group', 'name city status').sort({ createdAt: -1 }).lean(),
-      Enrollment.find({ user: req.auth?.userId, status: { $ne: 'cancelled' } }).populate({ path: 'event', match: { status: { $ne: 'archived' } }, populate: { path: 'group', select: 'name city status' } }).sort({ createdAt: -1 }).lean()
+      Enrollment.find({ user: req.auth?.userId, status: { $ne: 'cancelled' } }).select('+checkedIn').populate({ path: 'event', match: { status: { $ne: 'archived' } }, populate: { path: 'group', select: 'name city status' } }).sort({ createdAt: -1 }).lean()
     ]);
     const enrolled = enrollments.flatMap((enrollment) => {
       const event = enrollment.event as { _id?: unknown; enrolledCount?: number } | null;
-      return event ? [{ ...event, isEnrolled: true }] : [];
+      return event ? [{ ...event, isEnrolled: true, checkedIn: enrollment.checkedIn === true }] : [];
     });
     const hiddenIds = req.auth?.userId ? await getHiddenUserIdsForViewer(req.auth.userId) : new Set<string>();
     const hiddenArray = [...hiddenIds];
@@ -105,7 +107,26 @@ export async function listMine(req: AuthenticatedRequest, res: Response, next: N
       ...event,
       enrolledCount: Math.max(0, (event.enrolledCount ?? 0) - (hiddenByEvent.get(String(event._id)) ?? 0)),
     });
-    res.json({ created: created.map(adjust), enrolled: enrolled.map(adjust) });
+    const ids = created.filter(event => event.status === 'published').map(event => event._id);
+    const totals = ids.length ? await Enrollment.aggregate<{
+      _id: mongoose.Types.ObjectId; present: number; absent: number; total: number;
+    }>([
+      { $match: { event: { $in: ids }, status: 'active',
+        user: { $nin: hiddenArray.map(id => new mongoose.Types.ObjectId(id)) } } },
+      { $group: { _id: '$event', total: { $sum: 1 },
+        present: { $sum: { $cond: ['$checkedIn', 1, 0] } },
+        absent: { $sum: { $cond: ['$absent', 1, 0] } },
+      } },
+    ]) : [];
+    const stats = new Map(totals.map(({ _id, ...counts }) => [String(_id), counts]));
+    res.json({
+      created: created.map(event => ({
+        ...adjust(event),
+        attendance: event.status === 'published'
+          ? stats.get(String(event._id)) ?? { total: 0, present: 0, absent: 0 } : undefined,
+      })),
+      enrolled: enrolled.map(adjust),
+    });
   } catch (error) {
     next(error);
   }
@@ -140,7 +161,7 @@ export async function listFavoriteEvents(req: AuthenticatedRequest, res: Respons
       .lean();
     const eventIds = events.map((event) => event._id);
     const hiddenIds = await getHiddenUserIdsForViewer(userId);
-    const [waiting, counts, hiddenCounts, enrolledEventIds] = await Promise.all([
+    const [waiting, counts, hiddenCounts, registrations] = await Promise.all([
       waitingEvents(req.auth?.userId),
       Enrollment.aggregate([
         { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
@@ -158,15 +179,16 @@ export async function listFavoriteEvents(req: AuthenticatedRequest, res: Respons
             { $group: { _id: '$event', count: { $sum: 1 } } },
           ])
         : Promise.resolve([]),
-      Enrollment.find({ user: userId, event: { $in: eventIds }, status: { $ne: 'cancelled' } }).distinct('event'),
+      Enrollment.find({ user: userId, event: { $in: eventIds }, status: { $ne: 'cancelled' } }).select('event checkedIn').lean(),
     ]);
     const countByEvent = new Map(counts.map((entry) => [String(entry._id), entry.count as number]));
     const hiddenByEvent = new Map(
       (hiddenCounts as Array<{ _id: unknown; count: number }>).map((entry) => [String(entry._id), entry.count]),
     );
-    const enrolledEventSet = new Set(enrolledEventIds.map(String));
+    const enrolledEventSet = new Map(registrations.map(row => [String(row.event), row.checkedIn]));
     res.json(events.map((event) => ({
       ...event,
+      checkedIn: enrolledEventSet.get(String(event._id)) === true,
       enrolledCount: Math.max(0, (countByEvent.get(String(event._id)) ?? 0) - (hiddenByEvent.get(String(event._id)) ?? 0)),
       isWaitlisted: event.status === 'published' && event.startsAt > new Date() &&
         !enrolledEventSet.has(String(event._id)) && waiting.has('events:' + event._id),
@@ -242,6 +264,7 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
       return;
     }
     const event = await Event.findById(id)
+      .select('+coorganizers')
       .populate('group', 'name city imageUrl status')
       .populate('createdBy', 'name avatarUrl')
       .lean();
@@ -265,16 +288,23 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
     if (hiddenArray.length) {
       visibleFilter['user'] = { $nin: hiddenArray.map((id) => new mongoose.Types.ObjectId(id)) };
     }
-    const [enrollment, enrolledCount] = await Promise.all([
+    const { coorganizers, ...details } = event;
+    const accepted = (coorganizers ?? []).filter(entry => entry.accepted && !hiddenIds.has(String(entry.user)));
+    const [enrollment, enrolledCount, coorganizerProfiles] = await Promise.all([
       req.auth?.userId
-        ? Enrollment.exists({ event: event._id, user: req.auth.userId, status: { $ne: 'cancelled' } })
+        ? Enrollment.findOne({ event: event._id, user: req.auth.userId, status: { $ne: 'cancelled' } }).select('checkedIn').lean()
         : null,
-      Enrollment.countDocuments(visibleFilter)
+      Enrollment.countDocuments(visibleFilter),
+      accepted.length ? User.find({
+        _id: { $in: accepted.map(entry => entry.user) }, deactivatedAt: null,
+      }).select('name avatarUrl').lean() : [],
     ]);
     res.json({
-      ...event,
+      ...details,
+      coorganizerProfiles,
       enrolledCount,
       isCreator,
+      checkedIn: enrollment?.checkedIn === true,
       isEnrolled: !!enrollment
     });
   } catch (error) {
@@ -333,7 +363,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const event = await Event.findById(id).select('_id status createdBy startsAt').lean();
+    const event = await Event.findById(id).select('_id status createdBy startsAt +coorganizers').lean();
     if (!event) {
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;
@@ -360,6 +390,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
     const waiting = (list?.entries ?? [])
       .filter(entry => !entry.expiresAt || entry.expiresAt > now)
       .map(entry => ({ user: entry.user, status: 'waiting' }));
+    const team = new Set(event.coorganizers?.filter(entry => entry.accepted).map(entry => String(entry.user)));
     const confirmed = new Set<string>();
     const attendees = [...enrollments, ...waiting].flatMap(row => {
       const user = row.user as { _id?: unknown; name?: string; avatarUrl?: string } | null;
@@ -375,9 +406,23 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
         avatarUrl: user.avatarUrl ?? '',
         status,
         isOrganizer: id === String(event.createdBy),
+        ...(status === 'active' && team.has(id) && { isCoorganizer: true }),
         isBlockedByMe: blockedByMeIds.has(id),
       }];
     });
+    // Un permiso antiguo puede seguir vigente sin plaza (aforo completo o evento pasado).
+    const missing = [...team].filter(id => !confirmed.has(id) && !hiddenIds.has(id));
+    if (missing.length) {
+      const profiles = await User.find({ _id: { $in: missing }, deactivatedAt: null })
+        .select('name avatarUrl').lean();
+      for (const person of profiles) {
+        const id = String(person._id);
+        attendees.push({
+          id, name: person.name, avatarUrl: person.avatarUrl ?? '', status: 'unseated',
+          isOrganizer: false, isCoorganizer: true, isBlockedByMe: blockedByMeIds.has(id),
+        });
+      }
+    }
     res.json(attendees);
   } catch (error) {
     next(error);
@@ -662,19 +707,35 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
     }
 
     await withPlan('events', String(event._id), async state => {
+      const actor = req.auth!.userId;
+      const target = String(req.params['userId'] ?? actor).toLowerCase();
+      const delegated = !!req.params['userId'];
+      if (delegated) {
+        const access = await eventAccess(String(event._id), actor);
+        if (!access?.attendees || !mongoose.isObjectIdOrHexString(target) ||
+            target === actor || target === String(access.event.createdBy) ||
+            await isBlockedBetween(actor, target) ||
+            !await User.exists({ _id: target, deactivatedAt: null })) {
+          res.status(403).json({ message: 'No puedes dar de baja a esta persona.' });
+          return;
+        }
+      }
       const enrollment = await Enrollment.findOneAndUpdate(
-        { event: event._id, user: req.auth?.userId, status: { $ne: 'cancelled' } },
+        { event: event._id, user: target, status: { $ne: 'cancelled' } },
         { $set: { status: 'cancelled' } },
         { new: true }
       );
       if (!enrollment) {
-        res.status(404).json({ message: 'No tienes una plaza reservada en este evento.' });
+        res.status(404).json({ message: delegated ? 'Esta persona ya no tiene plaza.' : 'No tienes una plaza reservada en este evento.' });
         return;
       }
 
       const countUpdate = await Event.updateOne(
         { _id: event._id, enrolledCount: { $gt: 0 } },
-        { $inc: { enrolledCount: -1 } }
+        {
+          $inc: { enrolledCount: -1 },
+          $pull: { coorganizers: { user: target, accepted: true } },
+        }
       );
       if (countUpdate.modifiedCount === 0) {
         await Enrollment.updateOne({ _id: enrollment._id }, { $set: { status: 'active' } });
@@ -687,7 +748,7 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
       } catch {
         console.error('No se pudo procesar la lista tras la baja del asistente.');
       }
-      res.json({ message: 'Ya no tienes una plaza reservada en este evento.' });
+      res.json({ message: delegated ? 'Baja registrada.' : 'Ya no tienes una plaza reservada en este evento.' });
     });
   } catch (error) {
     next(error);

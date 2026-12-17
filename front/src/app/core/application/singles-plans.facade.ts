@@ -113,7 +113,7 @@ export class SinglesPlansFacade {
     return this.enrolledEvents()
       .filter((event) => {
         const endsAt = new Date(event.endsAt).getTime();
-        return ['published', 'cancelled'].includes(event.status) && endsAt < now && endsAt >= since;
+        return event.status === 'published' && event.checkedIn && endsAt <= now && endsAt >= since;
       })
       .sort((a, b) => new Date(b.endsAt).getTime() - new Date(a.endsAt).getTime());
   });

@@ -807,6 +807,8 @@ export async function deleteAccount(
     await TripBooking.deleteMany({ user: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
     await removeFollows(String(user._id));
+    await Event.updateMany({ 'coorganizers.user': user._id },
+      { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
     await User.deleteOne({ _id: user._id });
 
     res.status(204).end();

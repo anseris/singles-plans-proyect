@@ -37,6 +37,16 @@ const eventSchema = new Schema(
     endsAt: { type: Date, required: true },
     price: { type: Number, min: 0, default: 0 },
     capacity: { type: Number, min: 1, required: true },
+    coorganizers: {
+      type: [{
+        user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        accepted: { type: Boolean, default: false },
+        attendees: { type: Boolean, required: true },
+        announcements: { type: Boolean, required: true },
+      }],
+      select: false,
+      default: undefined,
+    },
     paymentCancelled: { type: Boolean, select: false },
     paymentChecked: { type: Boolean, select: false },
     receiptId: { type: Schema.Types.ObjectId, select: false },
@@ -65,6 +75,7 @@ const eventSchema = new Schema(
   { timestamps: true }
 );
 
+eventSchema.index({ 'coorganizers.user': 1 }, { sparse: true });
 eventSchema.index({ status: 1, startsAt: 1 });
 
 export const Event = model('Event', eventSchema);

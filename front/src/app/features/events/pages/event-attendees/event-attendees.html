@@ -20,6 +20,77 @@
   } @else if (error()) {
     <div class="attendees-state error"><i class="pi pi-exclamation-circle"></i><span>{{ error() }}</span></div>
   } @else {
+    @if (team(); as permissions) {
+      <section class="team" aria-label="Organización del evento">
+        <h2>{{ permissions.owner ? 'Coorganizadores' : 'Tu acceso como coorganizador' }}</h2>
+        @if (permissions.owner) {
+          <p>Para cambiar los permisos, retira la invitación y envía una nueva.</p>
+          @for (entry of permissions.invitations; track entry.id) {
+            <div class="team-row">
+              <strong>{{ entry.name }} · {{ entry.accepted ? 'Aceptada' : 'Pendiente' }}</strong>
+              @if (entry.attendees) { <span>Asistentes</span> }
+              @if (entry.announcements) { <span>Anuncios</span> }
+              <p-button severity="secondary" [disabled]="saving()" (onClick)="revoke(entry.id)"
+                [label]="entry.accepted ? 'Retirar permisos' : 'Retirar invitación'" />
+            </div>
+          }
+          <details>
+            <summary>Invitar a coorganizar</summary>
+            <form class="team-row" (ngSubmit)="searchUsers()">
+              <label>Nombre de usuario
+                <input type="search" name="query" [(ngModel)]="search" maxlength="100" />
+              </label>
+              <p-button type="submit" label="Buscar" [disabled]="saving() || !search.trim()" />
+            </form>
+            @if (query) {
+              @for (person of permissions.candidates; track person.id) {
+                <div class="team-row">
+                  <label>
+                    <input type="radio" name="candidate" [(ngModel)]="candidate" [value]="person.id" />
+                    <app-user-avatar [name]="person.name" [avatarUrl]="person.avatarUrl ?? ''" size="small" />
+                    {{ person.name }}
+                  </label>
+                  <button type="button" (click)="openUserInfo(person.id)">Ver perfil</button>
+                </div>
+              } @empty {
+                <p>No se han encontrado personas disponibles.</p>
+              }
+              @if (page > 1) { <p-button label="Anterior" (onClick)="searchUsers(page - 1)" /> }
+              @if (permissions.hasMore) { <p-button label="Siguiente" (onClick)="searchUsers(page + 1)" /> }
+              <div class="team-row">
+                <label><p-checkbox [(ngModel)]="allowAttendees" /> Gestionar asistentes</label>
+                <label><p-checkbox [(ngModel)]="allowAnnouncements" /> Enviar anuncios</label>
+                <p-button label="Enviar invitación" (onClick)="invite()"
+                  [disabled]="saving() || !candidate || !(allowAttendees || allowAnnouncements)" />
+              </div>
+            }
+          </details>
+        } @else {
+          @if (permissions.attendees) { <p>Puedes gestionar asistentes.</p> }
+          @if (permissions.announcements) { <p>Puedes enviar anuncios.</p> }
+        }
+        @if (permissions.announcements) {
+          <details>
+            <summary>Enviar anuncio a los asistentes</summary>
+            <p>Se enviará por campana y correo electrónico a los demás asistentes activos.</p>
+            <label>Mensaje
+              <textarea rows="4" maxlength="1000" [(ngModel)]="announcement" [disabled]="saving()"></textarea>
+            </label>
+            <p-button label="Enviar anuncio" [disabled]="saving() || !announcement.trim()" (onClick)="announce()" />
+          </details>
+        }
+      </section>
+    }
+    @if (feedback()) { <p role="status">{{ feedback() }}</p> }
+    @if (team()?.attendees) {
+      <p role="status">
+        <strong>Asistencia registrada · {{ present() }} de {{ activeAttendees().length }} inscritos</strong>
+        @if (ended()) {
+          · Ausencias {{ absences().length }}
+          · Sin registrar {{ activeAttendees().length - present() - absences().length }}
+        }
+      </p>
+    }
     <div class="attendees-tabs" role="tablist" aria-label="Estado de la asistencia">
       <button
         id="attendees-active-tab"
@@ -43,6 +114,13 @@
       >
         Han cancelado <span>{{ cancelledAttendees().length }}</span>
       </button>
+      @if (team()?.attendees && ended()) {
+        <button id="attendees-absent-tab" type="button" role="tab"
+          aria-controls="attendees-absent-panel" [attr.aria-selected]="activeTab() === 'absent'"
+          [class.active]="activeTab() === 'absent'" (click)="activeTab.set('absent')">
+          No asistieron <span>{{ absences().length }}</span>
+        </button>
+      }
       @if (waitingAttendees().length) {
         <button
           id="attendees-waiting-tab"
@@ -67,7 +145,9 @@
       @if (visibleAttendees().length) {
         <div class="attendees-summary">
           @if (activeTab() === 'active') {
-            {{ activeAttendees().length }} {{ activeAttendees().length === 1 ? 'persona asistirá' : 'personas asistirán' }}
+            Inscripciones activas · {{ activeAttendees().length }}
+          } @else if (activeTab() === 'absent') {
+            Ausencias confirmadas · {{ absences().length }}
           } @else if (activeTab() === 'waiting') {
             {{ waitingAttendees().length }} {{ waitingAttendees().length === 1 ? 'persona en lista de espera' : 'personas en lista de espera' }}
           } @else {
@@ -84,18 +164,54 @@
                 size="small"
               />
               <span class="attendee-name">
-                {{ attendee.name || 'Usuario de Plandeando' }}
+                <span class="person-name">{{ attendee.name || 'Usuario de Plandeando' }}</span>
                 @if (attendee.isOrganizer) { <span class="organizer-attendee">Organizador</span> }
+                @if (attendee.isCoorganizer) {
+                  <span class="organizer-attendee coorganizer">Coorganizador</span>
+                }
+                @if (attendee.status === 'unseated') {
+                  <span class="blocked-attendee">Sin plaza confirmada</span>
+                }
                 @if (attendee.isBlockedByMe) { <span class="blocked-attendee">Bloqueado</span> }
               </span>
-              @if (activeTab() === 'active') {
-                <i class="pi pi-check-circle" aria-label="Asistencia confirmada"></i>
+              @if (attendee.status === 'unseated') {
+                <i class="pi pi-clock" aria-hidden="true"></i>
+              } @else if (activeTab() === 'active') {
+                <i class="pi pi-check-circle" aria-label="Inscripción activa"></i>
+              } @else if (activeTab() === 'absent') {
+                <span>Ausencia</span>
               } @else if (activeTab() === 'waiting') {
                 <i class="pi pi-clock" aria-label="En lista de espera"></i>
               } @else {
                 <i class="pi pi-times-circle" aria-label="Asistencia cancelada"></i>
               }
               </button>
+              @if (team()?.attendees && attendee.status === 'active' && !attendee.isBlockedByMe) {
+                @let marked = !!team()?.checkedIn?.includes(attendee.id);
+                @let absent = !!team()?.absent?.includes(attendee.id);
+                <div class="team-row attendee-actions">
+                  <strong>{{ marked ? 'Asistió' : absent ? 'Ausencia confirmada' : 'Sin registrar' }}</strong>
+                  <p-button size="small" severity="secondary" [disabled]="saving()"
+                    [label]="marked ? 'Desmarcar asistencia' : 'Marcar asistencia'"
+                    (onClick)="checkIn(attendee.id, !marked)" />
+                  @if (ended() && !marked) {
+                    <p-button size="small" severity="secondary" [disabled]="saving()"
+                      [label]="absent ? 'Desmarcar ausencia' : 'Marcar ausencia'"
+                      (onClick)="checkIn(attendee.id, false, !absent)" />
+                  }
+                  @if (canRemove(attendee)) {
+                    @if (removing() === attendee.id) {
+                      <p>¿Dar de baja a {{ attendee.name }}? La plaza se liberará para la lista de espera.</p>
+                      <p-button size="small" label="Confirmar baja" severity="danger"
+                        [disabled]="saving()" (onClick)="remove(attendee.id)" />
+                      <p-button size="small" label="Cancelar" severity="secondary" (onClick)="removing.set('')" />
+                    } @else {
+                      <p-button size="small" label="Dar de baja" severity="danger"
+                        [disabled]="saving()" (onClick)="removing.set(attendee.id)" />
+                    }
+                  }
+                </div>
+              }
             </li>
           }
         </ul>
@@ -103,6 +219,8 @@
         <div class="attendees-state">
           @if (activeTab() === 'active') {
             <i class="pi pi-users"></i><span>Aún no hay personas apuntadas a este evento.</span>
+          } @else if (activeTab() === 'absent') {
+            <span>No hay ausencias confirmadas.</span>
           } @else {
             <i class="pi pi-times-circle"></i><span>Nadie se ha desapuntado de este evento.</span>
           }

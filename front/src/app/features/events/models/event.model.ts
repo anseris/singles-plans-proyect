@@ -34,7 +34,10 @@ export interface EventItem {
   statusBeforeArchive?: Exclude<EventStatus, 'archived'> | null;
   enrolledCount?: number;
   isWaitlisted?: boolean;
+  checkedIn?: boolean;
+  attendance?: { total: number; present: number; absent: number };
   isEnrolled?: boolean;
+  coorganizerProfiles?: { _id: string; name: string; avatarUrl?: string }[];
   createdBy?: { _id?: string; id?: string; name: string; email?: string; avatarUrl?: string };
 }
 
@@ -47,8 +50,9 @@ export interface EventAttendee {
   id: string;
   name: string;
   avatarUrl?: string;
-  status: 'active' | 'cancelled' | 'waiting';
+  status: 'active' | 'cancelled' | 'waiting' | 'unseated';
   isOrganizer?: boolean;
+  isCoorganizer?: boolean;
   isBlockedByMe?: boolean;
 }
 
@@ -69,4 +73,18 @@ export interface EventCreateInput {
   capacity: number;
   imageUrl: string;
   groupId: string;
+}
+
+export interface EventPermissions {
+  attendees: boolean;
+  announcements: boolean;
+}
+
+export interface EventTeam extends EventPermissions {
+  owner: boolean;
+  absent?: string[];
+  checkedIn?: string[];
+  hasMore?: boolean;
+  candidates?: { id: string; name: string; avatarUrl?: string }[];
+  invitations?: (EventPermissions & { id: string; name: string; accepted: boolean })[];
 }

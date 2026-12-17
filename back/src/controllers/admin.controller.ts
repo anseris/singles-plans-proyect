@@ -784,6 +784,8 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
   await deleteStoredAvatar(user.avatarUrl ?? '');
   await removeFollows(String(user._id));
+  await Event.updateMany({ 'coorganizers.user': user._id },
+    { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
   await User.deleteOne({ _id: user._id });
   return true;
 }

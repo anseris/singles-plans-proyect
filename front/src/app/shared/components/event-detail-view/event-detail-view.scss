@@ -125,7 +125,13 @@ button.detail-fact {
   gap: 3px
 }
 
-.detail-organizer { grid-area: organizer }
+.detail-organizers {
+  grid-area: organizer;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  min-width: 0;
+  gap: 10px;
+}
 
 .detail-interests {
   grid-area: interests;

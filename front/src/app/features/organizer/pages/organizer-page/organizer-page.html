@@ -145,6 +145,14 @@
               [class.draft]="event.status === 'draft'"
             >{{ eventStatus(event.status) }}</span>
             <app-event-card [event]="event" [isOwner]="true" />
+            @if (event.attendance; as stats) {
+              <div class="attendance-stats">
+                <strong>Asistencia · {{ stats.present }} de {{ stats.total }} inscritos</strong>
+                <progress [value]="stats.present" [max]="stats.total || 1" aria-label="Asistencia registrada"></progress>
+                <span>Ausencias {{ stats.absent }} · Sin registrar {{ stats.total - stats.present - stats.absent }}</span>
+                <a [routerLink]="['/eventos/detalles', event._id, 'asistentes']">Gestionar asistencia</a>
+              </div>
+            }
           </article>
         }
       </div>

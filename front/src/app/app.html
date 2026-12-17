@@ -24,7 +24,12 @@
     @if (!notice.message) { <strong>{{ notice.title }}</strong> }
     @if (notice.message) {
       <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ notice.message }}</p>
-      @if (notice.followRequest) {
+      @if (notice.coorganizerInvite) {
+        <div class="receipt-actions">
+          <p-button label="Aceptar invitación" [disabled]="deciding()" (onClick)="decideInvitation(notice, true)" />
+          <p-button label="Rechazar" severity="secondary" [disabled]="deciding()" (onClick)="decideInvitation(notice, false)" />
+        </div>
+      } @else if (notice.followRequest) {
         <p>Si aceptas, esta persona recibirá un aviso en Plandeando y por correo cada vez que
           te apuntes a un evento o viaje, incluidas las prerreservas.</p>
         <div class="receipt-actions">
@@ -452,7 +457,7 @@
   @if (!pendingReviewEvents().length && !notices().length && !noticesFailed()) {
     <p>No tienes notificaciones pendientes.</p>
   } @else if (pendingReviewEvents().length) {
-  <p class="dialog-subtitle">Has asistido a estos eventos. ¿Quieres dejar tu valoración?</p>
+  <p class="dialog-subtitle">¿Quieres valorar los eventos en los que te inscribiste?</p>
   <ul class="review-event-list">
     @for (event of pendingReviewEvents(); track event._id) {
       <li class="review-event-item">
@@ -494,7 +499,7 @@
   styleClass="review-prompt-dialog"
 >
   @if (currentReviewPromptEvent(); as event) {
-    <p class="dialog-subtitle">Has asistido a <strong>{{ event.title }}</strong>. ¿Qué tal fue la experiencia?</p>
+    <p class="dialog-subtitle">¿Qué tal fue tu experiencia en <strong>{{ event.title }}</strong>?</p>
     <div class="star-picker" aria-label="Selecciona una puntuación de 1 a 5">
       @for (star of [1,2,3,4,5]; track star) {
         <button

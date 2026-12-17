@@ -23,7 +23,7 @@
       @if (event().status === 'cancelled') {
         <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
       }
-      @if (event().isEnrolled) {
+      @if (event().isEnrolled && event().status === 'published' && (!hasEnded() || event().checkedIn)) {
         <div
           class="attendance-overlay"
           [class.attended]="hasEnded()"

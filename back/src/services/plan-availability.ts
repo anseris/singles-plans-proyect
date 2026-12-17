@@ -76,13 +76,27 @@ export async function withPlan<T>(kind: PlanKind, id: string, action: (state: Pl
   throw new Error('No se pudo obtener el bloqueo del plan.');
 }
 
-class PlanState {
+export class PlanState {
   constructor(
     private kind: PlanKind,
     private id: string,
     private entries: WaitlistEntry[],
     private lock: Types.ObjectId,
   ) {}
+
+  async reserve<T>(user: string, offerId: unknown, write: () => Promise<T>) {
+    const current = await this.refresh(user);
+    if (!current.available || (offerId !== undefined && current.offerId !== offerId) ||
+        (current.expiresAt && current.expiresAt.getTime() <= Date.now())) {
+      throw new SeatConflict('El plan o la oferta ya no están disponibles.');
+    }
+    if (current.full && !current.enrolled && !current.offerId) {
+      throw new SeatConflict('No quedan plazas disponibles. Puedes apuntarte a la lista de espera.');
+    }
+    const result = await write();
+    if (current.offerId) await this.refresh();
+    return result;
+  }
 
   async minimumCapacity() {
     const plan = await planData(this.kind, this.id);
@@ -202,19 +216,7 @@ export { SeatConflict };
 // Tanto las notificaciones externas de alta como la respuesta HTTP quedan fuera.
 export function reservePlace<T>(kind: PlanKind, id: string, user: string, offerId: unknown,
   write: () => Promise<T>) {
-  return withPlan(kind, id, async state => {
-    const current = await state.refresh(user);
-    if (!current.available || (offerId !== undefined && current.offerId !== offerId) ||
-        (current.expiresAt && current.expiresAt.getTime() <= Date.now())) {
-      throw new SeatConflict('El plan o la oferta ya no están disponibles.');
-    }
-    if (current.full && !current.enrolled && !current.offerId) {
-      throw new SeatConflict('No quedan plazas disponibles. Puedes apuntarte a la lista de espera.');
-    }
-    const result = await write();
-    if (current.offerId) await state.refresh();
-    return result;
-  });
+  return withPlan(kind, id, state => state.reserve(user, offerId, write));
 }
 
 export async function readAvailability(kind: PlanKind, id: string, userId?: string) {

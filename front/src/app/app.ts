@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { UsersService } from './features/account/data-access/users.service';
 import { RichText } from './shared/components/rich-text/rich-text';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -56,12 +57,33 @@ export class App implements OnInit {
     this.selected.set(notice);
     this.receiptView.set('summary');
     this.receiptError.set('');
-    if (notice.followRequest || notice.waitlist) return;
+    if (notice.coorganizerInvite || notice.followRequest || notice.waitlist) return;
     this.notices.update(items => items.filter(item => item.id !== notice.id));
     if (notice.read) return;
     this.trips.receiptAction(notice.id, 'read').subscribe({
       error: () => this.receiptError.set('No se pudo marcar la notificación como leída.'),
     });
+  }
+
+  async decideInvitation(notice: PaymentNotice, accept: boolean): Promise<void> {
+    if (this.deciding() || !notice.coorganizerInvite || !notice.eventId) return;
+    this.deciding.set(true);
+    this.receiptError.set('');
+    try {
+      await firstValueFrom(this.eventsApi.decideInvitation(notice.eventId, notice.id, accept));
+      this.notices.update(items => items.filter(item => item.id !== notice.id));
+      if (this.selected() === notice) {
+        this.closeNotice();
+        if (accept) await this.router.navigate(['/eventos/detalles', notice.eventId, 'asistentes']);
+      }
+    } catch (error) {
+      if (this.selected() === notice) {
+        this.receiptError.set(error instanceof HttpErrorResponse && error.status === 409
+          ? error.error.message : 'No se pudo responder. Comprueba si la invitación sigue pendiente.');
+      }
+    } finally {
+      this.deciding.set(false);
+    }
   }
 
   async decideFollow(notice: PaymentNotice, action: 'accept' | 'deny'): Promise<void> {

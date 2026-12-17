@@ -11,7 +11,7 @@ export function groupAgenda(items: AgendaItem[], now: number) {
   const groups = [
     { title: 'En curso', items: [] as AgendaItem[] },
     { title: 'Próximos', items: [] as AgendaItem[] },
-    { title: 'Pasados', items: [] as AgendaItem[] },
+    { title: 'Pasados', past: true, items: [] as AgendaItem[] },
     { title: 'Cancelados', items: [] as AgendaItem[] },
   ];
   for (const item of items) {
@@ -57,8 +57,9 @@ export class AgendaPage {
     { key: 'all', label: 'Todos' },
     { key: 'event', label: 'Eventos' },
     { key: 'trip', label: 'Viajes' },
+    { key: 'history', label: 'Historial de asistencia' },
   ] as const;
-  readonly kind = signal<'all' | AgendaItem['kind']>('all');
+  readonly kind = signal<'all' | 'history' | AgendaItem['kind']>('all');
   private readonly tick = toSignal(timer(60000, 60000));
   readonly offset = signal(0);
   readonly day = signal('');
@@ -77,9 +78,16 @@ export class AgendaPage {
     return this.dates().format(Date.now());
   });
   readonly plans = computed(() => {
+    this.tick();
     const items = this.agenda.hasValue() ? this.agenda.value() : [];
     return items
-      .filter((item) => this.kind() === 'all' || this.kind() === item.kind)
+      .filter((item) =>
+        this.kind() === 'history'
+          ? item.kind === 'event' &&
+            item.status === 'active' &&
+            Date.parse(item.endsAt) <= Date.now()
+          : this.kind() === 'all' || this.kind() === item.kind,
+      )
       .map((item) => ({
         item,
         start: this.dates().format(Date.parse(item.startsAt)),

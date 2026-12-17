@@ -18,6 +18,7 @@ export interface PaymentNotice {
   title: string;
   read: boolean;
   message?: string;
+  coorganizerInvite?: boolean;
   followRequest?: boolean;
   waitlist?: boolean;
   tripId?: string;

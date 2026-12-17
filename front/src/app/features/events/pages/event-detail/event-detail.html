@@ -21,7 +21,13 @@
     >
       <section class="detail-attendance">
         @if (item.status !== 'cancelled' && !canManageEvent() && item.isEnrolled && !hasEnded()) {
-          <p class="detail-owner-note detail-attendance-status">Ya has confirmado tu asistencia.</p>
+          <p class="detail-owner-note detail-attendance-status">
+            @if (isCoorganizer()) {
+              Eres coorganizador. Si te desapuntas, perderás los permisos de organización.
+            } @else {
+              Ya has confirmado tu asistencia.
+            }
+          </p>
         }
         <div class="detail-attendance-main">
           <div class="detail-attendance-primary">
@@ -37,9 +43,10 @@
                 }
               </p>
             } @else if (item.isEnrolled && hasEnded()) {
-              @if (attendanceConfirmed()) {
+              @if (item.checkedIn && item.status === 'published') {
                 <p class="detail-owner-note">Has asistido a este evento.</p>
-              } @else {
+              }
+              @if (!attendanceConfirmed()) {
                 <label class="attended-check">
                   <input type="checkbox" (change)="confirmAttended()" />
                   ¿Has asistido a este evento?

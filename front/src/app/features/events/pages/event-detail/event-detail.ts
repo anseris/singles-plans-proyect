@@ -30,6 +30,9 @@ export class EventDetailPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly eventsApi = inject(EventsService);
   readonly event = signal<EventDetails | null>(null);
+  readonly isCoorganizer = computed(() =>
+    this.event()?.coorganizerProfiles?.some(person => person._id === this.vm.user()?.id),
+  );
   readonly canManageEvent = computed(() => !!this.event()?.isCreator);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -72,7 +75,7 @@ export class EventDetailPage {
   });
   readonly attendanceConfirmed = computed(() => {
     const event = this.event();
-    return !!event && this.attendance.isConfirmed(event._id);
+    return !!event && (event.checkedIn === true || this.attendance.isConfirmed(event._id));
   });
   readonly showReviews = computed(() => {
     const event = this.event();
@@ -294,6 +297,7 @@ export class EventDetailPage {
       this.event.set({
         ...event,
         isEnrolled: false,
+        coorganizerProfiles: event.coorganizerProfiles?.filter(person => person._id !== this.vm.user()?.id),
         enrolledCount: Math.max(0, (event.enrolledCount ?? 0) - 1),
       });
       this.attendanceNotice.set(this.vm.notice());
