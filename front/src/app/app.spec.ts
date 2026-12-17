@@ -231,7 +231,7 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('shows only the Events and Trips public sections', async () => {
+  it('muestra las tres secciones públicas en la cabecera', async () => {
     const fixture = await renderApp();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -242,7 +242,7 @@ describe('App', () => {
     expect(compiled.querySelector('#nearby-events-title')?.textContent).toBe('Eventos cerca de ti');
     expect(compiled.querySelector('#featured-events-title')?.textContent).toBe('Eventos destacados');
     expect(compiled.querySelector('.public-home-intro p-button')?.textContent).toContain('Regístrate gratis');
-    expect(Array.from(compiled.querySelectorAll('.main-nav a')).map((link) => link.textContent?.trim())).toEqual(['Eventos', 'Viajes']);
+    expect(Array.from(compiled.querySelectorAll('.main-nav a')).map((link) => link.textContent?.trim())).toEqual(['Eventos', 'Viajes', 'Plandeamigos']);
 
     const tripsLink = Array.from(compiled.querySelectorAll('.main-nav a')).find((link) => link.textContent?.trim() === 'Viajes');
     tripsLink?.dispatchEvent(new MouseEvent('click'));
@@ -378,16 +378,16 @@ describe('App', () => {
     const root = fixture.nativeElement as HTMLElement;
     const router = TestBed.inject(Router);
     expect(router.url).toBe('/seguidos/recibidas');
-    const links = root.querySelectorAll<HTMLAnchorElement>('#member-nav a[href^="/seguidos/"]');
+    const links = root.querySelectorAll<HTMLAnchorElement>('#member-nav details > a[href^="/seguidos/"]');
     expect(links.length).toBe(4);
-    const names = ['Leo', 'Eva', 'Inés', 'Juan'];
+    const names = ['Eva', 'Juan', 'Leo', 'Inés'];
     for (const [index, link] of Array.from(links).entries()) {
       await router.navigateByUrl(link.pathname);
       await settle(fixture);
       expect(link.classList.contains('active')).toBe(true);
       expect(root.querySelector('app-follows h2')?.textContent).toBe(link.textContent);
       expect(root.querySelector('app-follows .person strong')?.textContent).toBe(names[index]);
-      if (index === 2) {
+      if (link.pathname === '/seguidos/recibidas') {
         root.querySelector<HTMLButtonElement>('app-follows .actions button')!.click();
         await settle(fixture);
         expect(users.decideFollow).toHaveBeenCalledWith('c', 'accept');
@@ -620,6 +620,28 @@ describe('App', () => {
     const nav = fixture.nativeElement.querySelector('#member-nav') as HTMLElement;
     const alerts = fixture.nativeElement.querySelector('a[href="/administracion/notificaciones"].inbox-trigger');
     expect(alerts?.querySelector('.pi-bell')).toBeTruthy();
+    const toggle = fixture.nativeElement.querySelector('.nav-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(nav.classList.contains('open')).toBe(true);
+    nav.querySelector<HTMLButtonElement>('.close-nav')!.click();
+    fixture.detectChanges();
+    expect(nav.classList.contains('open')).toBe(false);
+    expect(fixture.nativeElement.querySelectorAll('.overview a strong')).toHaveLength(4);
+    const rail = fixture.nativeElement.querySelector('.rail') as HTMLElement;
+    expect(Array.from(rail.children, (item) =>
+      item.matches('hr') ? 'divisor' : item.matches('.user-menu') ? 'usuario'
+        : item.querySelector('.pi')?.classList.item(1),
+    )).toEqual([
+      'pi-list', 'pi-home', 'divisor', 'usuario', 'pi-comments', 'pi-bell', 'pi-cog',
+      'divisor', 'pi-calendar', 'pi-send', 'pi-users', 'pi-communities',
+    ]);
+    expect(rail.querySelector('a[href="/eventos"] .pi-home')).toBeTruthy();
+    expect(rail.querySelector('a[href="/administracion/notificaciones"] .pi-bell')).toBeTruthy();
+    rail.querySelector<HTMLButtonElement>('.user-menu-trigger')!.click();
+    fixture.detectChanges();
+    expect(rail.querySelector('.user-menu-panel a[href="/cuenta/perfil"]')).toBeTruthy();
     expect(nav.querySelector('a')?.textContent?.trim()).toBe('Administrador');
     expect(nav.querySelector('a[href="/administracion/usuarios/listado"]')).toBeTruthy();
     expect(nav.querySelector('a[href="/administracion/viajes/seguros/anadir"]')).toBeTruthy();
@@ -1209,7 +1231,25 @@ describe('App', () => {
       'Rutas para descubrir la sierra.'
     );
     expect(detail.querySelector('.group-detail-image')?.getAttribute('src')).toBe('data:image/png;base64,aGVsbG8=');
+    detail.querySelector<HTMLButtonElement>('.group-actions-trigger')!.click();
+    fixture.detectChanges();
     expect(detail.textContent).toContain('Crear evento');
+  });
+
+  it('enlaza Plandeamigos desde el resumen y comparte el menú de cuenta y los avisos', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const fixture = await renderApp('/eventos');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.plan-summary a[href="/seguidos"]')?.textContent).toContain(
+      'Plandeamigos',
+    );
+    expect(root.querySelectorAll('.site-header .pi-bell')).toHaveLength(2);
+    for (const selector of ['.rail', '.header-actions']) {
+      root.querySelector<HTMLButtonElement>(selector + ' > .user-menu .user-menu-trigger')!.click();
+      fixture.detectChanges();
+      expect(root.querySelectorAll('.user-menu-panel')).toHaveLength(1);
+      expect(root.querySelector(selector + ' > .user-menu .user-menu-panel')).toBeTruthy();
+    }
   });
 
   it('defaults to personal groups, supports suggested groups, and links to the catalog', async () => {

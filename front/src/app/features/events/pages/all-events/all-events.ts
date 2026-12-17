@@ -80,7 +80,6 @@ export class AllEventsPage {
   readonly availableInterests = computed(() =>
     this.uniqueValues(this.events().flatMap((event) => event.interests ?? [])),
   );
-  isFilterOpen = false;
 
   async ngOnInit(): Promise<void> {
     try {
@@ -98,12 +97,10 @@ export class AllEventsPage {
   }
 
   openFilters(): void {
-    if (!this.isFilterOpen) {
-      this.isFilterOpen = true;
+    if (!this.filtersOpen()) {
       this.draftFilters.set({ ...this.filters(), interests: [...this.filters().interests] });
       this.filtersOpen.set(true);
     } else {
-      this.isFilterOpen = false;
       this.closeFilters();
     }
   }

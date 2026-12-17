@@ -75,7 +75,7 @@
       </button>
       <button type="button" (click)="eventListViewSelected.emit('groups'); plansRequested.emit()"
         [disabled]="!joinedEventsCount()">
-        <span><i class="pi pi-users"></i></span>De mis grupos<strong>{{ joinedEventsCount() }}</strong>
+        <span><i class="pi pi-communities"></i></span>De mis grupos<strong>{{ joinedEventsCount() }}</strong>
       </button>
       <button type="button" (click)="eventListViewSelected.emit('saved'); plansRequested.emit()">
         <span><i class="pi pi-heart-fill"></i></span>Favoritos<strong>{{ favoriteEvents().length }}</strong>
@@ -84,6 +84,11 @@
         [disabled]="!attendedEventsCount()">
         <span><i class="pi pi-check-circle"></i></span>Asistidos<strong>{{ attendedEventsCount() }}</strong>
       </button>
+      <a routerLink="/seguidos" class="friends-card">
+        <span><i class="pi pi-users" aria-hidden="true"></i></span>
+        Plandeamigos
+        <strong>Ver comunidad <i class="pi pi-arrow-right" aria-hidden="true"></i></strong>
+      </a>
     </nav>
     @if (highlights().length) {
       <div class="personal-highlights">

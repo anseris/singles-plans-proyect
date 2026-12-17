@@ -42,6 +42,8 @@ $sp-icon-end: "%3C/svg%3E";
 .pi-chevron-down { @include icon("%3Cpath d='m6 9 6 6 6-6'/%3E"); }
 .pi-chevron-left { @include icon("%3Cpath d='m15 18-6-6 6-6'/%3E"); }
 .pi-chevron-right { @include icon("%3Cpath d='m9 18 6-6-6-6'/%3E"); }
+.pi-home { @include icon("%3Cpath d='M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z'/%3E"); }
+.pi-communities { @include icon("%3Ccircle cx='12' cy='5' r='3'/%3E%3Ccircle cx='5' cy='18' r='3'/%3E%3Ccircle cx='19' cy='18' r='3'/%3E%3Cpath d='M3.3 13a9 9 0 0 1 4-7M16.7 6a9 9 0 0 1 4 7M10 21h4'/%3E"); }
 .pi-compass { @include icon("%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m15.5 8.5-2 5-5 2 2-5z'/%3E"); }
 .pi-user { @include icon("%3Ccircle cx='12' cy='8' r='3.5'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E"); }
 .pi-user-plus { @include icon("%3Ccircle cx='10' cy='8' r='3.5'/%3E%3Cpath d='M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6m3-3h-6'/%3E"); }

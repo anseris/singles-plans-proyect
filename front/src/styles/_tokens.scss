@@ -1,14 +1,14 @@
 :root {
-  // Verde mar, coral y fondos de arena.
-  --night: #10243c;
+  // Paleta Emerald Premium.
+  --night: #112e2a;
   --night-soft: #22494a;
-  --cream: #faf7f3;
+  --cream: #f4f8f6;
   --paper: #ffffff;
-  --coral: #e15a36;
-  --coral-dark: #b83828;
-  --ocean: #0b5360;
-  --ocean-light: #62c6af;
-  --sand: #c7e7e9;
+  --coral: #07865f;
+  --coral-dark: #056449;
+  --ocean: #04694e;
+  --ocean-light: #6ae3ae;
+  --sand: #c9eee1;
   --danger: #dc2626;
   --warning: #b45309;
   --success: #157548;
@@ -17,11 +17,11 @@
   --ink: var(--night);
   --sea: var(--ocean);
   --sage: var(--ocean-light);
-  --mist: #cdece3;
+  --mist: #d7f6e8;
   --muted: #526b6b;
-  --line: #dce5df;
-  --brand-soft: #e2f5ee;
-  --brand-gradient: linear-gradient(135deg, #006e68 0%, #005851 100%);
+  --line: #dce8e2;
+  --brand-soft: #e1f7ed;
+  --brand-gradient: linear-gradient(135deg, #09865f 0%, #00634b 100%);
 
   --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-heading: 'Inter', 'Segoe UI', system-ui, sans-serif;
@@ -34,7 +34,7 @@
   --shadow-md: 0 4px 6px -1px rgb(16 53 56 / 7%), 0 12px 28px -6px rgb(16 53 56 / 12%);
   --shadow-lg: 0 24px 60px -12px rgb(16 53 56 / 32%);
   --header-height: 68px;
-  --sidebar-width: 232px;
+  --sidebar-width: 74px;
 }
 
 *,

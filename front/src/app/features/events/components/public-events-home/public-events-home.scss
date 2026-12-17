@@ -3,21 +3,21 @@
 .public-events-home {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-  max-width: 1540px;
+  gap: 32px;
+  max-width: 1390px;
   margin: auto;
-  padding: 8px clamp(14px, 2.8vw, 44px) 68px;
+  padding: 24px clamp(14px, 2.8vw, 44px) 68px;
 }
 
 .public-home-intro {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-inline: -1.5vw;
-  padding: clamp(24px, 2.5vw, 40px) 4.5vw;
-  border-radius: 14px;
+  margin-inline: 0;
+  padding: clamp(28px, 4vw, 62px);
+  border-radius: 24px;
   background:
-    linear-gradient(95deg, #0c3946 5%, #0c3946e8 32%, transparent 62%),
+    linear-gradient(95deg, #042f29 3%, #073d34e8 27%, #08353122 80%),
     url('/amigos.jpg') center 53% / cover;
   color: white;
 }
@@ -32,11 +32,8 @@
 
 .public-home-intro em {
   display: inline-block;
-  color: #ffca65;
-  font: italic bold 1.15em/0.85 Georgia, serif;
-  border-bottom: 4px solid;
-  border-radius: 40%;
-  transform: rotate(-4deg);
+  color: #79edbe;
+  font: inherit;
 }
 
 .public-home-intro-copy p {
@@ -53,12 +50,13 @@
     display: flex;
     gap: 9px;
     align-items: center;
-    border-radius: 30px;
-    border: 2px solid;
+    border-radius: 11px;
+    background: #ffffff14;
+    border: 1px solid #ffffff80;
     padding: 11px 20px;
     font-weight: 700;
     font-size: 14px;
-    &:first-child { background: #d34625; border-color: #d34625; }
+    &:first-child { background: #85f0c4; border-color: #85f0c4; color: #053429; }
     &:hover { background: white; color: var(--night); }
   }
 }
@@ -67,15 +65,13 @@
   display: grid;
   justify-items: center;
   gap: 6px;
-  align-self: flex-start;
-  margin-right: -3vw;
-  padding: 16px;
-  border-radius: 42% 33% 48% 32%;
-  background: #fff1dc;
+  align-self: flex-end;
+  padding: 18px;
+  border-radius: 18px;
+  background: #ffffffed;
   color: var(--night);
   text-align: center;
-  font: italic bold 22px/1.1 Georgia, serif;
-  transform: rotate(-7deg);
+  font: 700 17px/1.35 var(--font-ui);
 }
 
 .public-home-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -115,17 +111,19 @@
 .public-home-state p { margin: 0; }
 
 @media (max-width: 960px) {
-  .intro-note { transform: none; background: none; margin: 0; padding: 0; }
+  .intro-note { align-self: flex-start; background: none; margin: 0; padding: 0; }
   .intro-note span { display: none; }
   .public-home-intro { flex-direction: column; align-items: flex-start; gap: 12px; }
 }
 
 @media (max-width: 720px) {
+  .public-events-home {padding-top:14px;gap:24px}
+  .intro-links a:first-child{width:100%;justify-content:center}
   .public-home-intro {
     padding: 145px 18px 22px;
     background:
-      linear-gradient(transparent 16%, #0c3946 52%),
-      #0c3946 url('/amigos.jpg') 78% top / auto 224px no-repeat;
+      linear-gradient(transparent 16%, #063d32 52%),
+      #063d32 url('/amigos.jpg') 78% top / auto 224px no-repeat;
   }
   .public-home-intro h1 { font-size: clamp(25px, 7vw, 36px); }
   .intro-links { gap: 6px; }

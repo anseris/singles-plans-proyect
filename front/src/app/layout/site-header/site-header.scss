@@ -164,17 +164,8 @@
   .messages-panel { right: -54px; }
 }
 
-.nav-toggle { display: none; }
-@media (min-width: 1024px) {
-  #member-nav {
-    margin-top: 10px;
-    padding-top: 14px;
-    border-top: 1px solid rgb(255 255 255 / 22%);
-  }
-}
-
 #member-nav {
-  color: #f3f5ff;
+  color: #e1f7ed;
   font-size: 14px;
   font-weight: 600;
   a, button, summary {
@@ -202,20 +193,4 @@
     font-weight: 500;
   }
   a.active { background: var(--brand-gradient); }
-}
-@media (max-width: 1023px) {
-  .nav-toggle { display: block; padding: 8px; border: 0; background: transparent; color: var(--night); }
-  #member-nav {
-    display: none;
-    position: absolute;
-    top: 100%;
-    right: 0;
-    width: min(320px, 100vw);
-    max-height: 65dvh;
-    overflow: auto;
-    padding: 14px;
-    background: #192451;
-    border-radius: var(--radius-md);
-    &.open { display: block; }
-  }
 }

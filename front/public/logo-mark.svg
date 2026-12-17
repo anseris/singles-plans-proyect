@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" role="img" aria-labelledby="title">
   <title id="title">Plandeando</title>
-  <path fill="#f46a45" d="M32 71C21 60 2 45 2 31a30 30 0 1 1 60 0c0 14-19 29-30 40Z"/>
+  <path fill="#07865f" d="M32 71C21 60 2 45 2 31a30 30 0 1 1 60 0c0 14-19 29-30 40Z"/>
   <circle cx="32" cy="31" r="21" fill="#fff8ee"/>
   <circle cx="34" cy="22" r="4" fill="#ffb24c"/>
-  <path fill="#0c6471" d="m15 43 12-17 8 10 5-7 9 14a21 21 0 0 1-34 0Z"/>
-  <path fill="#1e9e9a" d="m23 50 17-21 9 14a21 21 0 0 1-26 7Z"/>
+  <path fill="#063d32" d="m15 43 12-17 8 10 5-7 9 14a21 21 0 0 1-34 0Z"/>
+  <path fill="#26bb8c" d="m23 50 17-21 9 14a21 21 0 0 1-26 7Z"/>
 </svg>

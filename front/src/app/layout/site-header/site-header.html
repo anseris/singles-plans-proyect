@@ -1,70 +1,103 @@
 <header class="site-header" [class.has-sidebar]="!!user()">
-  <a class="brand" routerLink="/eventos">
+  <a class="brand" (click)="onEscape()" routerLink="/eventos">
     <span class="brand-mark"><img src="logo-mark.svg" alt="" aria-hidden="true" /></span>
     <span>Plan<span class="brand-highlight">deando</span></span>
   </a>
+  <nav class="main-nav" aria-label="Explorar" (click)="onEscape()">
+    <a routerLink="/eventos" (click)="sectionSelected.emit('events')" routerLinkActive="active"
+      ><i class="pi pi-calendar" aria-hidden="true"></i><span class="nav-label">Eventos</span></a
+    >
+    <a routerLink="/viajes" (click)="sectionSelected.emit('trips')" routerLinkActive="active"
+      ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
+    >
+    <a routerLink="/seguidos" routerLinkActive="active"
+      ><i class="pi pi-users" aria-hidden="true"></i>Plandeamigos</a
+    >
+  </nav>
   <div class="header-actions">
     @if (user(); as currentUser) {
-      <div class="user-menu">
-        <button
-          class="user-menu-trigger"
-          type="button"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="menuOpen()"
-          (click)="toggleMenu()"
+      <div class="role-links" (click)="onEscape()">
+        <a routerLink="/eventos" routerLinkActive="active" title="Home"
+          ><i class="pi pi-home" aria-hidden="true"></i> Home</a
         >
-          <app-user-avatar
-            [name]="currentUser.name"
-            [avatarUrl]="currentUser.avatarUrl ?? ''"
-            size="small"
-          />
-          <span class="user-menu-name">{{ currentUser.name.split(' ')[0] }}</span>
-          <i class="pi pi-chevron-down user-menu-chevron" [class.is-open]="menuOpen()"></i>
-        </button>
-
-        @if (menuOpen()) {
-          <div class="user-menu-panel" role="menu">
-            <div class="user-menu-header">
-              <strong>{{ currentUser.name }}</strong>
-              <small>{{ currentUser.email }}</small>
-            </div>
-            <a
-              class="user-menu-item"
-              role="menuitem"
-              routerLink="/cuenta/perfil"
-              (click)="closeMenu()"
-            >
-              <i class="pi pi-user"></i>
-              Ver perfil
-            </a>
-            <a
-              class="user-menu-item"
-              role="menuitem"
-              routerLink="/cuenta/configuracion"
-              (click)="closeMenu()"
-            >
-              <i class="pi pi-cog"></i>
-              Configuración
-            </a>
-            <a
-              class="user-menu-item"
-              role="menuitem"
-              routerLink="/grupos/todos"
-              (click)="closeMenu()"
-              >Grupos</a
-            >
-            <button
-              class="user-menu-item user-menu-logout"
-              type="button"
-              role="menuitem"
-              (click)="closeMenu(); logoutRequested.emit()"
-            >
-              <i class="pi pi-sign-out"></i>
-              Salir
-            </button>
-          </div>
+        @if (currentUser.superusuario) {
+          <a routerLink="/organizador" routerLinkActive="active"
+            ><i class="pi pi-briefcase"></i> Página organizador</a
+          >
+        }
+        @if (isAdmin) {
+          <a routerLink="/administracion" routerLinkActive="active"
+            ><i class="pi pi-shield"></i> Administrador</a
+          >
         }
       </div>
+      <ng-template #account let-origin>
+        <div class="user-menu">
+          <button
+            class="user-menu-trigger"
+            type="button"
+            aria-haspopup="menu"
+            aria-label="Menú de usuario"
+            [attr.aria-expanded]="menuOpen() === origin"
+            (click)="toggleMenu(origin)"
+          >
+            <app-user-avatar
+              [name]="currentUser.name"
+              [avatarUrl]="currentUser.avatarUrl ?? ''"
+              size="small"
+            />
+            <span class="user-menu-name">{{ currentUser.name.split(' ')[0] }}</span>
+            <i
+              class="pi pi-chevron-down user-menu-chevron"
+              [class.is-open]="menuOpen() === origin"
+            ></i>
+          </button>
+
+          @if (menuOpen() === origin) {
+            <div class="user-menu-panel" role="menu">
+              <div class="user-menu-header">
+                <strong>{{ currentUser.name }}</strong>
+                <small>{{ currentUser.email }}</small>
+              </div>
+              <a
+                class="user-menu-item"
+                role="menuitem"
+                routerLink="/cuenta/perfil"
+                (click)="closeMenu()"
+              >
+                <i class="pi pi-user"></i>
+                Ver perfil
+              </a>
+              <a
+                class="user-menu-item"
+                role="menuitem"
+                routerLink="/cuenta/configuracion"
+                (click)="closeMenu()"
+              >
+                <i class="pi pi-cog"></i>
+                Configuración
+              </a>
+              <a
+                class="user-menu-item"
+                role="menuitem"
+                routerLink="/grupos/todos"
+                (click)="closeMenu()"
+                >Grupos</a
+              >
+              <button
+                class="user-menu-item user-menu-logout"
+                type="button"
+                role="menuitem"
+                (click)="closeMenu(); logoutRequested.emit()"
+              >
+                <i class="pi pi-sign-out"></i>
+                Salir
+              </button>
+            </div>
+          }
+        </div>
+      </ng-template>
+      <ng-container *ngTemplateOutlet="account; context: { $implicit: 'header' }" />
       <div class="messages-inbox">
         <button
           class="messages-trigger inbox-trigger"
@@ -176,44 +209,97 @@
             <span class="messages-badge">{{ pendingReviews() }}</span>
           </button>
         }
+      }
+      <ng-template #bell>
+        @if (isAdmin) {
+          <a
+            class="inbox-trigger"
+            routerLink="/administracion/notificaciones"
+            routerLinkActive="active"
+            [attr.aria-label]="notificationLabel()"
+            (click)="onEscape()"
+          >
+            <ng-container *ngTemplateOutlet="notificationContent" />
+          </a>
+        } @else {
+          <button
+            class="inbox-trigger"
+            type="button"
+            [attr.aria-label]="notificationLabel()"
+            (click)="onEscape(); notificationsRequested.emit()"
+          >
+            <ng-container *ngTemplateOutlet="notificationContent" />
+          </button>
+        }
+      </ng-template>
+      <ng-container *ngTemplateOutlet="bell" />
+      <div class="rail">
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-controls="member-nav"
+          [attr.aria-expanded]="navigationOpen()"
+          (click)="closeMenu(); closeMessages(); navigationOpen.set(!navigationOpen())"
+        >
+          <i class="pi pi-list"></i><span class="sp-visually-hidden">Menú</span>
+        </button>
         <a
-          class="inbox-trigger"
-          routerLink="/administracion/notificaciones"
+          routerLink="/eventos"
+          title="Home"
+          aria-label="Home"
           routerLinkActive="active"
-          [attr.aria-label]="notificationLabel()"
+          (click)="onEscape()"
+          ><i class="pi pi-home" aria-hidden="true"></i
+        ></a>
+        <hr />
+        <ng-container *ngTemplateOutlet="account; context: { $implicit: 'rail' }" />
+        <a
+          routerLink="/mensajes"
+          routerLinkActive="active"
+          title="Mensajes"
+          aria-label="Mensajes"
           (click)="onEscape()"
         >
-          <ng-container *ngTemplateOutlet="notificationContent" />
+          <i class="pi pi-comments" aria-hidden="true"></i>
         </a>
-      } @else {
-        <button
-          class="inbox-trigger"
-          type="button"
-          [attr.aria-label]="notificationLabel()"
-          (click)="onEscape(); notificationsRequested.emit()"
+        <ng-container *ngTemplateOutlet="bell" />
+        <a
+          routerLink="/cuenta/configuracion"
+          routerLinkActive="active"
+          title="Configuración"
+          aria-label="Configuración"
+          (click)="onEscape()"
         >
-          <ng-container *ngTemplateOutlet="notificationContent" />
-        </button>
-      }
-      <button
-        class="nav-toggle"
-        type="button"
-        aria-controls="member-nav"
-        [attr.aria-expanded]="navigationOpen()"
-        (click)="closeMenu(); closeMessages(); navigationOpen.set(!navigationOpen())"
-      >
-        Menú
-      </button>
+          <i class="pi pi-cog" aria-hidden="true"></i>
+        </a>
+        <hr />
+        @for (link of shortcuts; track link.url) {
+          <a
+            [routerLink]="link.url"
+            routerLinkActive="active"
+            [title]="link.label"
+            [attr.aria-label]="link.label"
+            (click)="onEscape()"
+          >
+            <i [class]="'pi pi-' + link.icon"></i>
+          </a>
+        }
+      </div>
       <nav
         id="member-nav"
         aria-label="Navegación principal"
         [class.open]="navigationOpen()"
         (click)="closeMenu(); closeMessages()"
       >
+        <button class="close-nav" type="button" (click)="onEscape()">
+          Cerrar menú <i class="pi pi-times"></i>
+        </button>
         @if (isAdmin) {
           <details name="member-sections" [open]="adminView()">
             <summary>
-              <a routerLink="/administracion" (click)="onEscape()">Administrador</a>
+              <a routerLink="/administracion" (click)="onEscape()"
+                ><i class="pi pi-shield"></i> Administrador</a
+              >
             </summary>
             <ng-template #tree let-items let-group="group">
               @for (item of items; track item.route) {
@@ -247,7 +333,9 @@
 
         <details name="member-sections" [open]="!adminView() && !organizerView()">
           <summary>
-            <a routerLink="/eventos" (click)="onEscape(); sectionSelected.emit('events')">Home</a>
+            <a routerLink="/eventos" (click)="onEscape(); sectionSelected.emit('events')"
+              ><i class="pi pi-home" aria-hidden="true"></i> Home</a
+            >
           </summary>
           <a
             routerLink="/eventos"
@@ -267,7 +355,9 @@
             [open]="following.isActive"
           >
             <summary>
-              <a routerLink="/seguidos/recibidas/aceptadas" (click)="onEscape()">Plandeamigos</a>
+              <a routerLink="/seguidos/recibidas/aceptadas" (click)="onEscape()"
+                ><i class="pi pi-users"></i> Plandeamigos</a
+              >
             </summary>
             @for (view of followViews; track view.path) {
               <a
@@ -284,7 +374,9 @@
         @if (currentUser.superusuario) {
           <details name="member-sections" [open]="organizerView()">
             <summary>
-              <a routerLink="/organizador" (click)="onEscape()">Página organizador</a>
+              <a routerLink="/organizador" (click)="onEscape()"
+                ><i class="pi pi-briefcase"></i> Página organizador</a
+              >
             </summary>
             <a routerLink="/organizador" [queryParams]="{ seccion: 'grupos' }" (click)="onEscape()"
               >Mis grupos</a
@@ -302,20 +394,4 @@
       <p-button label="Crear cuenta" icon="pi pi-plus" (onClick)="registerRequested.emit()" />
     }
   </div>
-  @if (!user()) {
-    <nav class="main-nav" aria-label="Navegación principal">
-      <a
-        routerLink="/eventos"
-        (click)="sectionSelected.emit('events')"
-        [class.active]="activeSection() === 'events' && !adminView() && !organizerView()"
-        ><i class="pi pi-calendar" aria-hidden="true"></i><span class="nav-label">Eventos</span></a
-      >
-      <a
-        routerLink="/viajes"
-        (click)="sectionSelected.emit('trips')"
-        [class.active]="activeSection() === 'trips' && !adminView() && !organizerView()"
-        ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
-      >
-    </nav>
-  }
 </header>

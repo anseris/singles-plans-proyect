@@ -20,6 +20,17 @@
     </div>
   </div>
   @if (page() === 'home') {
+    <section class="overview" aria-label="Resumen de la comunidad">
+      <a routerLink="/administracion/eventos/lista"><span aria-hidden="true"><i class="pi pi-calendar"></i></span>
+        Eventos publicados<strong>{{ loading() ? '…' : publishedCount() }}</strong></a>
+      <a routerLink="/administracion/notificaciones"><span aria-hidden="true"><i class="pi pi-clock"></i></span>
+        Eventos en revisión<strong>{{ loading() ? '…' : pendingCount() }}</strong></a>
+      <a routerLink="/administracion/eventos/grupos"><span aria-hidden="true"><i class="pi pi-users"></i></span>
+        Grupos<strong>{{ loading() ? '…' : groups().length }}</strong></a>
+      <a routerLink="/administracion/eventos/intereses"><span aria-hidden="true"><i class="pi pi-star"></i></span>
+        Intereses<strong>{{ loading() ? '…' : interests().length }}</strong></a>
+    </section>
+    <h2 class="overview-title">Áreas de gestión</h2>
     <section class="admin-navigation-grid" aria-label="Áreas de administración">
       <a class="admin-navigation-card" routerLink="/administracion/eventos">
         <span class="admin-navigation-icon event"

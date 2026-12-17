@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plandeando · Comparativa visual</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f1;color:#102f29;font:15px system-ui}
+header{background:white;padding:18px 4%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #d5e5dc}
+h1{font-size:21px;margin:0 auto 0 0;letter-spacing:-.7px}b{color:#087653}
+button,select{font:600 14px system-ui;padding:11px 15px;border-radius:10px;border:1px solid #c9ded6;background:white;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#07654e;color:white}
+button:disabled{opacity:.4;cursor:default}
+main{text-align:center;padding:0 2% 28px}p{font-size:14px;color:#425f56}
+img{max-width:100%;height:auto;max-height:calc(100vh - 156px);border-radius:8px;box-shadow:0 8px 32px #0637281c}
+@media(max-width:700px){header{gap:7px}h1,select{width:100%}button{flex:auto}}
+</style>
+<header><h1>Plandeando <b>· Comparativa visual</b></h1>
+<select aria-label="Pantalla">
+<option value="eventos">Eventos · Visitante</option>
+<option value="panel">Administración</option>
+<option value="viajes">Viajes</option>
+<option value="movil">Eventos · Móvil</option>
+<option value="personal">Eventos · Con sesión</option>
+<option value="ampliado">Eventos · Menú desplegado</option>
+<option value="perfil">Usuario · Cabecera</option>
+<option value="lateral">Usuario · Menú lateral</option>
+<option value="menu">Menú desplegado</option>
+<option value="listado">Listado de eventos</option>
+<option value="filtros">Filtros</option>
+<option value="acceso">Inicio de sesión</option>
+<option value="tablet">Eventos · Tablet</option>
+<option value="adminmovil">Administración · Móvil</option>
+<option value="amigos">Plandeamigos · Móvil</option>
+<option value="pequeno">Eventos · Móvil pequeño</option>
+</select>
+<button id="old">Anterior</button><button id="new">Emerald Premium</button>
+</header>
+<main><p aria-live="polite"></p><a target="_blank" rel="noopener"><img alt=""></a></main>
+<script>
+const select=document.querySelector('select'),old=document.querySelector('#old'),modern=document.querySelector('#new');
+function show(previous=false){
+ old.disabled=select.selectedIndex>3;
+ old.setAttribute('aria-pressed',String(previous));
+ modern.setAttribute('aria-pressed',String(!previous));
+ const file=(previous?'before':'after')+'-'+select.value+'.png';
+ document.querySelector('a').href=file;
+ const image=document.querySelector('img');
+ image.src=file;
+ image.alt=select.selectedOptions[0].text+' · '+(previous?'Anterior':'Emerald Premium');
+ document.querySelector('p').textContent=(old.disabled?'Solo propuesta':'Antes y después')+' · Datos de ejemplo · Pulsa la captura para ampliarla';
+}
+old.onclick=()=>show(true);
+modern.onclick=select.onchange=()=>show();
+show();
+</script>
+</html>

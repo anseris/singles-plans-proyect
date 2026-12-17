@@ -32,12 +32,18 @@ export class SiteHeader {
   readonly adminSections = adminSections;
   readonly followViews = followViews;
   readonly notificationsRequested = output<void>();
+  readonly shortcuts = [
+    { url: '/eventos', icon: 'calendar', label: 'Eventos' },
+    { url: '/viajes', icon: 'send', label: 'Viajes' },
+    { url: '/seguidos', icon: 'users', label: 'Plandeamigos' },
+    { url: '/grupos/todos', icon: 'communities', label: 'Grupos' },
+  ];
   readonly navigationOpen = signal(false);
   readonly loginRequested = output<void>();
   readonly registerRequested = output<void>();
   readonly logoutRequested = output<void>();
 
-  readonly menuOpen = signal(false);
+  readonly menuOpen = signal<'header' | 'rail' | null>(null);
   readonly messagesOpen = signal(false);
   readonly inbox = signal<ChatConversationSummary[]>([]);
   readonly inboxError = signal('');
@@ -100,14 +106,14 @@ export class SiteHeader {
     };
   }
 
-  toggleMenu(): void {
+  toggleMenu(origin: 'header' | 'rail'): void {
     this.navigationOpen.set(false);
-    this.menuOpen.update((open) => !open);
+    this.menuOpen.update((open) => open === origin ? null : origin);
     this.closeMessages();
   }
 
   closeMenu(): void {
-    this.menuOpen.set(false);
+    this.menuOpen.set(null);
   }
 
   toggleMessages(): void {
