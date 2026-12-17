@@ -24,6 +24,9 @@
     <h3>{{ trip().title }}</h3>
     <p class="trip-card-location"><i class="pi pi-map-marker"></i>{{ trip().destination }}</p>
     <p class="trip-card-dates"><i class="pi pi-calendar"></i>{{ dateRange() }}</p>
+    <p class="trip-card-attendees">
+      <i class="pi pi-users"></i>{{ attendeesLabel() }}
+    </p>
     @if (hasBus() || hasCoordinator()) {
       <div class="trip-card-features" aria-label="Servicios del viaje">
         @if (hasBus()) {

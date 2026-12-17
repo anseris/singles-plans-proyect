@@ -63,8 +63,22 @@
   font-weight: 700;
 }
 
-.trip-card-dates {
+.trip-card-dates,
+.trip-card-attendees {
   margin-top: 4px;
+}
+
+.trip-card-attendees {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 11px;
+
+  i {
+    color: var(--sea);
+  }
 }
 
 .trip-card-features {

@@ -122,6 +122,9 @@ describe('Administración de viajes y archivo de eventos', () => {
     const held = await book('form');
     assert.equal(held.status, 201);
     assert.equal(held.body.booking.status, 'pre_reserved');
+    assert.equal((await api('/api/trips/' + trip._id)).body.availableSeats, 0);
+    assert.equal((await api('/api/trips/' + trip._id)).body.bookedCount, 0);
+    assert.equal((await api('/api/trips')).body.find((item: { _id: string }) => item._id === String(trip._id)).bookedCount, 0);
     assert.equal((await book('simulated_card', tokenFor(other))).status, 409);
     for (const method of ['simulated_card', 'simulated_bizum']) {
       const confirmed = await book(method);
@@ -131,6 +134,7 @@ describe('Administración de viajes y archivo de eventos', () => {
       assert.equal(confirmed.body.booking.paymentMethod, method);
       assert.equal(confirmed.body.booking.totalPrice, 90);
     }
+    assert.equal((await api('/api/trips/' + trip._id)).body.bookedCount, 1);
     assert.equal((await book('form')).status, 409);
     const activities = (await api('/api/receipts', { token: followerToken })).body;
     assert.equal(activities.length, 1);
@@ -710,12 +714,14 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.equal(publicTrip.destination, 'San Sebastián');
     assert.equal(publicTrip.price, 150);
     assert.equal(publicTrip.createdBy, undefined);
+    assert.equal(publicTrip.bookedCount, 0);
 
     const detail = await api(`/api/trips/${created.body._id}`);
     assert.equal(detail.status, 200);
     assert.equal(detail.body.title, 'Escapada a la costa');
     assert.equal(detail.body.destination, 'San Sebastián');
     assert.equal(detail.body.createdBy, undefined);
+    assert.equal(detail.body.availableSeats, detail.body.capacity);
 
     assert.equal((await api('/api/trips/identificador-invalido')).status, 404);
   });

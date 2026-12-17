@@ -29,6 +29,10 @@ export class TripCard {
     }).format(this.trip().price),
   );
   readonly hasBus = computed(() => this.trip().bus?.enabled ?? false);
+  readonly attendeesLabel = computed(() => {
+    const count = this.trip().bookedCount ?? 0;
+    return count === 1 ? '1 persona apuntada' : `${count} personas apuntadas`;
+  });
   readonly hasCoordinator = computed(() => this.trip().coordinator ?? false);
 
   private formatDate(value: string): string {

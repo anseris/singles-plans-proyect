@@ -73,7 +73,7 @@
             <span>
               <i class="pi pi-sun"></i>{{ item.days }} {{ item.days === 1 ? 'día' : 'días' }}
             </span>
-            <span><i class="pi pi-users"></i>{{ item.capacity }} plazas</span>
+            <span><i class="pi pi-users"></i>{{ seatsLabel() }}</span>
             <span><i class="pi pi-user"></i>{{ ageRangeLabel() }}</span>
             @if (item.coordinator) {
               <span class="trip-detail-coordinator">
@@ -89,6 +89,69 @@
         </div>
       </div>
     </article>
+
+    <section class="trip-summary" aria-label="Resumen y condiciones del viaje">
+      <dl class="trip-summary-facts">
+        <div class="trip-summary-price">
+          <dt>Precio final</dt>
+          <dd>
+            <strong>{{ priceLabel() }}</strong>
+            <small>por persona · seguro y autobús opcionales se suman al total</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Fechas</dt>
+          <dd>{{ dateRange() }} · {{ item.days }} {{ item.days === 1 ? 'día' : 'días' }}</dd>
+        </div>
+        <div>
+          <dt>Plazas</dt>
+          <dd>{{ seatsLabel() }}</dd>
+        </div>
+        <div>
+          <dt>Transporte</dt>
+          <dd>{{ transportLabel() }}</dd>
+        </div>
+        @if (hasHotel() && item.hotel.name) {
+          <div>
+            <dt>Alojamiento</dt>
+            <dd>{{ item.hotel.name }}</dd>
+          </div>
+        }
+        @if (hasItinerary()) {
+          <div>
+            <dt>Itinerario</dt>
+            <dd>{{ item.itinerary.length }} {{ item.itinerary.length === 1 ? 'día planificado' : 'días planificados' }}</dd>
+          </div>
+        }
+      </dl>
+
+      <div class="trip-summary-lists">
+        <details class="trip-summary-box includes">
+          <summary><i class="pi pi-check" aria-hidden="true"></i> Incluye</summary>
+          @if (item.moreInfo.includes) {
+            <app-rich-text [html]="item.moreInfo.includes" />
+          } @else {
+            <p>El organizador aún no ha detallado lo que incluye.</p>
+          }
+        </details>
+        <details class="trip-summary-box excludes">
+          <summary><i class="pi pi-times" aria-hidden="true"></i> No incluye</summary>
+          @if (item.moreInfo.excludes) {
+            <app-rich-text [html]="item.moreInfo.excludes" />
+          } @else {
+            <p>El organizador aún no ha detallado lo que no incluye.</p>
+          }
+        </details>
+        <details class="trip-summary-box cancellation">
+          <summary><i class="pi pi-ban" aria-hidden="true"></i> Condiciones de cancelación</summary>
+          @if (item.cancellationPolicy) {
+            <app-rich-text [html]="item.cancellationPolicy" />
+          } @else {
+            <p>Este viaje no tiene condiciones de cancelación publicadas.</p>
+          }
+        </details>
+      </div>
+    </section>
 
     <div class="trip-detail-layout">
       <div class="trip-detail-main">

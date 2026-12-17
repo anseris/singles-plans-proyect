@@ -58,6 +58,8 @@ export interface TripItem {
   days: number;
   price: number;
   capacity: number;
+  availableSeats?: number;
+  bookedCount?: number;
   imageUrl: string;
   detailImageUrl: string;
   itinerary: TripItineraryDay[];

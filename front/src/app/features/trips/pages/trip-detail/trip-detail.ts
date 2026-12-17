@@ -87,6 +87,25 @@ export class TripDetailPage {
     return ageRange ? `${ageRange.min}–${ageRange.max} años` : 'Cualquier edad';
   });
   readonly priceLabel = computed(() => this.formatPrice(this.trip()?.price ?? 0));
+  readonly seatsLabel = computed(() => {
+    const trip = this.trip();
+    if (!trip) return '';
+    const left = trip.availableSeats;
+    if (left === undefined) return `${trip.capacity} plazas`;
+    return left > 0
+      ? `${left} de ${trip.capacity} plazas disponibles`
+      : `Completo · ${trip.capacity} plazas`;
+  });
+  readonly transportLabel = computed(() => {
+    const trip = this.trip();
+    if (!trip) return '';
+    const parts: string[] = [];
+    if (this.hasBus()) {
+      parts.push(`Autobús con ${trip.bus.stops.length} ${trip.bus.stops.length === 1 ? 'parada' : 'paradas'}`);
+    }
+    if (trip.coordinator) parts.push('con coordinador');
+    return parts.length ? parts.join(' · ') : 'Transporte no incluido';
+  });
   readonly hasItinerary = computed(() => (this.trip()?.itinerary.length ?? 0) > 0);
   readonly hasHotel = computed(() => {
     const hotel = this.trip()?.hotel;

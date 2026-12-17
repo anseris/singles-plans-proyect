@@ -80,6 +80,21 @@ describe('TripCard', () => {
     expect(element.querySelector('.trip-card-features')).toBeNull();
   });
 
+  it('indica cuántas personas están apuntadas', () => {
+    const fixture = TestBed.createComponent(TripCard);
+    const attendees = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('.trip-card-attendees')?.textContent;
+    fixture.componentRef.setInput('trip', { ...sampleTrip, bookedCount: 3 });
+    fixture.detectChanges();
+    expect(attendees()).toContain('3 personas apuntadas');
+    fixture.componentRef.setInput('trip', { ...sampleTrip, bookedCount: 1 });
+    fixture.detectChanges();
+    expect(attendees()).toContain('1 persona apuntada');
+    fixture.componentRef.setInput('trip', sampleTrip);
+    fixture.detectChanges();
+    expect(attendees()).toContain('0 personas apuntadas');
+  });
+
   it('muestra indicadores para autobús y coordinador cuando están disponibles', () => {
     const fixture = TestBed.createComponent(TripCard);
     fixture.componentRef.setInput('trip', {

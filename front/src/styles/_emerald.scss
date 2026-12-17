@@ -557,6 +557,9 @@ app-root {
     margin-inline: auto;
   }
 }
+app-root:has(app-trip-detail) {
+  --page-width: 1560px;
+}
 .site-header .user-menu-panel {
   max-height: calc(100dvh - 100px);
   overflow: auto;

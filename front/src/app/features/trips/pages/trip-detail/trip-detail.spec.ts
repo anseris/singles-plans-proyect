@@ -87,6 +87,37 @@ describe('TripDetailPage', () => {
     expect(fixture.componentInstance.cancelled()).toBe(false);
   });
 
+  it('muestra de forma visible precio, plazas, inclusiones, exclusiones y cancelación', async () => {
+    const fixture = await render({
+      ...sampleTrip,
+      availableSeats: 4,
+      moreInfo: { offers: '', includes: '<p>Desayuno diario</p>', excludes: '<p>Vuelos</p>' },
+      cancellationPolicy: '<p>Hasta siete días antes</p>',
+      bus: {
+        enabled: true,
+        stops: [{ province: 'Madrid', locality: 'Madrid', location: 'Estación', latitude: null, longitude: null, price: 10 }],
+      },
+    });
+    const summary: HTMLElement = fixture.nativeElement.querySelector('.trip-summary');
+
+    expect(summary.querySelector('.trip-summary-price')?.textContent).toContain('250');
+    expect(summary.textContent).toContain('4 de 12 plazas disponibles');
+    expect(summary.textContent).toContain('Autobús con 1 parada');
+    expect(summary.querySelectorAll('details[open]').length).toBe(0);
+    expect(summary.querySelector('.includes')?.textContent).toContain('Desayuno diario');
+    expect(summary.querySelector('.excludes')?.textContent).toContain('Vuelos');
+    expect(summary.querySelector('.cancellation')?.textContent).toContain('Hasta siete días antes');
+  });
+
+  it('avisa cuando faltan datos y cuando el viaje está completo', async () => {
+    const fixture = await render({ ...sampleTrip, availableSeats: 0 });
+    const text = fixture.nativeElement.querySelector('.trip-summary').textContent as string;
+
+    expect(text).toContain('Completo · 12 plazas');
+    expect(text).toContain('Transporte no incluido');
+    expect(text).toContain('no tiene condiciones de cancelación publicadas');
+  });
+
   it('shows every offered insurance and the age range', async () => {
     const fixture = await render(sampleTrip);
     const text = fixture.nativeElement.textContent as string;
