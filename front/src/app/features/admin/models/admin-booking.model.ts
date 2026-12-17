@@ -23,6 +23,16 @@ export interface BookingDetails extends BookingSummary {
   insurances: { name: string; price: number }[];
   busStop: { province: string; locality: string; location: string; price: number } | null;
   acceptedTerms: boolean;
+  documents?: BookingDocument[];
+}
+
+export interface BookingDocument {
+  _id: string;
+  kind: 'voucher' | 'document';
+  name: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
 }
 
 export interface BookingList {

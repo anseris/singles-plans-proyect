@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { UiButton, UiDialog, UiInputText, UiTag } from '../../../../shared/design-system';
 import { AdminNotifications } from '../../data-access/admin-notifications.service';
 import { AdminService } from '../../data-access/admin.service';
@@ -63,6 +63,9 @@ export class AdminBookings {
   readonly action = signal<BookingAction | null>(null);
   readonly channel = signal<BookingChannel | null>(null);
   message = '';
+  documentKind: 'voucher' | 'document' = 'voucher';
+  documentName = '';
+  documentFile: File | null = null;
 
   filter(status: string, paymentMethod: string, pending: boolean): void {
     this.filters.set({ status, paymentMethod, pending, page: 1 });
@@ -95,8 +98,47 @@ export class AdminBookings {
     this.channel.set(null);
     this.action.set(null);
     this.message = '';
+    this.documentName = '';
+    this.documentFile = null;
+    this.documentKind = 'voucher';
     this.error.set('');
     if (this.query.has('reserva')) this.clearQuery();
+  }
+
+  async uploadDocument(id: string): Promise<void> {
+    const file = this.documentFile;
+    if (!file || !this.documentName.trim() || this.busy()) return;
+    await this.mutateDocuments(
+      () => this.api.uploadBookingDocument(id, file, this.documentKind, this.documentName.trim()),
+      'Documento subido.',
+    );
+    if (!this.error()) {
+      this.documentName = '';
+      this.documentFile = null;
+    }
+  }
+
+  async removeDocument(id: string, documentId: string): Promise<void> {
+    if (this.busy()) return;
+    await this.mutateDocuments(() => this.api.removeBookingDocument(id, documentId), 'Documento eliminado.');
+  }
+
+  private async mutateDocuments(call: () => Observable<unknown>, success: string): Promise<void> {
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(call());
+      this.notice.set(success);
+      this.documentFile = null;
+      this.details.reload();
+    } catch (error: unknown) {
+      this.error.set(
+        (error as { error?: { message?: string } }).error?.message ||
+          'No se pudo completar la operación.',
+      );
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   async submit(): Promise<void> {

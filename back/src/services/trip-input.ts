@@ -55,6 +55,7 @@ export interface TripInputFields {
     }>;
   };
   coordinator: boolean;
+  coordinatorContact: { name: string; phone: string; email: string };
 }
 
 /**
@@ -304,6 +305,19 @@ export function parseTripInput(input: Record<string, unknown>): {
     : [];
 
   const coordinator = input['coordinator'] === true;
+  const rawContact =
+    typeof input['coordinatorContact'] === 'object' && input['coordinatorContact'] !== null
+      ? (input['coordinatorContact'] as Record<string, unknown>)
+      : {};
+  const coordinatorContact = coordinator
+    ? {
+        name: text(rawContact['name'], 120),
+        phone: text(rawContact['phone'], 30),
+        email: text(rawContact['email'], 160).toLowerCase(),
+      }
+    : { name: '', phone: '', email: '' };
+  if (coordinatorContact.phone && !/^[+()\d\s.-]{6,30}$/.test(coordinatorContact.phone)) valid = false;
+  if (coordinatorContact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(coordinatorContact.email)) valid = false;
 
   return {
     valid,
@@ -328,6 +342,7 @@ export function parseTripInput(input: Record<string, unknown>): {
       cancellationPolicy,
       bus: { enabled: busEnabled, stops },
       coordinator,
+      coordinatorContact,
     },
   };
 }

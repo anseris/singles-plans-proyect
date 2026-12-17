@@ -7,6 +7,13 @@ import { User } from '../models/user.model.js';
 import { createMailer, readSmtpConfig } from '../services/smtp.js';
 import { sendAdminMessage } from '../services/admin-message.js';
 import { getContactDecision } from '../services/contact-permission.js';
+import {
+  MAX_DOCUMENTS_PER_BOOKING,
+  matchesSignature,
+  removeTripDocument,
+  saveTripDocument,
+  sendTripDocument,
+} from '../services/trip-documents.js';
 
 const tripFields = 'title destination startsAt endsAt';
 const missing = { message: 'No se encontró la reserva.' };
@@ -127,4 +134,57 @@ export async function contactBooking(req: AuthenticatedRequest, res: Response): 
     await sendAdminMessage(sender, String(recipient._id), 'Reserva de ' + title + '\n\n' + text);
   }
   res.json({ message: channel === 'email' ? 'Correo enviado.' : 'Mensaje enviado en Plandeando.' });
+}
+
+export async function addBookingDocument(req: Request, res: Response): Promise<void> {
+  const id = req.params['id'];
+  const file = req.file;
+  const kind = req.body?.kind;
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (!file || (kind !== 'voucher' && kind !== 'document') || !name || name.length > 120 ||
+      !matchesSignature(file.buffer, file.mimetype)) {
+    res.status(400).json({ message: 'Adjunta un PDF, JPG o PNG válido, elige el tipo y escribe un nombre de hasta 120 caracteres.' });
+    return;
+  }
+  const booking = isObjectIdOrHexString(id) ? await TripBooking.findById(id).select('documents') : null;
+  if (!booking) {
+    res.status(404).json(missing);
+    return;
+  }
+  if (booking.documents.length >= MAX_DOCUMENTS_PER_BOOKING) {
+    res.status(409).json({ message: `Una reserva admite hasta ${MAX_DOCUMENTS_PER_BOOKING} documentos.` });
+    return;
+  }
+  const fileName = await saveTripDocument(file.buffer, file.mimetype);
+  booking.documents.push({ kind, name, fileName, mimeType: file.mimetype, size: file.size, uploadedAt: new Date() });
+  await booking.save();
+  const added = booking.documents[booking.documents.length - 1]!;
+  res.status(201).json({ id: added._id, kind, name, mimeType: added.mimeType, size: added.size, uploadedAt: added.uploadedAt });
+}
+
+export async function removeBookingDocument(req: Request, res: Response): Promise<void> {
+  const { id, documentId } = req.params;
+  const booking = isObjectIdOrHexString(id) && isObjectIdOrHexString(documentId)
+    ? await TripBooking.findById(id).select('documents')
+    : null;
+  const document = booking?.documents.find((item) => String(item._id) === documentId);
+  if (!booking || !document) {
+    res.status(404).json({ message: 'No se encontró el documento.' });
+    return;
+  }
+  const fileName = document.fileName;
+  await TripBooking.updateOne({ _id: id }, { $pull: { documents: { _id: documentId } } });
+  await removeTripDocument(fileName);
+  res.json({ ok: true });
+}
+
+export async function downloadBookingDocument(req: Request, res: Response): Promise<void> {
+  const { id, documentId } = req.params;
+  const booking = isObjectIdOrHexString(id) ? await TripBooking.findById(id).select('documents').lean() : null;
+  const document = booking?.documents.find((item) => String(item._id) === documentId);
+  if (!document) {
+    res.status(404).json({ message: 'No se encontró el documento.' });
+    return;
+  }
+  sendTripDocument(res, document);
 }

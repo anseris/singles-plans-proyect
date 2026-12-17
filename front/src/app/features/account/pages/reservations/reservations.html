@@ -1,0 +1,42 @@
+<section class="reservations">
+  <header>
+    <h1>Mis reservas</h1>
+    <p>Consulta el estado, los pagos y los bonos de tus viajes.</p>
+  </header>
+  @if (reservations.isLoading()) {
+    <p role="status">Cargando reservas…</p>
+  } @else if (reservations.error()) {
+    <p role="alert">No se pudieron cargar tus reservas. Inténtalo de nuevo más tarde.</p>
+  } @else {
+    @for (item of reservations.value() ?? []; track item._id) {
+      <article>
+        <div>
+          <h2>{{ item.trip.title }}</h2>
+          <p>
+            {{ item.trip.destination }} · {{ item.trip.startsAt | date: 'dd/MM/yyyy' }} –
+            {{ item.trip.endsAt | date: 'dd/MM/yyyy' }}
+          </p>
+          <p>
+            <span class="badge" [class.ok]="item.status === 'active'">{{
+              item.status === 'active' ? 'Reserva confirmada' : 'Prerreserva'
+            }}</span>
+            <span class="badge" [class.ok]="item.paid">{{
+              item.paid ? 'Pago registrado' : 'Pago pendiente'
+            }}</span>
+            @if (item.documentCount) {
+              <span class="badge ok">{{ item.documentCount }} documento(s)</span>
+            }
+          </p>
+        </div>
+        <div class="side">
+          <strong>{{ item.totalPrice | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</strong>
+          <a [routerLink]="['/cuenta/reservas', item._id]">Abrir panel</a>
+        </div>
+      </article>
+    } @empty {
+      <p class="empty">
+        Todavía no tienes reservas. <a routerLink="/viajes">Descubre los viajes disponibles</a>.
+      </p>
+    }
+  }
+</section>

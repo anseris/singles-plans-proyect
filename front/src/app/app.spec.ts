@@ -981,9 +981,9 @@ describe('App', () => {
 
     fixture.detectChanges();
     expect(app.eventStep()).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('.event-wizard-progress li')).toHaveLength(10);
+    expect(fixture.nativeElement.querySelectorAll('.event-wizard-progress li')).toHaveLength(12);
     const stepIndicator = fixture.nativeElement.querySelector('.event-wizard-progress') as HTMLOListElement;
-    expect(stepIndicator.querySelectorAll('li small').length).toBe(10);
+    expect(stepIndicator.querySelectorAll('li small').length).toBe(12);
     expect(stepIndicator.classList.contains('wizard-progress')).toBe(false);
     expect(window.getComputedStyle(stepIndicator).display).toBe('grid');
     expect(fixture.nativeElement.querySelector('.event-wizard-progress li.current')?.textContent).toContain('Nombre');

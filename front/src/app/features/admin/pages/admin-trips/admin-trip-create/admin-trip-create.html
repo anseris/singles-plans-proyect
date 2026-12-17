@@ -377,6 +377,19 @@
               <small>Indica si el viaje cuenta con una persona coordinadora.</small>
             </span>
           </label>
+          @if (draft.coordinator) {
+            <div class="trip-field-grid">
+              <label>Nombre del coordinador
+                <input pInputText name="coordinatorName" maxlength="120" [(ngModel)]="draft.coordinatorContact!.name" />
+              </label>
+              <label>Teléfono de contacto
+                <input pInputText type="tel" name="coordinatorPhone" maxlength="30" [(ngModel)]="draft.coordinatorContact!.phone" />
+              </label>
+              <label>Correo de contacto
+                <input pInputText type="email" name="coordinatorEmail" maxlength="160" [(ngModel)]="draft.coordinatorContact!.email" />
+              </label>
+            </div>
+          }
         </section>
       } @else if (step.key === 'price') {
         <section class="trip-step">

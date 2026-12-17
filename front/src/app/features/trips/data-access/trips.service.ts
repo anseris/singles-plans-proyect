@@ -11,7 +11,13 @@ interface MyBooking {
   updatedAt: string;
   totalPrice: number;
 }
-import type { TripBookingInput, TripBookingResult, TripItem } from '../models/trip.model';
+import type {
+  TravelerReservation,
+  TravelerReservationSummary,
+  TripBookingInput,
+  TripBookingResult,
+  TripItem,
+} from '../models/trip.model';
 
 export interface PaymentNotice {
   id: string;
@@ -76,6 +82,26 @@ export class TripsService {
       tap(() => {
         if (action === 'cancel') this.changes.next();
       }),
+    );
+  }
+
+  reservations(): Observable<TravelerReservationSummary[]> {
+    return this.http.get<TravelerReservationSummary[]>('/api/trips/mine/reservations');
+  }
+
+  reservation(id: string): Observable<TravelerReservation> {
+    return this.http.get<TravelerReservation>(
+      '/api/trips/mine/reservations/' + encodeURIComponent(id),
+    );
+  }
+
+  reservationDocument(id: string, documentId: string): Observable<Blob> {
+    return this.http.get(
+      '/api/trips/mine/reservations/' +
+        encodeURIComponent(id) +
+        '/documents/' +
+        encodeURIComponent(documentId),
+      { responseType: 'blob' },
     );
   }
 

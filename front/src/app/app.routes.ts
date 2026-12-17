@@ -92,6 +92,18 @@ export const routes: Routes = [
     path: 'cuenta/agenda',
     loadComponent: () => import('./features/account/pages/agenda/agenda').then((m) => m.AgendaPage),
   },
+  {
+    path: 'cuenta/reservas',
+    loadComponent: () =>
+      import('./features/account/pages/reservations/reservations').then((m) => m.ReservationsPage),
+  },
+  {
+    path: 'cuenta/reservas/:id',
+    loadComponent: () =>
+      import('./features/account/pages/reservation-panel/reservation-panel').then(
+        (m) => m.ReservationPanelPage,
+      ),
+  },
   { path: 'cuenta/perfil', component: ProfilePage },
   { path: 'cuenta/configuracion', component: SettingsPage },
   { path: 'mensajes', component: MessagesPage },

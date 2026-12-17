@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   BookingAction, BookingChannel, BookingDetails, BookingList,
 } from '../models/admin-booking.model';
 import type { AdminPayment, AdminPaymentList, PaymentKind } from '../models/admin-payment.model';
@@ -85,6 +85,20 @@ export class AdminService {
     return this.http.patch('/api/admin/bookings/' + encodeURIComponent(booking._id), {
       action, updatedAt: booking.updatedAt,
     });
+  }
+
+  uploadBookingDocument(id: string, file: File, kind: string, name: string) {
+    const form = new FormData();
+    form.append('kind', kind);
+    form.append('name', name);
+    form.append('file', file);
+    return this.http.post('/api/admin/bookings/' + encodeURIComponent(id) + '/documents', form);
+  }
+
+  removeBookingDocument(id: string, documentId: string) {
+    return this.http.delete(
+      '/api/admin/bookings/' + encodeURIComponent(id) + '/documents/' + encodeURIComponent(documentId),
+    );
   }
 
   contactBooking(id: string, channel: BookingChannel, message: string) {

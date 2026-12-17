@@ -77,6 +77,10 @@
                 <i class="pi pi-agenda" aria-hidden="true"></i>
                 Mi agenda
               </a>
+              <a class="user-menu-item" role="menuitem" routerLink="/cuenta/reservas" (click)="closeMenu()">
+                <i class="pi pi-send" aria-hidden="true"></i>
+                Mis reservas
+              </a>
               <a
                 class="user-menu-item"
                 role="menuitem"
@@ -366,6 +370,12 @@
             ariaCurrentWhenActive="page"
             (click)="onEscape()"
           >Mi agenda</a>
+          <a
+            routerLink="/cuenta/reservas"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="onEscape()"
+          >Mis reservas</a>
           <details
             routerLinkActive="current"
             #following="routerLinkActive"

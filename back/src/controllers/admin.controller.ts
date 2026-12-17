@@ -590,7 +590,7 @@ export async function restoreEvent(req: Request, res: Response, next: NextFuncti
 
 export async function listTrips(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const trips = await Trip.find().sort({ startsAt: 1, createdAt: -1 }).lean();
+    const trips = await Trip.find().select('+coordinatorContact').sort({ startsAt: 1, createdAt: -1 }).lean();
     res.json(trips);
   } catch (error) {
     next(error);
@@ -627,7 +627,7 @@ export async function updateTrip(req: Request, res: Response, next: NextFunction
       return;
     }
     const trip = await updatePlan('trips', String(id), input.fields.capacity,
-      () => Trip.findByIdAndUpdate(id, input.fields, { new: true, runValidators: true }).exec());
+      () => Trip.findByIdAndUpdate(id, input.fields, { new: true, runValidators: true }).select('+coordinatorContact').exec());
     if (!trip) {
       res.status(404).json({ message: 'No se encontró el viaje.' });
       return;

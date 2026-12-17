@@ -46,6 +46,12 @@ export interface TripBus {
   stops: TripBusStop[];
 }
 
+export interface TripCoordinatorContact {
+  name: string;
+  phone: string;
+  email: string;
+}
+
 export interface TripItem {
   _id: string;
   title: string;
@@ -71,6 +77,7 @@ export interface TripItem {
   cancellationPolicy: string;
   bus: TripBus;
   coordinator: boolean;
+  coordinatorContact?: TripCoordinatorContact;
   createdAt: string;
 }
 
@@ -97,6 +104,56 @@ export interface TripBookingInput {
   insuranceIds: string[];
   busStopIndex: number | null;
   acceptedTerms: boolean;
+}
+
+export interface TravelerReservationSummary {
+  _id: string;
+  status: 'active' | 'pre_reserved';
+  totalPrice: number;
+  paid: boolean;
+  documentCount: number;
+  trip: { _id: string; title: string; destination: string; startsAt: string; endsAt: string; imageUrl: string };
+}
+
+export interface TravelerDocument {
+  id: string;
+  kind: 'voucher' | 'document';
+  name: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface TravelerReservation {
+  _id: string;
+  status: 'active' | 'pre_reserved';
+  createdAt: string;
+  updatedAt: string;
+  trip: {
+    _id: string;
+    title: string;
+    destination: string;
+    startsAt: string;
+    endsAt: string;
+    days: number;
+    imageUrl: string;
+    itinerary: TripItineraryDay[];
+    hotel: { name: string; location: string; website: string };
+    cancellationPolicy: string;
+  };
+  payment: {
+    status: 'paid' | 'pending';
+    method?: TripPaymentMethod;
+    paidAt: string | null;
+    basePrice: number;
+    insuranceTotal: number;
+    busTotal: number;
+    totalPrice: number;
+  };
+  insurances: { name: string; price: number }[];
+  busStop: { province: string; locality: string; location: string; price: number } | null;
+  documents: TravelerDocument[];
+  coordinator: TripCoordinatorContact | null;
 }
 
 export interface TripBookingResult {

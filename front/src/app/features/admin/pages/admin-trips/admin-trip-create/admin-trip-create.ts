@@ -119,6 +119,7 @@ function emptyTrip(): CreateAdminTripInput {
     cancellationPolicy: '',
     bus: { enabled: false, stops: [] },
     coordinator: false,
+    coordinatorContact: { name: '', phone: '', email: '' },
   };
 }
 
@@ -288,6 +289,7 @@ export class AdminTripCreateWizard {
         hotel: { ...emptyHotel(), ...trip.hotel },
         insurances: trip.insurances.map((insurance) => ({ ...insurance })),
         bus: { enabled: trip.bus.enabled, stops: trip.bus.stops.map((stop) => ({ ...stop })) },
+        coordinatorContact: { name: '', phone: '', email: '', ...trip.coordinatorContact },
       };
       this.selectedInsuranceIds.set(trip.insurances.map((insurance) => insurance.id));
       this.ageRangeEnabled.set(Boolean(trip.ageRange));
@@ -730,6 +732,13 @@ export class AdminTripCreateWizard {
       ageRange: this.ageRangeEnabled()
         ? { min: Number(this.ageMinimum), max: Number(this.ageMaximum) }
         : null,
+      coordinatorContact: this.draft.coordinator
+        ? {
+            name: (this.draft.coordinatorContact?.name ?? '').trim(),
+            phone: (this.draft.coordinatorContact?.phone ?? '').trim(),
+            email: (this.draft.coordinatorContact?.email ?? '').trim(),
+          }
+        : { name: '', phone: '', email: '' },
       bus: {
         enabled: this.draft.bus.enabled,
         stops: this.draft.bus.enabled

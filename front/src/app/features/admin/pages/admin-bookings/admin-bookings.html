@@ -279,6 +279,37 @@
           <dt>Condiciones</dt>
           <dd>{{ item.acceptedTerms ? 'Aceptadas' : 'Sin aceptar' }}</dd>
         </dl>
+        @if (item.status !== 'cancelled') {
+          <section class="booking-documents" aria-label="Bonos y documentos del viajero">
+            <h4>Bonos y documentos</h4>
+            @for (document of item.documents ?? []; track document._id) {
+              <p class="booking-document">
+                <span>{{ document.kind === 'voucher' ? 'Bono' : 'Documento' }} · {{ document.name }}</span>
+                <button type="button" class="icon-action" [disabled]="busy()" (click)="removeDocument(item._id, document._id)">Eliminar</button>
+              </p>
+            } @empty {
+              <p>Aún no hay documentos para el viajero.</p>
+            }
+            <div class="booking-document-form">
+              <label>Tipo
+                <select pInputText [(ngModel)]="documentKind" [disabled]="busy()">
+                  <option value="voucher">Bono</option>
+                  <option value="document">Documento</option>
+                </select>
+              </label>
+              <label>Nombre
+                <input pInputText maxlength="120" [(ngModel)]="documentName" [disabled]="busy()" />
+              </label>
+              <span id="booking-file-help">PDF, JPG o PNG · máximo 5 MB</span>
+              <input id="booking-file" class="booking-file-input" type="file" accept="application/pdf,image/jpeg,image/png" [disabled]="busy()" aria-describedby="booking-file-help" (change)="documentFile = $event.target.files?.[0] ?? null" />
+              <label for="booking-file" class="booking-file-attach"><i class="pi pi-paperclip" aria-hidden="true"></i> Adjuntar archivo</label>
+              @if (documentFile; as file) {
+                <span class="booking-file-name">{{ file.name }}</span>
+              }
+              <p-button size="small" label="Subir documento" icon="pi pi-upload" [loading]="busy()" [disabled]="!documentName.trim() || !documentFile" (onClick)="uploadDocument(item._id)" />
+            </div>
+          </section>
+        }
         <div class="controls">
           @if (item.adminPending) {
             <p-button

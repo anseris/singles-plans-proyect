@@ -57,6 +57,48 @@ h3,
 strong {
   overflow-wrap: anywhere;
 }
+.booking-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.booking-document-form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.booking-document-form > label:not(.booking-file-attach) {
+  width: 100%;
+}
+.booking-file-attach {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.booking-file-input:focus-visible + .booking-file-attach {
+  outline: 2px solid var(--sea);
+  outline-offset: 2px;
+}
+.booking-file-input:disabled + .booking-file-attach {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.booking-file-name {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 760px) {
   .admin-event {
     flex-wrap: wrap;

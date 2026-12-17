@@ -1,8 +1,9 @@
-import { listBookings, bookingDetails, updateBooking, contactBooking } from '../controllers/admin-bookings.controller.js';
+import { listBookings, bookingDetails, updateBooking, contactBooking, addBookingDocument, removeBookingDocument, downloadBookingDocument } from '../controllers/admin-bookings.controller.js';
 import { listPayments, paymentAction } from '../controllers/admin-payments.controller.js';
 import { Router } from 'express';
 import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 import { uploadAvatar } from '../middleware/upload.middleware.js';
+import { uploadTripDocument } from '../services/trip-documents.js';
 import {
   createAvatarOption,
   deleteAvatarOption,
@@ -57,6 +58,9 @@ router.get('/bookings', listBookings);
 router.get('/bookings/:id', bookingDetails);
 router.patch('/bookings/:id', updateBooking);
 router.post('/bookings/:id/message', contactBooking);
+router.post('/bookings/:id/documents', uploadTripDocument, addBookingDocument);
+router.get('/bookings/:id/documents/:documentId', downloadBookingDocument);
+router.delete('/bookings/:id/documents/:documentId', removeBookingDocument);
 
 router.get('/groups', listGroups);
 router.delete('/groups/:id', deleteGroup);

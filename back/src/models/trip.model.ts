@@ -64,6 +64,15 @@ const busSchema = new Schema(
   { _id: false },
 );
 
+const coordinatorContactSchema = new Schema(
+  {
+    name: { type: String, trim: true, maxlength: 120, default: '' },
+    phone: { type: String, trim: true, maxlength: 30, default: '' },
+    email: { type: String, trim: true, lowercase: true, maxlength: 160, default: '' },
+  },
+  { _id: false },
+);
+
 const ageRangeSchema = new Schema(
   {
     min: { type: Number, min: 18, max: 100, required: true },
@@ -94,6 +103,7 @@ const tripSchema = new Schema(
     cancellationPolicy: richTextField,
     bus: { type: busSchema, default: () => ({ enabled: false, stops: [] }) },
     coordinator: { type: Boolean, default: false },
+    coordinatorContact: { type: coordinatorContactSchema, default: () => ({}), select: false },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true },

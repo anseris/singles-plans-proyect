@@ -1,0 +1,119 @@
+<section class="panel">
+  <a routerLink="/cuenta/reservas">← Mis reservas</a>
+  @if (reservation.isLoading()) {
+    <p role="status">Cargando reserva…</p>
+  } @else if (reservation.error()) {
+    <p role="alert">No se encontró la reserva o no tienes acceso a ella.</p>
+  } @else if (reservation.value(); as item) {
+    <header>
+      <h1>{{ item.trip.title }}</h1>
+      <p>
+        {{ item.trip.destination }} · {{ item.trip.startsAt | date: 'dd/MM/yyyy' }} –
+        {{ item.trip.endsAt | date: 'dd/MM/yyyy' }}
+      </p>
+      <p>
+        <span class="badge" [class.ok]="item.status === 'active'">{{
+          item.status === 'active' ? 'Reserva confirmada' : 'Prerreserva pendiente de pago'
+        }}</span>
+        <span class="badge" [class.ok]="item.payment.status === 'paid'">{{
+          item.payment.status === 'paid' ? 'Pago registrado' : 'Pago pendiente'
+        }}</span>
+      </p>
+      <a [routerLink]="['/viajes/detalles', item.trip._id]">Ver ficha del viaje</a>
+      <div class="pdf-action">
+        <button type="button" class="pdf-button" [disabled]="downloadingPdf()" (click)="downloadTripDetails()">
+          {{ downloadingPdf() ? 'Preparando PDF…' : 'Descargar detalles del viaje en PDF' }}
+        </button>
+        @if (pdfError()) {
+          <p role="alert">{{ pdfError() }}</p>
+        }
+      </div>
+    </header>
+
+    <section aria-labelledby="pay-title">
+      <h2 id="pay-title">Pagos</h2>
+      <dl>
+        <dt>Precio base</dt>
+        <dd>{{ item.payment.basePrice | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</dd>
+        @for (insurance of item.insurances; track $index) {
+          <dt>Seguro: {{ insurance.name }}</dt>
+          <dd>{{ insurance.price | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</dd>
+        }
+        @if (item.busStop; as stop) {
+          <dt>Autobús: {{ stop.location }}, {{ stop.locality }}</dt>
+          <dd>{{ stop.price | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</dd>
+        }
+        <dt><strong>Total</strong></dt>
+        <dd>
+          <strong>{{
+            item.payment.totalPrice | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES'
+          }}</strong>
+        </dd>
+        <dt>Forma de pago</dt>
+        <dd>{{ item.payment.method ? methods[item.payment.method] : 'Sin registrar' }}</dd>
+        @if (item.payment.paidAt) {
+          <dt>Fecha de pago</dt>
+          <dd>{{ item.payment.paidAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        }
+      </dl>
+      <p class="hint">Los pagos de la plataforma son simulados: no se realiza ningún cobro real.</p>
+    </section>
+
+    <section aria-labelledby="docs-title">
+      <h2 id="docs-title">Bonos y documentación</h2>
+      @if (downloadError()) {
+        <p role="alert">{{ downloadError() }}</p>
+      }
+      @for (document of item.documents; track document.id) {
+        <p class="document">
+          <span>{{ document.kind === 'voucher' ? 'Bono' : 'Documento' }} · {{ document.name }}</span>
+          <button type="button" (click)="download(document)">Descargar</button>
+        </p>
+      } @empty {
+        <p>Todavía no hay bonos ni documentos. Aparecerán aquí cuando la organización los suba.</p>
+      }
+    </section>
+
+    <section aria-labelledby="coord-title">
+      <h2 id="coord-title">Contacto del coordinador</h2>
+      @if (item.coordinator; as coordinator) {
+        <p>
+          @if (coordinator.name) {
+            <strong>{{ coordinator.name }}</strong><br />
+          }
+          @if (coordinator.phone) {
+            Teléfono: <a [href]="'tel:' + coordinator.phone">{{ coordinator.phone }}</a><br />
+          }
+          @if (coordinator.email) {
+            Correo: <a [href]="'mailto:' + coordinator.email">{{ coordinator.email }}</a>
+          }
+        </p>
+      } @else {
+        <p>Este viaje no tiene un contacto de coordinación publicado.</p>
+      }
+    </section>
+
+    <section aria-labelledby="hotel-title">
+      <h2 id="hotel-title">Alojamiento</h2>
+      @if (item.trip.hotel.name) {
+        <p><strong>{{ item.trip.hotel.name }}</strong></p>
+      }
+      @if (item.trip.hotel.location) {
+        <p>Dirección: {{ item.trip.hotel.location }}</p>
+      }
+      @if (item.trip.hotel.website) {
+        <p>Sitio web: <a [href]="item.trip.hotel.website" target="_blank" rel="noopener noreferrer">{{ item.trip.hotel.website }}</a></p>
+      }
+      @if (!item.trip.hotel.name && !item.trip.hotel.location && !item.trip.hotel.website) {
+        <p>Este viaje no tiene alojamiento publicado.</p>
+      }
+    </section>
+
+    @if (item.trip.cancellationPolicy) {
+      <section aria-labelledby="cancel-title">
+        <h2 id="cancel-title">Condiciones de cancelación</h2>
+        <app-rich-text [html]="item.trip.cancellationPolicy" />
+      </section>
+    }
+  }
+</section>

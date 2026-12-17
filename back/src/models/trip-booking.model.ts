@@ -36,6 +36,15 @@ const bookingBusStopSchema = new Schema(
   { _id: false },
 );
 
+const bookingDocumentSchema = new Schema({
+  kind: { type: String, enum: ['voucher', 'document'], required: true },
+  name: { type: String, trim: true, maxlength: 120, required: true },
+  fileName: { type: String, required: true },
+  mimeType: { type: String, required: true },
+  size: { type: Number, min: 0, required: true },
+  uploadedAt: { type: Date, default: Date.now },
+});
+
 const tripBookingSchema = new Schema(
   {
     trip: { type: Schema.Types.ObjectId, ref: 'Trip', required: true },
@@ -60,6 +69,7 @@ const tripBookingSchema = new Schema(
     receiptRecipient: { type: Schema.Types.ObjectId, select: false, index: true },
     receiptRead: { type: Boolean, select: false },
     paidAt: { type: Date, default: null },
+    documents: { type: [bookingDocumentSchema], default: [] },
     adminPending: { type: Boolean, default: false },
     paymentMethod: {
       type: String,
