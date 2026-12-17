@@ -1,3 +1,4 @@
+import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
 import { pendingPayments } from './admin-payments.controller.js';
@@ -672,6 +673,7 @@ export async function deleteEvent(req: Request, res: Response, next: NextFunctio
     }
     await Event.deleteOne({ _id: event._id });
     await Promise.all([
+      EventChatMessage.deleteMany({ event: event._id }),
       Enrollment.deleteMany({ event: event._id }),
       EventReview.deleteMany({ event: event._id }),
     ]);
@@ -769,6 +771,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   }
 
   await releaseAccountSeats(user._id, eventIds);
+  await EventChatMessage.deleteMany({ $or: [{ sender: user._id }, { event: { $in: eventIds } }] });
   await Enrollment.deleteMany({
     $or: [{ user: user._id }, ...(eventIds.length ? [{ event: { $in: eventIds } }] : [])],
   });

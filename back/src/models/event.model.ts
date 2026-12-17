@@ -37,6 +37,8 @@ const eventSchema = new Schema(
     endsAt: { type: Date, required: true },
     price: { type: Number, min: 0, default: 0 },
     capacity: { type: Number, min: 1, required: true },
+    chatSequence: { type: Number, select: false },
+    creatorChatRead: { type: Number, select: false },
     coorganizers: {
       type: [{
         user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -76,6 +78,7 @@ const eventSchema = new Schema(
 );
 
 eventSchema.index({ 'coorganizers.user': 1 }, { sparse: true });
+eventSchema.index({ createdBy: 1, status: 1 });
 eventSchema.index({ status: 1, startsAt: 1 });
 
 export const Event = model('Event', eventSchema);

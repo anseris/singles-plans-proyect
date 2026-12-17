@@ -18,18 +18,20 @@ export async function activateEventSeat(eventId: string, userId: string, joinGro
     { _id: eventId, status: 'published', startsAt: { $gt: new Date() }, $expr: { $lt: ['$enrolledCount', '$capacity'] } },
     { $inc: { enrolledCount: 1 } },
     { new: true }
-  );
+  ).select('+chatSequence');
   if (!reserved) {
     throw new SeatConflict('No quedan plazas para este plan.');
   }
+  // La reserva y el envío se serializan con el mismo bloqueo del evento.
+  const chatSince = reserved.chatSequence ?? 0;
   let activated = false;
   try {
     // Si la persona se había desapuntado, se reactiva su reserva anterior.
     await Enrollment.findOneAndUpdate(
       { event: eventId, user: userId, status: 'cancelled' },
       promotionNoticeId
-        ? { $set: { status: 'active', promotionNoticeId }, $unset: { announcements: 1, checkedIn: 1, absent: 1 } }
-        : { $set: { status: 'active' }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1 } },
+        ? { $set: { status: 'active', chatSince, chatRead: chatSince, promotionNoticeId }, $unset: { announcements: 1, checkedIn: 1, absent: 1 } }
+        : { $set: { status: 'active', chatSince, chatRead: chatSince }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1 } },
       { upsert: true, new: true, runValidators: true }
     );
     activated = true;

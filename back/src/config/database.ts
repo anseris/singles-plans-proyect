@@ -1,3 +1,4 @@
+import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { Follow } from '../models/follow.model.js';
 import mongoose from 'mongoose';
@@ -51,6 +52,7 @@ export async function connectDatabase(): Promise<void> {
     'enrollments',
     'chatconversations',
     'chatmessages',
+    'eventchatmessages',
     'userblocks',
     'userreports',
   ]) {
@@ -77,6 +79,7 @@ export async function connectDatabase(): Promise<void> {
     Enrollment.createIndexes(),
     ChatConversation.createIndexes(),
     ChatMessage.createIndexes(),
+    EventChatMessage.createIndexes(),
     UserBlock.createIndexes(),
     UserReport.createIndexes(),
   ]);

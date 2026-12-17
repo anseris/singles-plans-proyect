@@ -1,10 +1,11 @@
+import { UsersService } from '../../features/account/data-access/users.service';
 import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 import { AdminNotifications } from '../../features/admin/data-access/admin-notifications.service';
 import { adminSections } from '../../features/admin/models/admin-navigation';
 import { followViews } from '../../features/account/models/follow.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { catchError, of, switchMap, timer } from 'rxjs';
+import { catchError, merge, of, switchMap, timer } from 'rxjs';
 import { UiButton } from '../../shared/design-system';
 import { AuthService } from '../../core/auth/auth.service';
 import { MessagesService } from '../../features/messages/data-access/messages.service';
@@ -21,6 +22,7 @@ import { UserAvatar } from '../../shared/components/user-avatar/user-avatar';
 export class SiteHeader {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly auth = inject(AuthService);
+  private readonly users = inject(UsersService);
   private readonly messagesApi = inject(MessagesService);
   private readonly router = inject(Router);
 
@@ -74,7 +76,7 @@ export class SiteHeader {
         return;
       }
 
-      const subscription = timer(0, 15_000)
+      const subscription = merge(timer(0, 15_000), this.users.followChanges)
         .pipe(
           switchMap(() =>
             this.messagesApi.inbox().pipe(

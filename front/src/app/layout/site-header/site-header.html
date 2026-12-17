@@ -154,7 +154,7 @@
                         size="small"
                       />
                       <span class="messages-preview-copy">
-                        <strong>{{ conversation.otherUser.name }}</strong>
+                        <strong>{{ conversation.eventId ? 'Evento · ' : '' }}{{ conversation.otherUser.name }}</strong>
                         @if (conversation.unreadCount) {
                           <small
                             >{{ conversation.unreadCount }} mensaje{{
@@ -167,7 +167,7 @@
                             >{{
                               message.senderId === currentUser.id
                                 ? 'Tú: '
-                                : conversation.otherUser.name + ': '
+                                : (message.senderName || conversation.otherUser.name) + ': '
                             }}{{ message.content }}</small
                           >
                         } @else {

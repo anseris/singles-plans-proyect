@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import { Types } from 'mongoose';
+import { api, createTestUser, resetDatabase, setupTestApi, teardownTestApi, tokenFor } from './helpers.js';
+import { Event } from '../src/models/event.model.js';
+import { EventChatMessage } from '../src/models/event-chat-message.model.js';
+import { ChatConversation } from '../src/models/chat-conversation.model.js';
+import { Group } from '../src/models/group.model.js';
+import { GroupMembership } from '../src/models/group-membership.model.js';
+import { Waitlist } from '../src/models/waitlist.model.js';
+import { User } from '../src/models/user.model.js';
+
+before(setupTestApi);
+beforeEach(resetDatabase);
+after(teardownTestApi);
+
+async function fixture() {
+  const people = await Promise.all(['Ana', 'Bea', 'Leo', 'Max'].map((name, i) =>
+    createTestUser({ name, role: i === 3 ? 'admin' : 'user' })));
+  const [owner, a, b, admin] = people.map(tokenFor);
+  const event = await Event.create({
+    title: 'Excursión de prueba', description: 'Plan de prueba', createdBy: people[0]._id,
+    type: 'event', status: 'published', capacity: 4, group: new Types.ObjectId(), location: 'Prueba',
+    startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 90000000),
+  });
+  const path = '/api/messages/events/' + event.id;
+  const seat = '/api/events/' + event.id + '/enroll';
+  const register = (token: string, method: 'POST' | 'DELETE' = 'POST') => api(seat, { token, method, body: {} });
+  const send = (token: string, content: string) =>
+    api(path, { method: 'POST', token, body: { content, sender: people[3].id } });
+  const inbox = async (token: string) => (await api('/api/messages', { token })).body
+    .find((item: { eventId?: string }) => item.eventId === event.id);
+  const thread = (token: string) => api(path, { token });
+  const read = (token: string) => api(path + '/read', { method: 'POST', token });
+  return { people, owner, a, b, admin, event, path, register, send, inbox, thread, read };
+}
+
+test('solo acceden titular y plazas activas, incluso por URL directa y tras cancelaciones', async () => {
+  const { people, owner, a, b, admin, event, path, register, send, inbox, thread, read } = await fixture();
+  assert.equal((await api(path)).status, 401);
+  assert.equal((await api(path, { token: 'caducado' })).status, 401);
+  await Waitlist.create({ _id: 'events:' + event.id, entries: [{ user: people[2]._id }] });
+  for (const token of [a, b, admin]) {
+    assert.equal((await thread(token)).status, 403);
+    assert.equal((await read(token)).status, 403);
+    assert.equal((await send(token, 'Prueba')).status, 403);
+    assert.equal(await inbox(token), undefined);
+  }
+  await Waitlist.deleteMany({});
+  assert.equal((await thread(owner)).status, 200);
+  assert.equal((await register(a)).status, 201);
+  assert.equal((await send(a, '   ')).status, 400);
+  assert.equal((await send(a, 'x'.repeat(2001))).status, 400);
+  const sent = await send(a, 'Hola');
+  assert.equal(sent.status, 201);
+  assert.equal(sent.body.senderId, people[1].id);
+  assert.equal((await inbox(owner)).unreadCount, 1);
+  assert.equal((await read(owner)).status, 204);
+  assert.equal((await inbox(owner)).unreadCount, 0);
+  assert.equal(await ChatConversation.countDocuments(), 0);
+  await Event.updateOne({ _id: event.id }, {
+    startsAt: new Date(Date.now() - 7200000), endsAt: new Date(Date.now() - 3600000),
+  });
+  assert.equal((await send(a, 'Gracias')).status, 201);
+  for (const status of ['cancelled', 'archived']) {
+    await Event.updateOne({ _id: event.id }, { status });
+    assert.equal((await thread(a)).status, 403);
+    assert.equal((await send(owner, 'Prueba')).status, 403);
+    assert.equal(await inbox(a), undefined);
+  }
+});
+
+test('la última alta delimita historial, vista previa y mensajes sin leer', async () => {
+  const { owner, a, event, register, send, inbox, thread, read } = await fixture();
+  await send(owner, 'Antes');
+  await register(a);
+  assert.deepEqual((await thread(a)).body.messages, []);
+  assert.equal((await inbox(a)).lastMessage, null);
+  await send(owner, 'Primera alta');
+  assert.equal((await inbox(a)).unreadCount, 1);
+  assert.equal((await register(a, 'DELETE')).status, 200);
+  assert.equal((await read(a)).status, 403);
+  assert.equal((await send(a, 'Sin plaza')).status, 403);
+  assert.equal((await thread(a)).status, 403);
+  assert.equal(await inbox(a), undefined);
+  await send(owner, 'Durante la baja');
+  await register(a);
+  assert.equal((await inbox(a)).unreadCount, 0);
+  assert.equal((await inbox(a)).lastMessage, null);
+  await send(owner, 'Segunda alta');
+  const chat = (await thread(a)).body;
+  assert.equal(chat.id, 'event-' + event.id);
+  assert.equal(chat.messages.length, 1);
+  assert.equal(chat.messages[0].content, 'Segunda alta');
+  assert.equal(chat.messages[0].senderName, 'Ana');
+  assert.equal(chat.messages[0].email, undefined);
+  await read(a);
+  assert.equal((await inbox(a)).unreadCount, 0);
+  assert.equal((await thread(owner)).body.messages.length, 4);
+  assert.equal((await api('/api/events/' + event.id, { method: 'DELETE', token: owner })).status, 204);
+  assert.equal(await EventChatMessage.countDocuments(), 0);
+});
+
+test('bloqueos y denuncias ocultan mensajes en ambos sentidos sin expulsar a terceros', async () => {
+  const { people, owner, a, b, register, send, inbox, thread } = await fixture();
+  await register(a);
+  await register(b);
+  await send(owner, 'Común');
+  await send(a, 'Mensaje A');
+  const target = '/api/users/' + people[1].id;
+  assert.equal((await api(target + '/block', { token: b, method: 'POST' })).status, 204);
+  assert.equal((await inbox(b)).lastMessage.content, 'Común');
+  assert.equal((await inbox(b)).unreadCount, 1);
+  await send(b, 'Mensaje B');
+  assert.equal((await thread(a)).body.messages.length, 2);
+  assert.equal((await thread(owner)).body.messages.length, 3);
+  await api(target + '/block', { token: b, method: 'DELETE' });
+  assert.equal((await thread(b)).body.messages.length, 3);
+  await api(target + '/report', { token: b, method: 'POST', body: { reason: 'Prueba' } });
+  assert.equal((await thread(b)).body.messages.length, 2);
+  assert.equal((await thread(a)).body.messages.length, 2);
+  await User.updateOne({ _id: people[1]._id }, { deactivatedAt: new Date() });
+  assert.equal((await thread(a)).status, 403);
+  assert.equal((await thread(owner)).body.messages.length, 2);
+});
+
+test('activar el chat conserva el alta opcional en el grupo del evento', async () => {
+  const { people, event, a, owner, send, thread } = await fixture();
+  await Group.create({
+    _id: event.group, name: 'Grupo de prueba', description: 'Prueba', createdBy: people[0]._id,
+  });
+  await send(owner, 'Anterior');
+  const response = await api('/api/events/' + event.id + '/enroll', {
+    method: 'POST', token: a, body: { joinGroup: true },
+  });
+  assert.equal(response.status, 201);
+  assert.ok(await GroupMembership.exists({ group: event.group, user: people[1]._id }));
+  assert.deepEqual((await thread(a)).body.messages, []);
+});

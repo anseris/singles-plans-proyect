@@ -1,3 +1,4 @@
+import { EventChatMessage } from '../models/event-chat-message.model.js';
 import mongoose from 'mongoose';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
@@ -27,6 +28,7 @@ export async function deleteGroupsWithEvents(groupIds: mongoose.Types.ObjectId[]
   const eventIds = events.map((event) => event._id);
 
   await Promise.all([
+    EventChatMessage.deleteMany({ event: { $in: eventIds } }),
     eventIds.length
       ? Enrollment.deleteMany({ event: { $in: eventIds } })
       : Promise.resolve(),

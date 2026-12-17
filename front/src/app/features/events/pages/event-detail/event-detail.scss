@@ -149,3 +149,15 @@
   .event-reviews { padding: 18px; }
   .event-reviews-header h2 { font-size: 24px; }
 }
+
+.event-chat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--sea);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+}

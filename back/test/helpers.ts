@@ -1,3 +1,4 @@
+import { EventChatMessage } from '../src/models/event-chat-message.model.js';
 import { Waitlist } from '../src/models/waitlist.model.js';
 import { Follow } from '../src/models/follow.model.js';
 import type { Server } from 'node:http';
@@ -41,6 +42,7 @@ const MODELS = [
   Enrollment,
   ChatConversation,
   ChatMessage,
+  EventChatMessage,
 ];
 
 let mongo: MongoMemoryServer | undefined;

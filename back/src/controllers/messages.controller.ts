@@ -1,3 +1,4 @@
+import { eventInbox } from './event-chat.controller.js';
 import type { Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -75,14 +76,13 @@ export async function listConversations(
 ): Promise<void> {
   try {
     const userId = req.auth!.userId;
-    const conversations = await ChatConversation.find({ participants: userId })
-      .sort({ lastMessageAt: -1, updatedAt: -1 })
-      .limit(50)
-      .lean();
-    if (!conversations.length) {
-      res.json([]);
-      return;
-    }
+    const [eventChats, conversations] = await Promise.all([
+      eventInbox(userId),
+      ChatConversation.find({ participants: userId })
+        .sort({ lastMessageAt: -1, updatedAt: -1 })
+        .limit(50)
+        .lean(),
+    ]);
 
     const otherIds = conversations
       .map((conversation) => otherParticipantId(conversation, userId))
@@ -154,7 +154,10 @@ export async function listConversations(
       }),
     );
 
-    res.json(result.filter((conversation) => conversation !== null));
+    const inbox = [...result.filter(conversation => conversation !== null), ...eventChats];
+    inbox.sort((a, b) => new Date(b.lastMessage?.createdAt ?? 0).getTime() -
+      new Date(a.lastMessage?.createdAt ?? 0).getTime());
+    res.json(inbox);
   } catch (error) {
     next(error);
   }

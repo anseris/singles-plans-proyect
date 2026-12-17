@@ -68,3 +68,18 @@
   .messages-thread-empty { min-height: 300px; }
   .messages-thread-body { min-height: 220px; padding: 15px; }
 }
+
+.messages-page .event-label, .message-author {
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 800;
+}
+.message-author { background: none; border: 0; padding: 0 0 4px; cursor: pointer; }
+.message-author:hover { text-decoration: underline; }
+.event-help { display: block; margin-top: 5px; }
+.messages-thread-heading, .message-bubble { overflow-wrap: anywhere; }
+@media (min-width: 701px) {
+  .messages-conversation-list, .messages-thread-body { max-height: 65vh; overflow-y: auto; }
+}
+
+.messages-layout.event-only { grid-template-columns: minmax(0, 1fr); }

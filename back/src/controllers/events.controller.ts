@@ -1,3 +1,4 @@
+import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { eventAccess } from '../services/coorganizers.js';
 import { isBlockedBetween } from '../services/user-blocks.js';
 import { withPlan, reservePlace, SeatConflict, updatePlan } from '../services/plan-availability.js';
@@ -562,6 +563,7 @@ export async function deleteCommunityEvent(req: AuthenticatedRequest, res: Respo
     }
     await Event.deleteOne({ _id: event._id });
     await Promise.all([
+      EventChatMessage.deleteMany({ event: event._id }),
       Enrollment.deleteMany({ event: event._id }),
       EventReview.deleteMany({ event: event._id }),
     ]);

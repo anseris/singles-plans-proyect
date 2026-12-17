@@ -81,6 +81,12 @@
               <p-tag value="Pendiente de aprobación" severity="warn" />
             }
           </div>
+          @if (vm.user() && item.status === 'published' && (item.isCreator || item.isEnrolled)) {
+            <a class="event-chat-link" routerLink="/mensajes"
+              [queryParams]="{ conversacion: 'event-' + item._id, origen: '/eventos/detalles/' + item._id }">
+              <i class="pi pi-comments" aria-hidden="true"></i> Chat del evento
+            </a>
+          }
           @if (canContactOrganizer()) {
             <div class="detail-attendance-contact">
               <p-button

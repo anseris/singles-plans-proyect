@@ -1,10 +1,12 @@
+import { UserInfo } from '../../../../shared/components/user-info/user-info';
+import { UsersService } from '../../../account/data-access/users.service';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, firstValueFrom, of, Subscription, switchMap, timer } from 'rxjs';
+import { catchError, EMPTY, firstValueFrom, merge, of, Subscription, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { MessagesService } from '../../data-access/messages.service';
@@ -13,11 +15,13 @@ import { UserAvatar } from '../../../../shared/components/user-avatar/user-avata
 
 @Component({
   selector: 'app-messages-page',
-  imports: [DatePipe, FormsModule, RouterLink, UserAvatar],
+  imports: [DatePipe, FormsModule, RouterLink, UserAvatar, UserInfo],
   templateUrl: './messages-page.html',
   styleUrl: './messages-page.scss',
 })
 export class MessagesPage {
+  readonly profileId = signal('');
+  private readonly users = inject(UsersService);
   private readonly auth = inject(AuthService);
   private readonly vm = inject(SinglesPlansFacade);
   private readonly messagesApi = inject(MessagesService);
@@ -28,7 +32,9 @@ export class MessagesPage {
   private openingRecipient = '';
 
   readonly currentUser = this.auth.user;
+  private readonly accountId = computed(() => this.currentUser()?.id);
   readonly conversations = signal<ChatConversationSummary[]>([]);
+  readonly eventOnly = signal(false);
   readonly selectedId = signal('');
   readonly activeThread = signal<ChatThread | null>(null);
   readonly draft = signal('');
@@ -42,24 +48,32 @@ export class MessagesPage {
   );
 
   constructor() {
-    effect((onCleanup) => {
-      if (!this.currentUser()) {
-        this.conversations.set([]);
-        this.activeThread.set(null);
-        this.selectedId.set('');
+    effect(() => {
+      const account = this.accountId();
+      this.clearThread();
+      this.conversations.set([]);
+      this.inboxError.set('');
+      if (!account) {
         this.inboxLoading.set(false);
-        this.threadSubscription?.unsubscribe();
         return;
       }
 
-      this.inboxLoading.set(true);
       const currentParams = this.route.snapshot.queryParamMap;
       const recipientId = currentParams.get('usuario');
       const conversationId = currentParams.get('conversacion');
-      if (recipientId) void this.openForRecipient(recipientId);
-      else if (conversationId) this.loadThread(conversationId);
+      if (recipientId) untracked(() => void this.openForRecipient(recipientId));
+      else if (conversationId) untracked(() => this.loadThread(conversationId));
 
-      const subscription = timer(0, 15_000)
+    });
+
+    effect((onCleanup) => {
+      if (!this.accountId() || this.eventOnly()) {
+        this.conversations.set([]);
+        this.inboxLoading.set(false);
+        return;
+      }
+      this.inboxLoading.set(true);
+      const subscription = merge(timer(0, 15_000), this.users.followChanges)
         .pipe(
           takeUntilDestroyed(this.destroyRef),
           switchMap(() =>
@@ -85,6 +99,10 @@ export class MessagesPage {
       this.origin = params.get('origen') || '/eventos';
       const recipientId = params.get('usuario');
       const conversationId = params.get('conversacion');
+      this.eventOnly.set(
+        !recipientId && !!conversationId?.startsWith('event-') &&
+        this.origin === '/eventos/detalles/' + conversationId.slice(6),
+      );
       if (recipientId) {
         void this.openForRecipient(recipientId);
       } else if (conversationId) {
@@ -114,6 +132,7 @@ export class MessagesPage {
   }
 
   async sendMessage(): Promise<void> {
+    const account = this.accountId();
     const thread = this.activeThread();
     const content = this.draft().trim();
     if (!thread?.canSend || !content || this.sending()) return;
@@ -122,12 +141,16 @@ export class MessagesPage {
     this.threadError.set('');
     try {
       const message = await firstValueFrom(this.messagesApi.sendMessage(thread.id, content));
+      if (this.accountId() !== account || this.activeThread()?.id !== thread.id) return;
       this.activeThread.update((current) =>
-        current ? { ...current, messages: [...current.messages, message] } : current,
+        current && !current.messages.some(item => item.id === message.id)
+          ? { ...current, messages: [...current.messages, message] } : current,
       );
       this.draft.set('');
-      await this.refreshInbox();
+      if (!this.eventOnly()) await this.refreshInbox();
     } catch (error) {
+      if (this.accountId() !== account || this.selectedId() !== thread.id) return;
+      this.handleAccessLoss(thread.id, error);
       this.threadError.set(this.errorMessage(error, 'No se pudo enviar el mensaje.'));
     } finally {
       this.sending.set(false);
@@ -162,15 +185,26 @@ export class MessagesPage {
     }
   }
 
+  private handleAccessLoss(id: string, error: unknown) {
+    if (!id.startsWith('event-') || !(error instanceof HttpErrorResponse) ||
+        ![401, 403, 404].includes(error.status)) return;
+    this.activeThread.set(null);
+    this.profileId.set('');
+    this.draft.set('');
+    this.conversations.update(items => items.filter(item => item.id !== id));
+  }
+
   private loadThread(id: string): void {
-    if (this.selectedId() === id && this.threadSubscription) return;
+    if (!this.currentUser() || (this.selectedId() === id && this.threadSubscription && !this.threadSubscription.closed)) return;
+    this.draft.set('');
+    this.profileId.set('');
 
     this.threadSubscription?.unsubscribe();
     this.selectedId.set(id);
     this.activeThread.set(null);
     this.threadLoading.set(true);
     this.threadError.set('');
-    this.threadSubscription = timer(0, 15_000)
+    this.threadSubscription = merge(timer(0, 15_000), this.users.followChanges)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         switchMap(() =>
@@ -178,6 +212,7 @@ export class MessagesPage {
             switchMap(() => this.messagesApi.conversation(id)),
             catchError((error: unknown) => {
               if (this.selectedId() === id) {
+                this.handleAccessLoss(id, error);
                 this.threadError.set(this.errorMessage(error, 'No se pudo cargar esta conversación.'));
                 this.threadLoading.set(false);
               }
@@ -204,6 +239,8 @@ export class MessagesPage {
   private clearThread(): void {
     this.threadSubscription?.unsubscribe();
     this.threadSubscription = undefined;
+    this.draft.set('');
+    this.profileId.set('');
     this.selectedId.set('');
     this.activeThread.set(null);
     this.threadLoading.set(false);
@@ -211,10 +248,14 @@ export class MessagesPage {
   }
 
   private async refreshInbox(): Promise<void> {
+    const account = this.accountId();
     try {
-      this.conversations.set(await firstValueFrom(this.messagesApi.inbox()));
+      const items = await firstValueFrom(this.messagesApi.inbox());
+      if (account !== this.accountId() || this.eventOnly()) return;
+      this.conversations.set(items);
       this.inboxError.set('');
     } catch (error) {
+      if (account !== this.accountId()) return;
       this.inboxError.set(this.errorMessage(error, 'No se pudieron actualizar las conversaciones.'));
     }
   }

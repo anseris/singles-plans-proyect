@@ -5,11 +5,15 @@
       Volver
     </button>
     <div>
+      @if (eventOnly()) {
+        <h1>Chat del evento</h1>
+      } @else {
       <p class="eyebrow">CONECTA CON TU COMUNIDAD</p>
       <h1>Mensajes</h1>
       <p>Organiza tus planes y sigue la conversación.</p>
+      }
     </div>
-    @if (unreadCount()) {
+    @if (!eventOnly() && unreadCount()) {
       <span class="messages-total-unread">{{ unreadCount() }} sin leer</span>
     }
   </header>
@@ -22,56 +26,59 @@
       <button type="button" class="messages-primary-button" (click)="openLogin()">Iniciar sesión</button>
     </section>
   } @else {
-    <div class="messages-layout">
-      <aside class="messages-sidebar" aria-label="Conversaciones">
-        <header class="messages-sidebar-heading">
-          <h2>Conversaciones</h2>
-          <span>{{ conversations().length }}</span>
-        </header>
-        @if (inboxError()) {
-          <p class="messages-error" role="alert">{{ inboxError() }}</p>
-        }
-        @if (inboxLoading()) {
-          <div class="messages-loading"><i class="pi pi-spin pi-spinner"></i> Cargando conversaciones…</div>
-        } @else if (conversations().length) {
-          <ul class="messages-conversation-list">
-            @for (conversation of conversations(); track conversation.id) {
-              <li>
-                <button
-                  type="button"
-                  class="messages-conversation"
-                  [class.is-active]="selectedId() === conversation.id"
-                  [attr.aria-current]="selectedId() === conversation.id ? 'true' : null"
-                  (click)="selectConversation(conversation.id)"
-                >
-                  <app-user-avatar
-                    [name]="conversation.otherUser.name"
-                    [avatarUrl]="conversation.otherUser.avatarUrl"
-                    size="medium"
-                  />
-                  <span class="messages-conversation-copy">
-                    <strong>{{ conversation.otherUser.name }}</strong>
-                    @if (conversation.lastMessage; as message) {
-                      <small>{{ message.senderId === currentUser()?.id ? 'Tú: ' : '' }}{{ message.content }}</small>
-                    } @else {
-                      <small>Conversación nueva</small>
+    <div class="messages-layout" [class.event-only]="eventOnly()">
+      @if (!eventOnly()) {
+        <aside class="messages-sidebar" aria-label="Conversaciones">
+          <header class="messages-sidebar-heading">
+            <h2>Conversaciones</h2>
+            <span>{{ conversations().length }}</span>
+          </header>
+          @if (inboxError()) {
+            <p class="messages-error" role="alert">{{ inboxError() }}</p>
+          }
+          @if (inboxLoading()) {
+            <div class="messages-loading"><i class="pi pi-spin pi-spinner"></i> Cargando conversaciones…</div>
+          } @else if (conversations().length) {
+            <ul class="messages-conversation-list">
+              @for (conversation of conversations(); track conversation.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="messages-conversation"
+                    [class.is-active]="selectedId() === conversation.id"
+                    [attr.aria-current]="selectedId() === conversation.id ? 'true' : null"
+                    (click)="selectConversation(conversation.id)"
+                  >
+                    <app-user-avatar
+                      [name]="conversation.otherUser.name"
+                      [avatarUrl]="conversation.otherUser.avatarUrl"
+                      size="medium"
+                    />
+                    <span class="messages-conversation-copy">
+                      @if (conversation.eventId) { <small class="event-label">Chat de evento</small> }
+                      <strong>{{ conversation.otherUser.name }}</strong>
+                      @if (conversation.lastMessage; as message) {
+                        <small>{{ message.senderId === currentUser()?.id ? 'Tú: ' : message.senderName ? message.senderName + ': ' : '' }}{{ message.content }}</small>
+                      } @else {
+                        <small>Conversación nueva</small>
+                      }
+                    </span>
+                    @if (conversation.unreadCount) {
+                      <span class="messages-unread-count">{{ conversation.unreadCount }}</span>
                     }
-                  </span>
-                  @if (conversation.unreadCount) {
-                    <span class="messages-unread-count">{{ conversation.unreadCount }}</span>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
-        } @else {
-          <div class="messages-empty-list">
-            <i class="pi pi-comments" aria-hidden="true"></i>
-            <p>Aún no tienes conversaciones.</p>
-            <small>Cuando contactes con alguien, tus mensajes aparecerán aquí.</small>
-          </div>
-        }
-      </aside>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="messages-empty-list">
+              <i class="pi pi-comments" aria-hidden="true"></i>
+              <p>Aún no tienes conversaciones.</p>
+              <small>Cuando contactes con alguien, tus mensajes aparecerán aquí.</small>
+            </div>
+          }
+        </aside>
+      }
 
       <main class="messages-thread">
         @if (activeThread(); as thread) {
@@ -79,7 +86,12 @@
             <app-user-avatar [name]="thread.otherUser.name" [avatarUrl]="thread.otherUser.avatarUrl" size="medium" />
             <div>
               <h2>{{ thread.otherUser.name }}</h2>
-              <small>Conversación privada</small>
+              @if (thread.eventId; as eventId) {
+                <a class="event-label" [routerLink]="['/eventos/detalles', eventId]">Chat del evento · Ver ficha</a>
+                <small class="event-help">Solo organizador y asistentes. Pulsa un nombre para ver el perfil, bloquear o denunciar.</small>
+              } @else {
+                <small>Conversación privada</small>
+              }
             </div>
           </header>
           @if (threadError()) {
@@ -95,6 +107,10 @@
                     message.kind === 'event-review' || message.kind === 'event-review-reply'
                   "
                 >
+                  @if (thread.eventId && !isOwnMessage(message)) {
+                    <button class="message-author" type="button" (click)="profileId.set(message.senderId)"
+                      [attr.aria-label]="'Ver perfil de ' + message.senderName">{{ message.senderName }}</button>
+                  }
                   <p>{{ message.content }}</p>
                   @if (message.eventId; as eventId) {
                     <a
@@ -118,7 +134,7 @@
             } @else {
               <div class="messages-first-note">
                 <i class="pi pi-sparkles" aria-hidden="true"></i>
-                <p>Este es el comienzo de vuestra conversación.</p>
+                <p>{{ thread.eventId ? 'Todavía no tienes mensajes en este evento.' : 'Este es el comienzo de vuestra conversación.' }}</p>
               </div>
             }
           </div>
@@ -168,3 +184,5 @@
     </div>
   }
 </section>
+
+<app-user-info [userId]="profileId()" (closed)="profileId.set('')" />

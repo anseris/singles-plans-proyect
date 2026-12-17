@@ -16,6 +16,7 @@ export type ChatMessageKind =
 export interface ChatMessage {
   id: string;
   senderId: string;
+  senderName?: string;
   content: string;
   kind?: ChatMessageKind;
   eventId?: string | null;
@@ -25,10 +26,12 @@ export interface ChatMessage {
 
 export interface ChatConversationSummary {
   id: string;
+  eventId?: string;
   otherUser: ChatUser;
   lastMessage: {
     content: string;
     senderId: string;
+    senderName?: string;
     createdAt: string;
   } | null;
   unreadCount: number;
@@ -38,6 +41,7 @@ export interface ChatConversationSummary {
 
 export interface ChatThread {
   id: string;
+  eventId?: string;
   otherUser: ChatUser;
   canSend: boolean;
   blockedReason: string;

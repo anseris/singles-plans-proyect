@@ -6,6 +6,8 @@ const enrollmentSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     status: { type: String, enum: ['active', 'cancelled'], default: 'active' },
     absent: { type: Boolean, select: false },
+    chatSince: { type: Number, select: false },
+    chatRead: { type: Number, select: false },
     checkedIn: { type: Boolean, select: false },
     announcements: {
       type: [{ message: { type: String, required: true, maxlength: 1000 } }],
@@ -20,5 +22,7 @@ const enrollmentSchema = new Schema(
 );
 
 enrollmentSchema.index({ event: 1, user: 1 }, { unique: true });
+
+enrollmentSchema.index({ user: 1, status: 1, event: 1 });
 
 export const Enrollment = model('Enrollment', enrollmentSchema);

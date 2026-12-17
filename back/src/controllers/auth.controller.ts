@@ -1,3 +1,4 @@
+import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { releaseAccountSeats } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
 import bcrypt from 'bcryptjs';
@@ -784,6 +785,7 @@ export async function deleteAccount(
     }
 
     await releaseAccountSeats(user._id, eventIds);
+    await EventChatMessage.deleteMany({ $or: [{ sender: user._id }, { event: { $in: eventIds } }] });
     await Enrollment.deleteMany({
       $or: [
         { user: user._id },
