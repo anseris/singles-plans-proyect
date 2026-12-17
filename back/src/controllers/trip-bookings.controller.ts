@@ -1,3 +1,4 @@
+import { refreshPlan, reservePlace, SeatConflict } from '../services/plan-availability.js';
 import { notifyFollowers } from '../services/follows.js';
 import type { NextFunction, Response } from 'express';
 import mongoose from 'mongoose';
@@ -194,7 +195,7 @@ export async function createTripBooking(
     const availableInsurances = new Map(
       (trip.insurances ?? []).map((insurance) => [insurance.id, insurance]),
     );
-    const selectedInsurances = [];
+    const selectedInsurances: { id: string; name: string; price: number }[] = [];
     for (const insuranceId of insuranceIds) {
       const insurance = availableInsurances.get(insuranceId);
       if (!insurance) {
@@ -246,63 +247,53 @@ export async function createTripBooking(
     const busTotal = selectedBusStop?.price ?? 0;
     const totalPrice = Math.round((basePrice + insuranceTotal + busTotal) * 100) / 100;
 
-    const existing = await TripBooking.findOne({ trip: trip._id, user: userId })
-      .select('status')
-      .lean();
-    if (!existing || existing.status === 'cancelled') {
-      const activeBookings = await TripBooking.countDocuments({
-        trip: trip._id,
-        status: { $in: ['active', 'pre_reserved'] },
-      });
-      if (activeBookings >= trip.capacity) {
-        res.status(409).json({ message: 'No quedan plazas disponibles para este viaje.' });
-        return;
-      }
-    }
-
-    let booking;
-    try {
-      booking = await TripBooking.findOneAndUpdate(
-        {
-          trip: trip._id,
-          user: userId,
-          ...(!existing || existing.status === 'cancelled'
-            ? { status: 'cancelled' as const }
-            : preReserve ? { status: { $ne: 'active' as const } } : {}),
-        },
-        {
-          $unset: { paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
-          $set: {
-            status: preReserve ? 'pre_reserved' : 'active',
-            paidAt: preReserve ? null : new Date(),
-            adminPending: true,
-            paymentMethod,
-            personalData: personalData.data,
-            insurances: selectedInsurances,
-            busStop: selectedBusStop,
-            basePrice,
-            insuranceTotal,
-            busTotal,
-            totalPrice,
-            acceptedTerms: true,
+    const { booking, updated } = await reservePlace('trips', String(trip._id), userId, input['offerId'], async () => {
+      const existing = await TripBooking.findOne({ trip: trip._id, user: userId })
+        .select('status')
+        .lean();
+      let booking;
+      try {
+        booking = await TripBooking.findOneAndUpdate(
+          {
+            trip: trip._id,
+            user: userId,
+            ...(!existing || existing.status === 'cancelled'
+              ? { status: 'cancelled' as const }
+              : preReserve ? { status: { $ne: 'active' as const } } : {}),
           },
-        },
-        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
-      );
-    } catch (error) {
-      if (isDuplicateKeyError(error)) {
-        res.status(409).json({ message: 'Ya existe una inscripción para este viaje.' });
-        return;
+          {
+            $unset: { paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
+            $set: {
+              status: preReserve ? 'pre_reserved' : 'active',
+              paidAt: preReserve ? null : new Date(),
+              adminPending: true,
+              paymentMethod,
+              personalData: personalData.data,
+              insurances: selectedInsurances,
+              busStop: selectedBusStop,
+              basePrice,
+              insuranceTotal,
+              busTotal,
+              totalPrice,
+              acceptedTerms: true,
+            },
+          },
+          { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
+        );
+      } catch (error) {
+        if (isDuplicateKeyError(error)) {
+          throw new SeatConflict('Ya existe una inscripción para este viaje.');
+        }
+        throw error;
       }
-      throw error;
-    }
 
-    if (!booking) {
-      res.status(500).json({ message: 'No se pudo guardar la inscripción. Inténtalo de nuevo.' });
-      return;
-    }
+      if (!booking) {
+        throw new Error('No se pudo guardar la inscripción. Inténtalo de nuevo.');
+      }
 
-    const updated = existing && existing.status !== 'cancelled';
+      const updated = existing && existing.status !== 'cancelled';
+      return { booking, updated };
+    });
     if (!updated) await notifyFollowers(userId, 'trip', String(trip._id), trip.title);
     res.status(updated ? 200 : 201).json({
       message: preReserve ? 'Tu plaza está prerreservada' : '¡Tu plaza está reservada!',
@@ -314,6 +305,10 @@ export async function createTripBooking(
       },
     });
   } catch (error) {
+    if (error instanceof SeatConflict) {
+      res.status(409).json({ message: error.message });
+      return;
+    }
     next(error);
   }
 }
@@ -341,5 +336,6 @@ export async function cancelMyBooking(req: AuthenticatedRequest, res: Response):
     res.status(409).json({ message: 'La reserva ha cambiado. Revisa su estado.' });
     return;
   }
+  await refreshPlan('trips', id);
   res.json({ ok: true });
 }

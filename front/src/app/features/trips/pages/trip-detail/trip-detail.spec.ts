@@ -1,3 +1,5 @@
+import { WaitlistApi } from '../../../../shared/components/waitlist/waitlist.service';
+import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -45,6 +47,8 @@ describe('TripDetailPage', () => {
     TestBed.configureTestingModule({
       imports: [TripDetailPage],
       providers: [
+        { provide: WaitlistApi, useValue: { request: () => of({ available: true, full: false }) } },
+        { provide: SinglesPlansFacade, useValue: { user: () => null } },
         provideRouter([]),
         {
           provide: ActivatedRoute,

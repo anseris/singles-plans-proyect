@@ -1,8 +1,10 @@
-import { notifyFollowers } from '../services/follows.js';
+import { withPlan, reservePlace, SeatConflict, updatePlan } from '../services/plan-availability.js';
+import { activateEventSeat, notifyEventEnrollment } from '../services/event-enrollment.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
+import { Waitlist } from '../models/waitlist.model.js';
 import { EventReview } from '../models/event-review.model.js';
 import { pendingReviewEvents } from '../services/review-reminders.js';
 import { Group } from '../models/group.model.js';
@@ -10,13 +12,18 @@ import { simulatedCreationFee } from '../services/event-payment.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
-import { GroupMembership } from '../models/group-membership.model.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
-import { ChatConversation } from '../models/chat-conversation.model.js';
-import { ChatMessage } from '../models/chat-message.model.js';
-import { UserBlock } from '../models/user-block.model.js';
 import { User } from '../models/user.model.js';
 import { notifyAttendeesAboutEvent } from '../services/account-lifecycle.js';
+
+async function waitingEvents(user: string | undefined) {
+  if (!user) return new Set<string>();
+  const keys = await Waitlist.distinct('_id', {
+    _id: /^events:/,
+    entries: { $elemMatch: { user, $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] } },
+  });
+  return new Set(keys);
+}
 
 export async function listPublic(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -34,7 +41,8 @@ export async function listPublic(req: AuthenticatedRequest, res: Response, next:
     const hiddenIds = req.auth?.userId ? await getHiddenUserIdsForViewer(req.auth.userId) : new Set<string>();
     const hiddenArray = [...hiddenIds];
     const eventIds = events.map((event) => event._id);
-    const [counts, enrolledEventIds, hiddenCounts] = await Promise.all([
+    const [waiting, counts, enrolledEventIds, hiddenCounts] = await Promise.all([
+      waitingEvents(req.auth?.userId),
       Enrollment.aggregate([
         { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
         { $group: { _id: '$event', count: { $sum: 1 } } }
@@ -55,6 +63,8 @@ export async function listPublic(req: AuthenticatedRequest, res: Response, next:
     res.json(events.map((event) => ({
       ...event,
       enrolledCount: Math.max(0, (countByEvent.get(String(event['_id'])) ?? 0) - (hiddenByEvent.get(String(event['_id'])) ?? 0)),
+      isWaitlisted: event.status === 'published' && event.startsAt > new Date() &&
+        !enrolledEventSet.has(String(event._id)) && waiting.has('events:' + event._id),
       isEnrolled: enrolledEventSet.has(String(event['_id']))
     })));
   } catch (error) {
@@ -130,7 +140,8 @@ export async function listFavoriteEvents(req: AuthenticatedRequest, res: Respons
       .lean();
     const eventIds = events.map((event) => event._id);
     const hiddenIds = await getHiddenUserIdsForViewer(userId);
-    const [counts, hiddenCounts, enrolledEventIds] = await Promise.all([
+    const [waiting, counts, hiddenCounts, enrolledEventIds] = await Promise.all([
+      waitingEvents(req.auth?.userId),
       Enrollment.aggregate([
         { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
         { $group: { _id: '$event', count: { $sum: 1 } } },
@@ -157,6 +168,8 @@ export async function listFavoriteEvents(req: AuthenticatedRequest, res: Respons
     res.json(events.map((event) => ({
       ...event,
       enrolledCount: Math.max(0, (countByEvent.get(String(event._id)) ?? 0) - (hiddenByEvent.get(String(event._id)) ?? 0)),
+      isWaitlisted: event.status === 'published' && event.startsAt > new Date() &&
+        !enrolledEventSet.has(String(event._id)) && waiting.has('events:' + event._id),
       isEnrolled: enrolledEventSet.has(String(event._id)),
     })));
   } catch (error) {
@@ -320,7 +333,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const event = await Event.findById(id).select('_id status createdBy').lean();
+    const event = await Event.findById(id).select('_id status createdBy startsAt').lean();
     if (!event) {
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;
@@ -334,20 +347,33 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
     const [hiddenIds, blockedByMeIds] = req.auth?.userId
       ? await Promise.all([getHiddenUserIdsForViewer(req.auth.userId), getBlockedByViewerIds(req.auth.userId)])
       : [new Set<string>(), new Set<string>()];
-    const enrollments = await Enrollment.find({ event: event._id })
-      .populate({ path: 'user', select: 'name avatarUrl', match: { deactivatedAt: null } })
-      .sort({ createdAt: 1 })
-      .lean();
-    const attendees = enrollments.flatMap((enrollment) => {
-      const user = enrollment.user as { _id?: unknown; name?: string; avatarUrl?: string } | null;
+    const profile = { select: 'name avatarUrl', match: { deactivatedAt: null } };
+    const [enrollments, list] = await Promise.all([
+      Enrollment.find({ event: event._id })
+        .populate({ path: 'user', ...profile }).sort({ createdAt: 1 }).lean(),
+      event.status === 'published' && event.startsAt > new Date()
+        ? Waitlist.findById('events:' + event._id).select('entries')
+            .populate({ path: 'entries.user', ...profile }).lean()
+        : null,
+    ]);
+    const now = new Date();
+    const waiting = (list?.entries ?? [])
+      .filter(entry => !entry.expiresAt || entry.expiresAt > now)
+      .map(entry => ({ user: entry.user, status: 'waiting' }));
+    const confirmed = new Set<string>();
+    const attendees = [...enrollments, ...waiting].flatMap(row => {
+      const user = row.user as { _id?: unknown; name?: string; avatarUrl?: string } | null;
       if (!user) return [];
       const id = String(user._id);
       if (hiddenIds.has(id)) return [];
+      const status = row.status ?? 'active';
+      if (status === 'active') confirmed.add(id);
+      if (status === 'waiting' && confirmed.has(id)) return [];
       return [{
         id,
         name: user.name ?? '',
         avatarUrl: user.avatarUrl ?? '',
-        status: enrollment.status === 'cancelled' ? 'cancelled' : 'active',
+        status,
         isOrganizer: id === String(event.createdBy),
         isBlockedByMe: blockedByMeIds.has(id),
       }];
@@ -428,16 +454,18 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
     const filter = req.auth?.role === 'admin'
       ? { _id: currentEvent._id }
       : { _id: currentEvent._id, createdBy: req.auth?.userId };
-    const updatedEvent = await Event.findOneAndUpdate(filter, updatedFields, {
-      new: true,
-      runValidators: true
-    });
+    const updatedEvent = await updatePlan('events', String(currentEvent._id), updatedFields.capacity,
+      () => Event.findOneAndUpdate(filter, updatedFields, { new: true, runValidators: true }).exec());
     if (!updatedEvent) {
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;
     }
     res.json(updatedEvent);
   } catch (error) {
+    if (error instanceof SeatConflict) {
+      res.status(409).json({ message: error.message });
+      return;
+    }
     next(error);
   }
 }
@@ -513,51 +541,6 @@ export async function cancelCommunityEvent(req: AuthenticatedRequest, res: Respo
   }
 }
 
-async function notifyBlockedUsersAboutEnrollment(eventId: mongoose.Types.ObjectId, eventTitle: string, enrolleeId: string): Promise<void> {
-  const enrollee = await User.findById(enrolleeId).select('name').lean();
-  const enrolleeName = enrollee?.name?.trim() || 'Alguien';
-  const blocks = await UserBlock.find({ blocked: enrolleeId }).select('blocker').lean();
-  if (!blocks.length) return;
-  const blockerIds = blocks.map((b) => b.blocker);
-  const enrolledBlockers = await Enrollment.find({
-    event: eventId,
-    user: { $in: blockerIds },
-    status: { $ne: 'cancelled' },
-  })
-    .select('user')
-    .lean();
-  if (!enrolledBlockers.length) return;
-
-  for (const enrollment of enrolledBlockers) {
-    const recipientId = enrollment.user as mongoose.Types.ObjectId;
-    const pairKey = [String(recipientId), enrolleeId].sort().join(':');
-    let conversation = await ChatConversation.findOne({ pairKey });
-    if (!conversation) {
-      try {
-        conversation = await ChatConversation.create({ pairKey, participants: [recipientId, enrolleeId] });
-      } catch (error) {
-        if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: number }).code === 11000) {
-          conversation = await ChatConversation.findOne({ pairKey });
-        } else {
-          throw error;
-        }
-      }
-    }
-    if (!conversation) continue;
-    const content = `${enrolleeName} se ha apuntado al evento «${eventTitle}», al que tú también estás apuntado/a.`;
-    const message = await ChatMessage.create({
-      conversation: conversation._id,
-      sender: enrolleeId,
-      recipient: recipientId,
-      content,
-      kind: 'block-notice',
-    });
-    conversation.lastMessage = message._id;
-    conversation.lastMessageAt = message.createdAt;
-    await conversation.save();
-  }
-}
-
 
 export async function listPendingReviews(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -619,53 +602,21 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
       res.status(409).json({ message: 'Ya tienes una plaza en este plan.' });
       return;
     }
-    const reserved = await Event.findOneAndUpdate(
-      { _id: event.id, status: 'published', $expr: { $lt: ['$enrolledCount', '$capacity'] } },
-      { $inc: { enrolledCount: 1 } },
-      { new: true }
-    );
-    if (!reserved) {
-      res.status(409).json({ message: 'No quedan plazas para este plan.' });
-      return;
-    }
-    try {
-      // Si la persona se había desapuntado, se reactiva su reserva anterior.
-      await Enrollment.findOneAndUpdate(
-        { event: event.id, user: req.auth?.userId, status: 'cancelled' },
-        { $set: { status: 'active' } },
-        { upsert: true, new: true, runValidators: true }
-      );
-      if (req.body['joinGroup'] === true) {
-        const group = await Group.findById(event.group).select('status');
-        if (group && group.status !== 'cancelled') {
-          await GroupMembership.updateOne(
-            { group: event.group, user: req.auth?.userId },
-            { $setOnInsert: { group: event.group, user: req.auth?.userId } },
-            { upsert: true }
-          );
-        }
-      }
-    } catch (error) {
-      await Event.updateOne({ _id: event.id }, { $inc: { enrolledCount: -1 } });
-      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
-        res.status(409).json({ message: 'Ya tienes una plaza en este plan.' });
-        return;
-      }
-      throw error;
-    }
-    await notifyFollowers(req.auth!.userId, 'event', String(event._id), event.title);
-    try {
-      await notifyBlockedUsersAboutEnrollment(event._id as mongoose.Types.ObjectId, event.title, req.auth!.userId);
-    } catch {
-      // La notificación no debe impedir la reserva.
-    }
+    await reservePlace('events', String(event._id), req.auth!.userId, req.body?.offerId, async () => {
+      await activateEventSeat(String(event._id), req.auth!.userId, req.body?.['joinGroup'] === true);
+    });
+    await notifyEventEnrollment(String(event._id), event.title, req.auth!.userId);
     res.status(201).json({
-      message: req.body['joinGroup'] === true
+      message: req.body?.['joinGroup'] === true
         ? '¡Plaza reservada! Ya formas parte del grupo.'
         : '¡Plaza reservada! Te esperamos.',
-      joinedGroup: req.body['joinGroup'] === true
+      joinedGroup: req.body?.['joinGroup'] === true
     });
   } catch (error) {
+    if (error instanceof SeatConflict) {
+      res.status(409).json({ message: error.message });
+      return;
+    }
     next(error);
   }
 }
@@ -688,27 +639,34 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
       return;
     }
 
-    const enrollment = await Enrollment.findOneAndUpdate(
-      { event: event._id, user: req.auth?.userId, status: { $ne: 'cancelled' } },
-      { $set: { status: 'cancelled' } },
-      { new: true }
-    );
-    if (!enrollment) {
-      res.status(404).json({ message: 'No tienes una plaza reservada en este evento.' });
-      return;
-    }
+    await withPlan('events', String(event._id), async state => {
+      const enrollment = await Enrollment.findOneAndUpdate(
+        { event: event._id, user: req.auth?.userId, status: { $ne: 'cancelled' } },
+        { $set: { status: 'cancelled' } },
+        { new: true }
+      );
+      if (!enrollment) {
+        res.status(404).json({ message: 'No tienes una plaza reservada en este evento.' });
+        return;
+      }
 
-    const countUpdate = await Event.updateOne(
-      { _id: event._id, enrolledCount: { $gt: 0 } },
-      { $inc: { enrolledCount: -1 } }
-    );
-    if (countUpdate.modifiedCount === 0) {
-      await Enrollment.updateOne({ _id: enrollment._id }, { $set: { status: 'active' } });
-      res.status(409).json({ message: 'No se pudo actualizar el aforo. Tu reserva se ha mantenido.' });
-      return;
-    }
+      const countUpdate = await Event.updateOne(
+        { _id: event._id, enrolledCount: { $gt: 0 } },
+        { $inc: { enrolledCount: -1 } }
+      );
+      if (countUpdate.modifiedCount === 0) {
+        await Enrollment.updateOne({ _id: enrollment._id }, { $set: { status: 'active' } });
+        res.status(409).json({ message: 'No se pudo actualizar el aforo. Tu reserva se ha mantenido.' });
+        return;
+      }
 
-    res.json({ message: 'Ya no tienes una plaza reservada en este evento.' });
+      try {
+        await state.refresh(undefined, 'promote');
+      } catch {
+        console.error('No se pudo procesar la lista tras la baja del asistente.');
+      }
+      res.json({ message: 'Ya no tienes una plaza reservada en este evento.' });
+    });
   } catch (error) {
     next(error);
   }

@@ -366,16 +366,18 @@
             <strong>{{ totalLabel() }}</strong>
           </div>
 
-          <p-button
-            label="Apuntarme"
-            icon="pi pi-arrow-right"
-            iconPos="right"
-            styleClass="sp-button-block"
-            (onClick)="startBooking()"
-          />
-          <p class="trip-booking-note">
-            Siguiente paso: tus datos personales y el resumen de lo que has seleccionado.
-          </p>
+          <app-waitlist kind="trips" [planId]="item._id" (accept)="startBooking($event)">
+            <p-button
+              label="Apuntarme"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              styleClass="sp-button-block"
+              (onClick)="startBooking()"
+            />
+            <p class="trip-booking-note">
+              Siguiente paso: tus datos personales y el resumen de lo que has seleccionado.
+            </p>
+          </app-waitlist>
         }
       </aside>
     </div>
@@ -389,12 +391,14 @@
           <small>Total por persona</small>
           <strong>{{ totalLabel() }}</strong>
         </div>
-        <p-button
-          label="Apuntarme"
-          icon="pi pi-arrow-right"
-          iconPos="right"
-          (onClick)="startBooking()"
-        />
+        <app-waitlist kind="trips" [planId]="item._id" (accept)="startBooking($event)">
+          <p-button
+            label="Apuntarme"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            (onClick)="startBooking()"
+          />
+        </app-waitlist>
       }
     </div>
   }

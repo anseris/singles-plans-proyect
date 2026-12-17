@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, exhaustMap, firstValueFrom, timer } from 'rxjs';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
@@ -14,6 +15,7 @@ import type { EventAttendee } from '../../models/event.model';
   styleUrl: './event-attendees.scss'
 })
 export class EventAttendeesPage {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly eventsApi = inject(EventsService);
@@ -22,16 +24,23 @@ export class EventAttendeesPage {
   readonly eventTitle = signal('');
   readonly eventStatus = signal('');
   readonly attendees = signal<EventAttendee[]>([]);
-  readonly activeTab = signal<'active' | 'cancelled'>('active');
+  readonly activeTab = signal<EventAttendee['status']>('active');
   readonly activeAttendees = computed(() =>
-    this.attendees().filter((attendee) => attendee.status !== 'cancelled')
+    this.attendees().filter((attendee) => attendee.status === 'active')
   );
   readonly cancelledAttendees = computed(() =>
     this.attendees().filter((attendee) => attendee.status === 'cancelled')
   );
-  readonly visibleAttendees = computed(() =>
-    this.activeTab() === 'active' ? this.activeAttendees() : this.cancelledAttendees()
+  readonly waitingAttendees = computed(() =>
+    this.attendees().filter((attendee) => attendee.status === 'waiting')
   );
+  readonly visibleAttendees = computed(() => {
+    switch (this.activeTab()) {
+      case 'active': return this.activeAttendees();
+      case 'cancelled': return this.cancelledAttendees();
+      case 'waiting': return this.waitingAttendees();
+    }
+  });
   readonly loading = signal(true);
   readonly error = signal('');
   readonly selectedUserId = signal('');
@@ -63,6 +72,18 @@ export class EventAttendeesPage {
       this.eventTitle.set(event.title);
       this.eventStatus.set(event.status);
       this.attendees.set(attendees);
+      if (this.destroyRef.destroyed) return;
+      timer(30000, 30000).pipe(
+        exhaustMap(() => this.vm.user()
+          ? this.eventsApi.eventAttendees(id).pipe(catchError(() => EMPTY))
+          : EMPTY),
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe(rows => {
+        this.attendees.set(rows);
+        if (this.activeTab() === 'waiting' && !this.waitingAttendees().length) {
+          this.activeTab.set('active');
+        }
+      });
     } catch {
       this.error.set('No se pudo cargar la lista de asistentes. Inténtalo de nuevo.');
     } finally {

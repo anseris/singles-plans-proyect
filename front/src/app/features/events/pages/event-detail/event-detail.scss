@@ -27,6 +27,8 @@
 }
 
 .detail-attendance-main {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -39,6 +41,16 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+// Los avisos ocupan filas completas y ambos botones comparten la siguiente.
+.detail-attendance-primary:has(app-waitlist),
+.detail-attendance-primary app-waitlist {
+  display: contents;
+}
+
+.detail-attendance-main:has(app-waitlist) {
+  container-type: inline-size;
 }
 
 .detail-attendance-contact {

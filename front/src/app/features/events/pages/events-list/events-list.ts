@@ -38,7 +38,7 @@ export class EventsList {
     const section = this.route.snapshot.data['section'] as 'events' | 'trips';
     if (this.vm.activeSection() !== section || this.vm.adminView() || this.vm.organizerView()) {
       this.vm.switchSection(section);
-    } else if (section === 'trips' || this.vm.groupsNeedRefresh()) void this.vm.loadEvents();
+    } else if (section === 'trips' || this.vm.user() || this.vm.groupsNeedRefresh()) void this.vm.loadEvents();
     else this.vm.normalizeEventListView();
   }
 

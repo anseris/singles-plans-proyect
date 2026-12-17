@@ -99,6 +99,17 @@ describe('EventsPage', () => {
     ).find((tab) => tab.textContent?.includes('Eventos guardados'));
     expect(savedTab?.textContent).toContain('0');
 
+    const waitingTab = Array.from(summary.ownerDocument.querySelectorAll('button[role="tab"]'))
+      .find((tab) => tab.textContent?.includes('En lista de espera')) as HTMLButtonElement;
+    waitingTab.click();
+    expect(selectView).toHaveBeenCalledWith('waiting');
+    fixture.componentRef.setInput('filteredEvents', [{ ...plan, isWaitlisted: true, isEnrolled: false }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.attendance-overlay.waiting')?.textContent)
+      .toContain('En lista de espera');
+    fixture.componentRef.setInput('filteredEvents', [plan]);
+    fixture.detectChanges();
+
     const favoriteClicked = vi.fn();
     fixture.componentInstance.favoriteToggleRequested.subscribe(favoriteClicked);
     const favoriteButton = fixture.nativeElement.querySelector(

@@ -89,6 +89,7 @@ export interface TripBookingPersonalData {
 export type TripPaymentMethod = 'simulated_card' | 'simulated_bizum' | 'form';
 
 export interface TripBookingInput {
+  offerId?: string;
   paymentMethod: TripPaymentMethod;
   personalData: TripBookingPersonalData;
   insuranceIds: string[];

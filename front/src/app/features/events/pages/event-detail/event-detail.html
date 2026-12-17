@@ -58,13 +58,16 @@
                 (onClick)="unenroll()"
               />
             } @else if (item.status === 'published') {
-              <p-button
-                label="Asistiré"
-                icon="pi pi-check"
-                [loading]="attendanceSubmitting()"
-                (onClick)="requestAttendance()"
-                [disabled]="attendanceSubmitting() || (item.enrolledCount ?? 0) >= item.capacity"
-              />
+              <app-waitlist kind="events" [planId]="item._id" (accept)="requestAttendance($event)"
+                (confirmed)="loadEvent(item._id)">
+                <p-button
+                  label="Asistiré"
+                  icon="pi pi-check"
+                  [loading]="attendanceSubmitting()"
+                  (onClick)="requestAttendance()"
+                  [disabled]="attendanceSubmitting()"
+                />
+              </app-waitlist>
             } @else {
               <p-tag value="Pendiente de aprobación" severity="warn" />
             }

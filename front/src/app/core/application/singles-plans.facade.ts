@@ -23,7 +23,7 @@ import type {
 } from '../../features/groups/models/group.model';
 
 export type AuthStep = 'login' | 'register-choice' | 'register-form' | 'forgot-password';
-export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined' | 'attended' | 'saved';
+export type EventListView = 'groups' | 'suggested' | 'published' | 'pending' | 'joined' | 'attended' | 'waiting' | 'saved';
 
 interface LoginFormState {
   email: string;
@@ -104,6 +104,7 @@ export class SinglesPlansFacade {
   readonly myPendingEvents = computed(() =>
     this.myEvents().filter((event) => event.status === 'pending'),
   );
+  readonly waitingEvents = computed(() => this.events().filter((event) => event.isWaitlisted));
   readonly myEnrolledEvents = computed(() => this.enrolledEvents().filter(isUpcomingPublished));
   readonly attendedRecentEvents = computed(() => {
     const now = Date.now();
@@ -130,6 +131,8 @@ export class SinglesPlansFacade {
         return this.myEnrolledEvents();
       case 'attended':
         return this.attendedRecentEvents();
+      case 'waiting':
+        return this.waitingEvents();
       case 'saved':
         return this.savedEvents();
       default:
@@ -739,12 +742,13 @@ export class SinglesPlansFacade {
         return this.myEnrolledEvents().length > 0;
       case 'attended':
         return this.attendedRecentEvents().length > 0;
+      case 'waiting':
       case 'saved':
         return true;
     }
   }
 
-  async enroll(event: EventItem, joinGroup = false): Promise<boolean> {
+  async enroll(event: EventItem, joinGroup = false, offerId?: string): Promise<boolean> {
     if (!this.user()) {
       this.openAuth('login');
       return false;
@@ -752,7 +756,7 @@ export class SinglesPlansFacade {
     this.error.set('');
     this.notice.set('');
     try {
-      const result = await firstValueFrom(this.eventsApi.enroll(event._id, joinGroup));
+      const result = await firstValueFrom(this.eventsApi.enroll(event._id, joinGroup, offerId));
       this.notice.set(result.message);
       await this.loadEvents();
       return true;

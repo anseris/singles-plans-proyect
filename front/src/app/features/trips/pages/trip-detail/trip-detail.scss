@@ -418,6 +418,8 @@
 }
 
 .trip-booking-card {
+  max-height: calc(100dvh - var(--header-height) - 32px);
+  overflow: auto;
   position: fixed;
   top: calc(var(--header-height) + 16px);
   right: max(16px, calc((100% - var(--nav-width) - var(--page-width)) / 2 + 16px));
@@ -548,6 +550,16 @@ app-rich-text {
   .trip-detail-page {
     padding-right: 0;
     padding-bottom: 102px;
+  }
+
+  .trip-price-dock:has(app-waitlist p) {
+    flex-wrap: wrap;
+    max-height: 50dvh;
+    overflow: auto;
+  }
+
+  .trip-detail-page:has(.trip-price-dock app-waitlist p) {
+    padding-bottom: 220px;
   }
 
   .trip-price-dock {

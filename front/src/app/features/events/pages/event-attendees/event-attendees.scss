@@ -5,7 +5,7 @@
 .attendees-heading .eyebrow{margin:0 0 8px}
 .attendees-heading h1{margin:0;color:var(--ink);font:800 clamp(30px,4vw,42px)/1.1 Inter,sans-serif;letter-spacing:-1px}
 .attendees-heading p:last-child{margin:8px 0 0;color:var(--muted);font-size:13px}
-.attendees-tabs{display:flex;gap:8px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.attendees-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;border-bottom:1px solid var(--line)}
 .attendees-tabs button{display:flex;align-items:center;gap:8px;padding:11px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);cursor:pointer;font:700 12px Inter,sans-serif}
 .attendees-tabs button.active{border-bottom-color:var(--sea);color:var(--sea)}
 .attendees-tabs button:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}

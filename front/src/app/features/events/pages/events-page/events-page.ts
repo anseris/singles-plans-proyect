@@ -50,6 +50,7 @@ export class EventsPage {
   readonly isSuperusuario = input(false);
   readonly myEvents = input<EventItem[]>([]);
   readonly suggestedEventsCount = input(0);
+  readonly waitingEventsCount = input(0);
   readonly joinedEventsCount = input(0);
   readonly myPublishedCount = input(0);
   readonly myPendingCount = input(0);
@@ -142,12 +143,16 @@ export class EventsPage {
       this.suggestedEventsCount() > 0,
   );
   readonly emptyTitle = computed(() => {
+    if (this.eventListView() === 'waiting') return 'No estás en ninguna lista de espera';
     if (this.eventListView() === 'saved') return 'No tienes eventos guardados';
     if (this.eventListView() === 'suggested') return 'No hay eventos sugeridos para tu perfil';
     if (this.eventListView() === 'attended') return 'No tienes eventos asistidos recientes';
     return this.activeSection() === 'events' ? 'No hay eventos en esta vista' : 'Estamos preparando nuevos viajes';
   });
   readonly emptyMessage = computed(() => {
+    if (this.eventListView() === 'waiting') {
+      return 'Cuando un evento esté completo, podrás apuntarte a su lista de espera desde la ficha.';
+    }
     if (this.eventListView() === 'saved') {
       return 'Pulsa el icono del corazón en un evento para guardarlo aquí.';
     }

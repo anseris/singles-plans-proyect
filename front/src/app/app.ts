@@ -56,7 +56,7 @@ export class App implements OnInit {
     this.selected.set(notice);
     this.receiptView.set('summary');
     this.receiptError.set('');
-    if (notice.followRequest) return;
+    if (notice.followRequest || notice.waitlist) return;
     this.notices.update(items => items.filter(item => item.id !== notice.id));
     if (notice.read) return;
     this.trips.receiptAction(notice.id, 'read').subscribe({

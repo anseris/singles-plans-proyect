@@ -1,3 +1,4 @@
+import { releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
 import { pendingPayments } from './admin-payments.controller.js';
 import type { NextFunction, Request, Response } from 'express';
@@ -513,13 +514,18 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
       update['status'] = req.body['status'];
       update['statusBeforeArchive'] = null;
     }
-    const event = await Event.findByIdAndUpdate(req.params['id'], update, { new: true, runValidators: true });
+    const event = await updatePlan('events', String(currentEvent._id), nextCapacity,
+      () => Event.findByIdAndUpdate(currentEvent._id, update, { new: true, runValidators: true }).exec());
     if (!event) {
       res.status(404).json({ message: 'No se encontró el plan.' });
       return;
     }
     res.json(event);
   } catch (error) {
+    if (error instanceof SeatConflict) {
+      res.status(409).json({ message: error.message });
+      return;
+    }
     next(error);
   }
 }
@@ -612,13 +618,18 @@ export async function updateTrip(req: Request, res: Response, next: NextFunction
       res.status(400).json({ message: 'Revisa el nombre, destino, descripción, fechas, precio, plazas y el resto de datos del viaje.' });
       return;
     }
-    const trip = await Trip.findByIdAndUpdate(id, input.fields, { new: true, runValidators: true });
+    const trip = await updatePlan('trips', String(id), input.fields.capacity,
+      () => Trip.findByIdAndUpdate(id, input.fields, { new: true, runValidators: true }).exec());
     if (!trip) {
       res.status(404).json({ message: 'No se encontró el viaje.' });
       return;
     }
     res.json(trip);
   } catch (error) {
+    if (error instanceof SeatConflict) {
+      res.status(409).json({ message: error.message });
+      return;
+    }
     next(error);
   }
 }
@@ -757,6 +768,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
     );
   }
 
+  await releaseAccountSeats(user._id, eventIds);
   await Enrollment.deleteMany({
     $or: [{ user: user._id }, ...(eventIds.length ? [{ event: { $in: eventIds } }] : [])],
   });

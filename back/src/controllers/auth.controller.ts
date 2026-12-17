@@ -1,3 +1,4 @@
+import { releaseAccountSeats } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
@@ -782,6 +783,7 @@ export async function deleteAccount(
       );
     }
 
+    await releaseAccountSeats(user._id, eventIds);
     await Enrollment.deleteMany({
       $or: [
         { user: user._id },

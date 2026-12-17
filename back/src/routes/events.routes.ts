@@ -1,3 +1,4 @@
+import { waitlist } from '../controllers/waitlist.controller.js';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { processDueSubscriptionCancellations } from '../services/subscriptions.js';
@@ -34,5 +35,9 @@ router.delete('/:id', requireAuth, deleteCommunityEvent);
 router.post('/:id/cancel', requireAuth, cancelCommunityEvent);
 router.post('/:id/enroll', requireAuth, enroll);
 router.delete('/:id/enroll', requireAuth, unenroll);
+
+router.get('/:id/waitlist', optionalAuth, waitlist('events'));
+router.post('/:id/waitlist', requireAuth, waitlist('events'));
+router.delete('/:id/waitlist', requireAuth, waitlist('events'));
 
 export default router;

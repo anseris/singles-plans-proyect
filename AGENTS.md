@@ -126,6 +126,17 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 | `/messages` | Todo requiere sesión. GET lista, POST /conversations inicia conversación, GET o POST /:id consulta o envía y POST /:id/read marca lectura. |
 | `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, avatares, eventos con archive y restore, trips, trip-categories, trip-seasons, trip-insurances y reports con dismiss, message o delete-user. |
 
+### Lista de espera de eventos y viajes
+
+- El listado público de eventos y los favoritos incluyen isWaitlisted para la cuenta actual. En /eventos alimenta la pestaña «En lista de espera» y la etiqueta morada de las tarjetas.
+
+- En eventos publicados futuros, `GET /api/events/:id/attendees` incluye perfiles visibles con `status: 'waiting'` por orden de solicitud, sin datos de la oferta. La pestaña «En lista de espera» solo aparece si hay perfiles visibles en espera. No cuentan como asistentes confirmados.
+
+- En `/api/events/:id/waitlist` y `/api/trips/:id/waitlist`, GET con sesión opcional indica disponibilidad y solo la posición y oferta propias. POST y DELETE requieren sesión para entrar y salir. La posición cero indica que no se está en la cola.
+- `Waitlist` mantiene una cola privada por plan en MongoDB. `services/plan-availability.ts` coordina las altas y el aforo. Cuando alguien se desapunta de un evento, confirma automáticamente la plaza del primer usuario en espera sin oferta vigente. Enrollment.promotionNoticeId guarda el aviso de campana hasta su lectura y se envía un correo de confirmación. Para las demás vacantes asigna por orden de entrada y reserva cada plaza 24 horas como máximo, hasta el inicio del plan. Salir supone renunciar a la oferta. La API revisa las colas al arrancar y cada 30 segundos, además de procesar las bajas.
+- La campana muestra la oferta en `GET /api/receipts` con `waitlist: true` hasta que se resuelve. El correo usa el SMTP existente. Abrir la oferta no inscribe. La aceptación usa el POST normal de inscripción con `offerId`, incluido el formulario y método de pago en viajes. Las ofertas no cuentan como asistentes ni generan avisos a seguidores hasta la inscripción.
+- Angular comparte `shared/components/waitlist/` entre las dos fichas. Las pruebas de la API están en `back/test/waitlist.test.ts`.
+
 ### Relaciones e invariantes
 
 GET /api/users/follows lista las relaciones propias visibles con dirección, estado, fecha de solicitud, identificador, nombre y avatar. DELETE /api/users/follows/:id exige el estado actual en la consulta status. Solo quien envió la solicitud puede retirarla con pending. Con accepted cualquiera de las dos personas puede terminar el seguimiento. UsersService.followChanges actualiza los listados y la campana tras cada cambio.

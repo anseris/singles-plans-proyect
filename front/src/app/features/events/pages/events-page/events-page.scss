@@ -13,7 +13,8 @@
 .event-view-tabs button.active { border-bottom-color:var(--sea); color:var(--sea); }
 .event-view-tabs button span { display:grid; min-width:21px; height:21px; place-items:center; padding:0 6px; border-radius:999px; background:var(--brand-soft); color:var(--sea); font-size:10px; }
 .event-list-navigation { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:4px 0 22px; }
-.event-view-tabs { margin:0; }
+.event-view-tabs { margin:0; min-width:0; overflow-x:auto; }
+.event-view-tabs button { white-space:nowrap; }
 .all-events-link { display:inline-flex; align-items:center; gap:8px; margin-left:auto; color:var(--sea); font-size:12px; font-weight:800; text-decoration:none; white-space:nowrap; }
 .event-day-group { margin:0 0 28px; }
 .event-day-group h3 { margin:0 0 14px; color:var(--ink); font:800 18px Inter,sans-serif; text-transform:capitalize; }

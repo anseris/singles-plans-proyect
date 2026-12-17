@@ -1,3 +1,4 @@
+import { refreshPlan } from '../services/plan-availability.js';
 import type { Request, Response } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -68,12 +69,13 @@ export async function updateBooking(req: Request, res: Response): Promise<void> 
     adminPending: false,
     ...(action === 'confirm' && { status: 'active', paidAt: new Date() }),
     ...(action === 'cancel' && { status: 'cancelled' }),
-  } }, { new: true, runValidators: true }).select('status adminPending updatedAt');
+  } }, { new: true, runValidators: true }).select('trip status adminPending updatedAt');
   if (!updated) {
     res.status(409).json({ message: 'La reserva ha cambiado o ya no admite esta acción. Vuelve a abrir la ficha.' });
     return;
   }
-  res.json(updated);
+  if (action === 'cancel') await refreshPlan('trips', String(updated.trip));
+  res.json({ _id: updated._id, status: updated.status, adminPending: updated.adminPending, updatedAt: updated.updatedAt });
 }
 
 export async function contactBooking(req: AuthenticatedRequest, res: Response): Promise<void> {

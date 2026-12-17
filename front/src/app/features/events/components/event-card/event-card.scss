@@ -16,6 +16,8 @@
 .event-card-action:focus-visible { outline:2px solid var(--sea); outline-offset:3px; }
 .event-card .card-art { position: relative; }
 .attendance-overlay { position:absolute; right:0; bottom:0; left:0; display:flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:7px 12px; background:linear-gradient(90deg, #247a58, #006e68); color:#fff; font-size:11px; font-weight:900; letter-spacing:.01em; }
+.attendance-overlay.attended { background:linear-gradient(90deg, #2456aa, #075e9c); }
+.attendance-overlay.waiting { background:linear-gradient(90deg, #7632a8, #5931a0); }
 .attendance-overlay i { font-size:13px; }
 .event-card .event-card-attendance { display:flex; align-items:center; justify-content:flex-end; margin:10px 12px 12px; }
 .event-card-attendance button { display:inline-flex; align-items:center; gap:5px; min-height:34px; padding:7px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--muted); cursor:pointer; font:700 10px Inter,sans-serif; }

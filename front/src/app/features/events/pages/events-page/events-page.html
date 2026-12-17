@@ -201,6 +201,17 @@
               </button>
             }
 
+            @if (authenticated()) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="eventListView() === 'waiting'"
+                [class.active]="eventListView() === 'waiting'"
+                (click)="eventListViewSelected.emit('waiting')"
+              >
+                En lista de espera <span>{{ waitingEventsCount() }}</span>
+              </button>
+            }
             @if (attendedEventsCount() > 0) {
               <button
                 type="button"

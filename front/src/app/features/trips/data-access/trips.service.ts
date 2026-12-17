@@ -19,6 +19,7 @@ export interface PaymentNotice {
   read: boolean;
   message?: string;
   followRequest?: boolean;
+  waitlist?: boolean;
   tripId?: string;
   cancelled?: boolean;
   eventId?: string;

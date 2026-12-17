@@ -1,3 +1,6 @@
+import { Enrollment } from '../models/enrollment.model.js';
+import { promotionMessage } from '../services/event-enrollment.js';
+import { refreshPlan, waitlistNotices } from '../services/plan-availability.js';
 import { Follow } from '../models/follow.model.js';
 import { followNotices } from '../services/follows.js';
 import { User } from '../models/user.model.js';
@@ -12,15 +15,25 @@ router.use(requireAuth);
 
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
-  const [user, bookings, events, follows] = await Promise.all([
+  const [user, bookings, events, follows, offers, promotions] = await Promise.all([
     User.findById(receiptRecipient).select('adminNotices').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
       .select('paymentCancelled receiptId receiptRead trip totalPrice busStop insurances personalData.fullName')
       .populate<{ trip: { title: string; startsAt: Date; cancellationPolicy?: string } | null }>('trip', 'title startsAt cancellationPolicy').lean(),
     Event.find({ receiptRecipient }).select('paymentCancelled receiptId receiptRead title').lean(),
     followNotices(receiptRecipient),
+    waitlistNotices(receiptRecipient),
+    Enrollment.find({ user: receiptRecipient, status: 'active', promotionNoticeId: { $exists: true } })
+      .select('promotionNoticeId event')
+      .populate<{ event: { _id: unknown; title: string } | null }>({
+        path: 'event', select: 'title', match: { status: 'published' },
+      }).lean(),
   ]);
   res.json([
+    ...promotions.flatMap(p => p.event ? [{
+      id: p.promotionNoticeId, eventId: p.event._id, title: p.event.title, read: false, message: promotionMessage,
+    }] : []),
+    ...offers,
     ...follows,
     ...(user?.adminNotices ?? []).slice().reverse().map(n => ({
       id: n._id, read: !!n.read, title: 'Administración', message: n.message,
@@ -43,6 +56,14 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     return;
   }
   if (action === 'read') {
+    const promotion = await Enrollment.updateOne(
+      { user: req.auth!.userId, promotionNoticeId: id },
+      { $unset: { promotionNoticeId: 1 } }, { timestamps: false },
+    );
+    if (promotion.modifiedCount) {
+      res.json({ ok: true });
+      return;
+    }
     const result = await Follow.updateOne(
       { follower: req.auth!.userId, 'notices._id': id },
       { $pull: { notices: { _id: id } } },
@@ -59,6 +80,10 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     action === 'cancel' ? { $set: { status: 'cancelled', adminPending: true } } : read,
     { timestamps: action === 'cancel' },
   );
+  if (booking.matchedCount && action === 'cancel') {
+    const row = await TripBooking.findOne(filter).select('trip').lean();
+    if (row) await refreshPlan('trips', String(row.trip));
+  }
   if (booking.matchedCount || (action === 'read' &&
       ((await Event.updateOne(filter, read, { timestamps: false })).matchedCount ||
         (await User.updateOne({ _id: req.auth!.userId, 'adminNotices._id': id },

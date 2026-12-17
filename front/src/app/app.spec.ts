@@ -1,3 +1,4 @@
+import { WaitlistApi } from './shared/components/waitlist/waitlist.service';
 import { UsersService } from './features/account/data-access/users.service';
 import { LOCALE_ID, signal } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
@@ -143,6 +144,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
+        { provide: WaitlistApi, useValue: { request: () => of({ available: true, full: false }) } },
         { provide: LOCALE_ID, useValue: 'es-ES' },
         { provide: AuthService, useValue: auth },
         { provide: UsersService, useValue: {
@@ -399,6 +401,27 @@ describe('App', () => {
     const fixture = await renderApp('/seguidos/enviadas');
     expect(fixture.nativeElement.textContent).toContain('Inicia sesión para consultar');
     expect(TestBed.inject(UsersService).follows).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('muestra la pestaña de espera solo con solicitudes visibles (%s)', async (waiting) => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    vi.spyOn(TestBed.inject(EventsService), 'eventAttendees').mockReturnValue(
+      of([
+        { id: 'm', name: 'Ana', status: 'active' as const },
+        ...(waiting ? [{ id: 'b', name: 'Eva', status: 'waiting' as const }] : []),
+      ]),
+    );
+    const fixture = await renderApp('/eventos/detalles/event-1/asistentes');
+    const root = fixture.nativeElement as HTMLElement;
+    const tab = root.querySelector<HTMLButtonElement>('#attendees-waiting-tab');
+    expect(!!tab).toBe(waiting);
+    expect(root.querySelector('#attendees-active-tab span')?.textContent).toBe('1');
+    if (tab) {
+      expect(tab.textContent).toContain('En lista de espera');
+      tab.click();
+      fixture.detectChanges();
+      expect(root.querySelector('#attendees-waiting-panel .attendee-name')?.textContent).toContain('Eva');
+    }
   });
 
   it('abre eventos desde la raíz sin sesión', async () => {

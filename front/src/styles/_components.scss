@@ -405,3 +405,17 @@ select {
   background: var(--paper);
   box-shadow: var(--shadow-sm);
 }
+
+app-waitlist .sp-button { white-space: normal; line-height: 1.25; }
+
+@container (max-width: 510px) {
+  .detail-attendance-main:has(app-waitlist) {
+    app-waitlist .sp-button-host,
+    .detail-attendance-contact,
+    .detail-attendance-contact .sp-button-host,
+    .sp-button {
+      width: 100%;
+      white-space: normal;
+    }
+  }
+}

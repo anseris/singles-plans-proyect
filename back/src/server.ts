@@ -1,3 +1,4 @@
+import { processWaitlists } from './services/plan-availability.js';
 import 'dotenv/config';
 import app from './app.js';
 import { sendReviewReminders } from './services/review-reminders.js';
@@ -12,6 +13,17 @@ async function startServer(): Promise<void> {
   }
   await connectDatabase();
   await ensureAvatarCatalog();
+
+  async function checkWaitlists() {
+    try {
+      await processWaitlists();
+    } catch {
+      console.error('No se pudieron revisar las listas de espera.');
+    } finally {
+      setTimeout(checkWaitlists, 30000).unref();
+    }
+  }
+  void checkWaitlists();
 
   const cleanupTimer = setInterval(() => {
     processDueSubscriptionCancellations().catch((error: unknown) => {

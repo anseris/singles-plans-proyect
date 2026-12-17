@@ -1,3 +1,5 @@
+import { Waitlist } from '../../../../shared/components/waitlist/waitlist';
+import { WaitlistService } from '../../../../shared/components/waitlist/waitlist.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +18,8 @@ import type { EventReviewItem, EventReviewsResponse } from '../../../groups/mode
 
 @Component({
   selector: 'app-event-detail',
-  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo],
+  providers: [WaitlistService],
+  imports: [Waitlist, FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -258,7 +261,10 @@ export class EventDetailPage {
     this.vm.openAuth('register');
   }
 
-  requestAttendance(): void {
+  private offerId?: string;
+
+  requestAttendance(offerId?: string): void {
+    this.offerId = offerId;
     if (!this.vm.user()) {
       this.vm.openAuth('login');
       return;
@@ -346,7 +352,7 @@ export class EventDetailPage {
     this.attendanceSubmitting.set(true);
     this.attendanceError.set('');
     this.attendanceNotice.set('');
-    const enrolled = await this.vm.enroll(event, joinGroup);
+    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId);
     if (enrolled) {
       this.event.set({
         ...event,

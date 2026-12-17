@@ -43,18 +43,33 @@
       >
         Han cancelado <span>{{ cancelledAttendees().length }}</span>
       </button>
+      @if (waitingAttendees().length) {
+        <button
+          id="attendees-waiting-tab"
+          type="button"
+          role="tab"
+          aria-controls="attendees-waiting-panel"
+          [attr.aria-selected]="activeTab() === 'waiting'"
+          [class.active]="activeTab() === 'waiting'"
+          (click)="activeTab.set('waiting')"
+        >
+          En lista de espera <span>{{ waitingAttendees().length }}</span>
+        </button>
+      }
     </div>
 
     <div
       class="attendees-tab-panel"
       role="tabpanel"
-      [id]="activeTab() === 'active' ? 'attendees-active-panel' : 'attendees-cancelled-panel'"
-      [attr.aria-labelledby]="activeTab() === 'active' ? 'attendees-active-tab' : 'attendees-cancelled-tab'"
+      [id]="'attendees-' + activeTab() + '-panel'"
+      [attr.aria-labelledby]="'attendees-' + activeTab() + '-tab'"
     >
       @if (visibleAttendees().length) {
         <div class="attendees-summary">
           @if (activeTab() === 'active') {
             {{ activeAttendees().length }} {{ activeAttendees().length === 1 ? 'persona asistirá' : 'personas asistirán' }}
+          } @else if (activeTab() === 'waiting') {
+            {{ waitingAttendees().length }} {{ waitingAttendees().length === 1 ? 'persona en lista de espera' : 'personas en lista de espera' }}
           } @else {
             {{ cancelledAttendees().length }} {{ cancelledAttendees().length === 1 ? 'persona se ha desapuntado' : 'personas se han desapuntado' }}
           }
@@ -75,6 +90,8 @@
               </span>
               @if (activeTab() === 'active') {
                 <i class="pi pi-check-circle" aria-label="Asistencia confirmada"></i>
+              } @else if (activeTab() === 'waiting') {
+                <i class="pi pi-clock" aria-label="En lista de espera"></i>
               } @else {
                 <i class="pi pi-times-circle" aria-label="Asistencia cancelada"></i>
               }

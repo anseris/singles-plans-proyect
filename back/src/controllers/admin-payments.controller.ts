@@ -1,3 +1,4 @@
+import { refreshPlan } from '../services/plan-availability.js';
 import type { Request, Response } from 'express';
 import { Types, isObjectIdOrHexString, type PipelineStage } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -220,6 +221,7 @@ export async function paymentAction(req: AuthenticatedRequest, res: Response): P
       res.status(409).json({ message: 'El pago ya está cancelado o ha cambiado.' });
       return;
     }
+    if ('trip' in changed) await refreshPlan('trips', String(changed.trip));
     if (recipient.email) {
       await sendUserNotificationEmailSafe({
         to: recipient.email,

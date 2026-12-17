@@ -221,6 +221,7 @@ export class TripBookingPage implements OnInit {
     try {
       const result = await firstValueFrom(
         this.tripsApi.book(trip._id, {
+          offerId: this.route.snapshot.queryParamMap.get('oferta') ?? undefined,
           paymentMethod,
           personalData: this.normalizedPersonalData(),
           insuranceIds: this.selectedInsuranceIds(),

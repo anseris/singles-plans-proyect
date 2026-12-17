@@ -33,6 +33,7 @@ export interface EventItem {
   status: EventStatus;
   statusBeforeArchive?: Exclude<EventStatus, 'archived'> | null;
   enrolledCount?: number;
+  isWaitlisted?: boolean;
   isEnrolled?: boolean;
   createdBy?: { _id?: string; id?: string; name: string; email?: string; avatarUrl?: string };
 }
@@ -46,7 +47,7 @@ export interface EventAttendee {
   id: string;
   name: string;
   avatarUrl?: string;
-  status: 'active' | 'cancelled';
+  status: 'active' | 'cancelled' | 'waiting';
   isOrganizer?: boolean;
   isBlockedByMe?: boolean;
 }

@@ -1,3 +1,4 @@
+import { Waitlist } from '../models/waitlist.model.js';
 import { Follow } from '../models/follow.model.js';
 import mongoose from 'mongoose';
 import { AvatarOption } from '../models/avatar-option.model.js';
@@ -36,6 +37,7 @@ export async function connectDatabase(): Promise<void> {
   for (const collectionName of [
     'users',
     'follows',
+    'waitlists',
     'groups',
     'groupmemberships',
     'groupinterests',
@@ -60,6 +62,7 @@ export async function connectDatabase(): Promise<void> {
   await Promise.all([
     User.createIndexes(),
     Follow.createIndexes(),
+    Waitlist.createIndexes(),
     Group.createIndexes(),
     GroupInterest.createIndexes(),
     AvatarOption.createIndexes(),

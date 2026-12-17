@@ -1,3 +1,5 @@
+import { Waitlist } from '../../../../shared/components/waitlist/waitlist';
+import { WaitlistService } from '../../../../shared/components/waitlist/waitlist.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,7 +26,8 @@ interface TripInfoTab {
 
 @Component({
   selector: 'app-trip-detail',
-  imports: [RichText, RouterLink, UiButton, UiDialog, BookingBadge],
+  providers: [WaitlistService],
+  imports: [Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })
@@ -223,7 +226,7 @@ export class TripDetailPage {
     this.selectedBusStopIndex.set(index);
   }
 
-  startBooking(): void {
+  startBooking(offerId?: string): void {
     const trip = this.trip();
     if (!trip) return;
 
@@ -231,6 +234,7 @@ export class TripDetailPage {
     const busStopIndex = this.selectedBusStopIndex();
     void this.router.navigate(['/viajes/detalles', trip._id, 'inscripcion'], {
       queryParams: {
+        ...(offerId ? { oferta: offerId } : {}),
         ...(insuranceIds.length ? { seguros: insuranceIds.join(',') } : {}),
         ...(this.busEnabled() && busStopIndex !== null ? { autobus: busStopIndex } : {}),
       },

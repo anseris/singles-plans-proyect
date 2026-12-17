@@ -1,0 +1,44 @@
+@if (queue.error()) {
+  <p role="alert">{{ queue.error() }}</p>
+  <p-button label="Actualizar disponibilidad" (onClick)="queue.change('GET')" />
+} @else if (queue.status(); as state) {
+  @if (!state.available) {
+    <p role="status">Inscripciones cerradas</p>
+  } @else if (state.offerId; as offer) {
+    <p role="status">
+      Tienes plaza hasta el {{ state.expiresAt | date: 'dd/MM/yyyy, HH:mm:ss' }}.
+      @if (kind() === 'trips') {
+        Completa la inscripción antes de esa hora.
+      }
+    </p>
+    <p-button label="Aceptar plaza" [disabled]="queue.busy()" (onClick)="accept.emit(offer)" />
+    <p-button
+      label="Renunciar"
+      severity="secondary"
+      [disabled]="queue.busy()"
+      (onClick)="queue.change('DELETE')"
+    />
+  } @else if (state.position) {
+    <p role="status">Lista de espera · Posición {{ state.position }}</p>
+    <p-button
+      label="Salir de la lista de espera"
+      severity="secondary"
+      [loading]="queue.busy()"
+      (onClick)="queue.change('DELETE')"
+    />
+  } @else if (state.full && !state.enrolled) {
+    <p role="status">Aforo completo</p>
+    @if (kind() === 'events') {
+      <p>Si alguien se desapunta y te toca, tu asistencia se confirmará automáticamente.</p>
+    }
+    <p-button
+      label="Apuntarme a la lista de espera"
+      [loading]="queue.busy()"
+      (onClick)="queue.change('POST')"
+    />
+  } @else {
+    <ng-content />
+  }
+} @else {
+  <p role="status">Consultando plazas…</p>
+}

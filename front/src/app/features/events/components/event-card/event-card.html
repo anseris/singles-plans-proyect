@@ -26,10 +26,16 @@
       @if (event().isEnrolled) {
         <div
           class="attendance-overlay"
+          [class.attended]="hasEnded()"
           [attr.aria-label]="hasEnded() ? 'Has asistido a este evento' : 'Asistirás a este evento'"
         >
           <i class="pi pi-check-circle"></i>
           <span>{{ hasEnded() ? 'Has asistido' : 'Asistirás' }}</span>
+        </div>
+      } @else if (event().isWaitlisted) {
+        <div class="attendance-overlay waiting">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          <span>En lista de espera</span>
         </div>
       }
     </div>

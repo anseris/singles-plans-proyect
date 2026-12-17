@@ -1,3 +1,4 @@
+import { Waitlist } from '../src/models/waitlist.model.js';
 import { Follow } from '../src/models/follow.model.js';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -26,6 +27,7 @@ export const TEST_PASSWORD = 'Password123!';
 const MODELS = [
   User,
   Follow,
+  Waitlist,
   Group,
   GroupInterest,
   AvatarOption,
