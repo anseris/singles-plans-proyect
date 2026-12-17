@@ -1,4 +1,4 @@
-import { invite, decide, revoke, getTeam, announce, checkIn } from '../controllers/coorganizers.controller.js';
+import { creationCandidates, invite, decide, revoke, getTeam, announce, checkIn } from '../controllers/coorganizers.controller.js';
 import { myAgenda } from '../controllers/agenda.controller.js';
 import { waitlist } from '../controllers/waitlist.controller.js';
 import { Router } from 'express';
@@ -20,6 +20,7 @@ router.use(async (_req: Request, _res: Response, next: NextFunction) => {
 });
 
 router.get('/', optionalAuth, listPublic);
+router.get('/coorganizer-candidates', requireAuth, creationCandidates);
 router.get('/mine/agenda', requireAuth, myAgenda);
 router.get('/mine', requireAuth, listMine);
 router.get('/favorites', requireAuth, listFavoriteEvents);

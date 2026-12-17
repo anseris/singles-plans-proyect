@@ -1,3 +1,4 @@
+import { Group } from '../models/group.model.js';
 import { sendUserNotificationEmailSafe } from '../services/user-notification-email.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import type { Response } from 'express';
@@ -160,6 +161,22 @@ export async function getTeam(req: AuthenticatedRequest, res: Response) {
     id: entry._id, name: names.get(String(entry.user)) ?? 'Cuenta no disponible',
     accepted: entry.accepted, attendees: entry.attendees, announcements: entry.announcements,
   }));
+  await searchCandidates(req, res, [actor, ...hidden, ...blocked, ...entries.map(entry => entry.user)],
+    { owner, attendees, announcements, invitations, absent, checkedIn });
+}
+
+export async function creationCandidates(req: AuthenticatedRequest, res: Response) {
+  const actor = req.auth!.userId;
+  if (!await User.exists({ _id: actor, deactivatedAt: null }) ||
+      (req.auth!.role !== 'admin' && !await Group.exists({ createdBy: actor, status: 'active' }))) {
+    return forbidden(res);
+  }
+  const [hidden, blocked] = await Promise.all([getHiddenUserIdsForViewer(actor), getBlockedByViewerIds(actor)]);
+  await searchCandidates(req, res, [actor, ...hidden, ...blocked], {});
+}
+
+async function searchCandidates(req: AuthenticatedRequest, res: Response,
+  excluded: (string | Types.ObjectId)[], data: Record<string, unknown>) {
   const query = typeof req.query['q'] === 'string' ? req.query['q'].trim().slice(0,100) : '';
   const page = Number(req.query['page'] ?? 1);
   if (!Number.isSafeInteger(page) || page < 1 || page > 1000000) {
@@ -167,11 +184,11 @@ export async function getTeam(req: AuthenticatedRequest, res: Response) {
     return;
   }
   const candidates = query ? await User.find({
-    _id: { $nin: [actor, ...hidden, ...blocked, ...entries.map(entry => entry.user)] },
+    _id: { $nin: excluded },
     deactivatedAt: null,
     name: { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, char => '\\' + char), $options: 'i' },
   }).select('name avatarUrl').sort({ name: 1, _id: 1 }).skip((page - 1) * 20).limit(21).lean() : [];
-  res.json({ owner, attendees, announcements, invitations, absent, checkedIn,
+  res.json({ ...data,
     hasMore: candidates.length > 20,
     candidates: candidates.slice(0,20).map(person => ({
       id: person._id, name: person.name, avatarUrl: person.avatarUrl,

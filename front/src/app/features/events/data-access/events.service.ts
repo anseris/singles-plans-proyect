@@ -55,6 +55,22 @@ export class EventsService {
     return this.http.delete<{ message: string }>(`/api/events/${id}/attendees/${user}`);
   }
 
+  creationCandidates(q: string, page: number) {
+    return this.http.get<Pick<EventTeam, 'candidates' | 'hasMore'>>(
+      '/api/events/coorganizer-candidates', { params: { q, page } },
+    );
+  }
+
+  private eventPayload(event: Partial<EventItem> | EventCreateInput) {
+    if (!event.invitations) return event;
+    return {
+      ...event,
+      invitations: event.invitations.map(({ id, attendees, announcements }) => ({
+        id, attendees, announcements,
+      })),
+    };
+  }
+
   eventTeam(id: string, q = '', page = 1) {
     return this.http.get<EventTeam | null>(`/api/events/${id}/coorganizers`, { params: { q, page } });
   }
@@ -108,11 +124,11 @@ export class EventsService {
     event: EventCreateInput,
     isAdmin: boolean
   ): Observable<EventItem> {
-    return this.http.post<EventItem>(isAdmin ? '/api/admin/events' : '/api/events', event);
+    return this.http.post<EventItem>(isAdmin ? '/api/admin/events' : '/api/events', this.eventPayload(event));
   }
 
   update(id: string, update: Partial<EventItem>, isAdmin = true): Observable<EventItem> {
-    return this.http.patch<EventItem>(`${isAdmin ? '/api/admin/events' : '/api/events'}/${id}`, update);
+    return this.http.patch<EventItem>(`${isAdmin ? '/api/admin/events' : '/api/events'}/${id}`, this.eventPayload(update));
   }
 
   archive(id: string): Observable<EventItem> {

@@ -27,6 +27,7 @@ describe('EventCreatePage', () => {
       proSemiannualMonthlyPrice: 12,
       proAnnualMonthlyPrice: 10,
     }),
+    editingEventStatus: signal(null),
     editingId: signal<string | null>(null),
     error: signal(''),
     eventStep: signal(1),

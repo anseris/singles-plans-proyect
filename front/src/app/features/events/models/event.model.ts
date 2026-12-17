@@ -12,7 +12,14 @@ export interface EventMeetingPoint {
   longitude: number | null;
 }
 
+export interface EventInvitation extends EventPermissions {
+  id: string;
+  name: string;
+}
+
 export interface EventItem {
+  chatEnabled?: boolean;
+  invitations?: EventInvitation[];
   _id: string;
   title: string;
   description: string;
@@ -57,6 +64,8 @@ export interface EventAttendee {
 }
 
 export interface EventCreateInput {
+  chatEnabled?: boolean;
+  invitations?: EventInvitation[];
   simulatedCreationPayment?: boolean;
   status?: 'draft' | 'pending';
   title: string;

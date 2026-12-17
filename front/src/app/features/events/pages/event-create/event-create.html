@@ -15,7 +15,7 @@
       }
     </ol>
 
-    <form class="event-wizard-card" (ngSubmit)="vm.eventStep() === 10 ? submit() : nextStep()">
+    <form class="event-wizard-card" (ngSubmit)="vm.eventStep() === vm.eventStepLabels.length ? submit() : nextStep()">
       @if (vm.error()) { <div class="alert error">{{ vm.error() }}</div> }
       @if (vm.notice()) { <div class="alert success">{{ vm.notice() }}</div> }
       <label>Grupo
@@ -83,8 +83,25 @@
         <label>Descripción
           <app-rich-text-editor [(value)]="vm.newEvent.description" [maxLength]="5000" placeholder="Cuenta de qué va el evento. Puedes poner texto en negrita, añadir enlaces y emoticonos." />
         </label>
+      } @else if (vm.configuringNewEvent && vm.eventStep() === 10) {
+        <label>¿Quieres un chat para el evento?
+          <select name="chatEnabled" [(ngModel)]="vm.newEvent.chatEnabled">
+            <option [ngValue]="true">Sí, activar el chat</option>
+            <option [ngValue]="false">No, organizar el evento sin chat</option>
+          </select>
+        </label>
+        <p>Solo podrán participar el organizador y los asistentes confirmados. El chat seguirá disponible mientras el evento esté publicado.</p>
+      } @else if (vm.configuringNewEvent && vm.eventStep() === 11) {
+        <app-event-invitations [invitations]="vm.newEvent.invitations ?? []"
+          (invitationsChange)="vm.newEvent.invitations = $event" />
       } @else {
         <div class="event-preview-wrap">
+          @if (vm.configuringNewEvent) {
+            <p>Chat {{ vm.newEvent.chatEnabled ? 'activado' : 'desactivado' }} · {{ vm.newEvent.invitations?.length ?? 0 }} invitaciones a coorganizar</p>
+            @for (person of vm.newEvent.invitations; track person.id) {
+              <p>{{ person.name }} · {{ person.attendees ? 'Gestionar asistentes' : '' }} {{ person.announcements ? 'Enviar anuncios' : '' }}</p>
+            }
+          }
           <p class="eyebrow">VISTA PREVIA DEL EVENTO</p>
           <app-event-detail-view [event]="previewEvent()" [interactive]="false" />
         </div>
@@ -93,7 +110,7 @@
       <div class="event-wizard-actions">
         @if (vm.eventStep() > 1) { <button type="button" class="wizard-text" (click)="vm.previousEventStep()"><i class="pi pi-arrow-left"></i> Atrás</button> }
         @if (vm.eventStep() === 4 || vm.eventStep() === 5) { <button type="button" class="wizard-text" (click)="nextStep(true)">Omitir</button> }
-        @if (vm.eventStep() < 10) { <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" /> }
+        @if (vm.eventStep() < vm.eventStepLabels.length) { <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" /> }
         @else {
           @if (!vm.editingId() || vm.editingEventStatus() === 'draft') {
             <button type="button" class="wizard-text draft-save" (click)="saveDraft()"><i class="pi pi-save"></i> Guardar borrador</button>

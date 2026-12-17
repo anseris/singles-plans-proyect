@@ -137,3 +137,49 @@ test('activar el chat conserva el alta opcional en el grupo del evento', async (
   assert.ok(await GroupMembership.exists({ group: event.group, user: people[1]._id }));
   assert.deepEqual((await thread(a)).body.messages, []);
 });
+
+test('creación con chat desactivado e invitación privada hasta la publicación', async () => {
+  const { people, owner, a } = await fixture();
+  const group = await Group.create({ name: 'Organización', description: 'Prueba', createdBy: people[0]._id });
+  const search = '/api/events/coorganizer-candidates?q=Bea';
+  assert.equal((await api(search, { token: a })).status, 403);
+  const candidates = (await api(search, { token: owner })).body.candidates;
+  assert.equal(candidates[0].id, people[1].id);
+  assert.equal(candidates[0].email, undefined);
+  const invitation = { id: people[1].id, attendees: true, announcements: false };
+  const input = {
+    title: 'Paseo', description: 'Paseo de prueba', groupId: group.id, type: 'event',
+    startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 90000000),
+    price: 0, capacity: 4, location: 'Prueba', status: 'draft', chatEnabled: false,
+    meetingPoint: { name: 'Plaza', address: 'Centro', latitude: null, longitude: null, placeId: '' },
+    invitations: [invitation],
+  };
+  const create = (body: unknown) => api('/api/events', { token: owner, method: 'POST', body });
+  for (const invitations of [[invitation, invitation], [{ ...invitation, accepted: true }],
+    [{ ...invitation, attendees: false }], [{ ...invitation, id: people[0].id }]]) {
+    assert.equal((await create({ ...input, invitations })).status, 400);
+  }
+  const created = await create(input);
+  assert.equal(created.status, 201);
+  const id = created.body._id;
+  const path = '/api/events/' + id;
+  const details = (await api(path + '/details', { token: owner })).body;
+  assert.equal(details.chatEnabled, false);
+  assert.deepEqual(details.invitations, [{ ...invitation, name: 'Bea' }]);
+  assert.equal((await api(path, { method: 'PATCH', token: owner, body: { ...input, status: 'pending' } })).status, 200);
+  assert.equal((await api('/api/receipts', { token: a })).body.length, 0);
+  await Event.updateOne({ _id: id }, { status: 'published' });
+  assert.equal((await api(path + '/details')).body.invitations, undefined);
+  const [notice] = (await api('/api/receipts', { token: a })).body;
+  assert.equal(notice.eventId, id);
+  const decision = await api(path + '/coorganizers/' + notice.id + '/decision',
+    { method: 'POST', token: a, body: { accept: true } });
+  assert.equal(decision.status, 200);
+  for (const token of [owner, a]) {
+    const chat = '/api/messages/events/' + id;
+    assert.equal((await api(chat, { token })).status, 403);
+    assert.equal((await api(chat, { token, method: 'POST', body: { content: 'Hola' } })).status, 403);
+    assert.equal((await api(chat + '/read', { token, method: 'POST' })).status, 403);
+    assert.ok(!(await api('/api/messages', { token })).body.some((item: any) => item.eventId === id));
+  }
+});

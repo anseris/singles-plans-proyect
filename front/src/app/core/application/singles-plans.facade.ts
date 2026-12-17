@@ -236,7 +236,12 @@ export class SinglesPlansFacade {
   });
 
   newEvent: EventCreateInput = this.emptyEvent();
-  readonly eventStepLabels = [
+  get configuringNewEvent(): boolean {
+    return !this.editingId() || this.editingEventStatus() === 'draft';
+  }
+
+  get eventStepLabels() {
+    return [
     'Nombre',
     'Zona o ciudad',
     'Punto de encuentro',
@@ -246,8 +251,10 @@ export class SinglesPlansFacade {
     'Empieza / Termina',
     'Plazas y precio',
     'Descripción',
+    ...(this.configuringNewEvent ? ['Chat del evento', 'Coorganizadores'] : []),
     'Vista previa',
-  ] as const;
+    ];
+  }
   readonly eventStep = signal(1);
   readonly newEventInterestOptions = signal<string[]>([]);
   readonly eventAnyAge = signal(false);
@@ -926,6 +933,10 @@ export class SinglesPlansFacade {
         description: sanitizeRichText(this.newEvent.description),
         ...(simulatedCreationPayment && { simulatedCreationPayment: true }),
       };
+      if (!this.configuringNewEvent) {
+        delete payload.invitations;
+        delete payload.chatEnabled;
+      }
       if (saveAsDraft) {
         payload.status = 'draft';
       } else if (editingId && editingStatus === 'draft') {
@@ -1120,6 +1131,8 @@ export class SinglesPlansFacade {
     this.editingEventStatus.set(null);
     this.duplicatingEvent.set(true);
     this.newEvent = {
+      chatEnabled: event.chatEnabled !== false,
+      invitations: this.editingEventStatus() === 'draft' ? event.invitations ?? [] : [],
       title: event.title,
       description: event.description,
       type: event.type,
@@ -1156,6 +1169,8 @@ export class SinglesPlansFacade {
     this.editingEventStatus.set(event.status);
     this.duplicatingEvent.set(false);
     this.newEvent = {
+      chatEnabled: event.chatEnabled !== false,
+      invitations: this.editingEventStatus() === 'draft' ? event.invitations ?? [] : [],
       title: event.title,
       description: event.description,
       type: event.type,
@@ -1427,6 +1442,8 @@ export class SinglesPlansFacade {
     const following = new Date(tomorrow);
     following.setHours(20, 0, 0, 0);
     return {
+      chatEnabled: true,
+      invitations: [],
       title: '',
       description: '',
       type: 'event' as const,

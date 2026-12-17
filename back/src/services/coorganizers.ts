@@ -1,9 +1,10 @@
+import { Types } from 'mongoose';
 import { Enrollment } from '../models/enrollment.model.js';
 import { withPlan, SeatConflict } from './plan-availability.js';
 import { activateEventSeat } from './event-enrollment.js';
 import { Event } from '../models/event.model.js';
 import { User } from '../models/user.model.js';
-import { getBlockedByViewerIds, getHiddenUserIdsForViewer, isBlockedBetween } from './user-blocks.js';
+import { getBlockedUserIdsForViewer, getBlockedByViewerIds, getHiddenUserIdsForViewer, isBlockedBetween } from './user-blocks.js';
 
 export async function eventAccess(id: string, actor: string) {
   const event = await Event.findOne({ _id: id, status: 'published' })
@@ -67,4 +68,32 @@ export async function restoreCoorganizerSeats() {
       }
     }
   }
+}
+
+export async function creationOptions(input: Record<string, unknown>, actor: string) {
+  const chatEnabled = input['chatEnabled'];
+  if (chatEnabled !== undefined && typeof chatEnabled !== 'boolean') return null;
+  const options = chatEnabled === undefined ? {} : { chatEnabled };
+  const entries = input['invitations'];
+  if (entries === undefined) return options;
+  if (!Array.isArray(entries)) return null;
+  const ids = new Set<string>();
+  const coorganizers = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== 'string' || !Types.ObjectId.isValid(entry.id) ||
+        typeof entry.attendees !== 'boolean' || typeof entry.announcements !== 'boolean' ||
+        !(entry.attendees || entry.announcements) || Object.keys(entry).length !== 3) return null;
+    const user = entry.id.toLowerCase();
+    if (user === actor || ids.has(user)) return null;
+    ids.add(user);
+    coorganizers.push({ user, attendees: entry.attendees, announcements: entry.announcements, accepted: false });
+  }
+  if (ids.size) {
+    const excluded = await getBlockedUserIdsForViewer(actor);
+    const count = await User.countDocuments({
+      _id: { $in: [...ids], $nin: [...excluded] }, deactivatedAt: null,
+    });
+    if (count !== ids.size) return null;
+  }
+  return { ...options, coorganizers };
 }

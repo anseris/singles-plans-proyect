@@ -1,0 +1,40 @@
+<h2>Coorganizadores</h2>
+<p>Puedes continuar sin añadir a nadie. Las invitaciones llegarán al publicarse el evento.
+  Al aceptar, cada persona ocupará una plaza.</p>
+@for (person of invitations(); track person.id) {
+  <div class="row">
+    <strong>{{ person.name }}</strong>
+    @if (person.attendees) { <span>Gestionar asistentes</span> }
+    @if (person.announcements) { <span>Enviar anuncios</span> }
+    <button type="button" (click)="remove(person.id)" [attr.aria-label]="'Quitar a ' + person.name">Quitar</button>
+  </div>
+}
+<label for="candidate">Buscar por nombre</label>
+<div class="row">
+  <input id="candidate" #name type="search" maxlength="100" [disabled]="loading()"
+    (keydown.enter)="$event.preventDefault(); search(name.value)" />
+  <button type="button" [disabled]="loading()" (click)="search(name.value)">Buscar</button>
+</div>
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) {
+  <p role="status">Buscando…</p>
+} @else if (searched() && !available().length && !error()) {
+  <p role="status">No hay más personas disponibles en estos resultados.</p>
+}
+@for (person of available(); track person.id) {
+  <fieldset>
+    <legend>
+      <app-user-avatar [name]="person.name" [avatarUrl]="person.avatarUrl ?? ''" size="medium" />
+      {{ person.name }}
+    </legend>
+    <div class="row">
+      <label><input #attendees type="checkbox" (change)="0" /> Gestionar asistentes</label>
+      <label><input #announcements type="checkbox" (change)="0" /> Enviar anuncios</label>
+      <button type="button" [disabled]="!attendees.checked && !announcements.checked"
+        (click)="add(person, attendees.checked, announcements.checked)">Añadir</button>
+    </div>
+  </fieldset>
+}
+@if (more()) {
+  <button type="button" [disabled]="loading()" (click)="search(name.value, true)">Ver más</button>
+}

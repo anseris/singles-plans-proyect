@@ -37,6 +37,7 @@ const eventSchema = new Schema(
     endsAt: { type: Date, required: true },
     price: { type: Number, min: 0, default: 0 },
     capacity: { type: Number, min: 1, required: true },
+    chatEnabled: { type: Boolean, default: true },
     chatSequence: { type: Number, select: false },
     creatorChatRead: { type: Number, select: false },
     coorganizers: {

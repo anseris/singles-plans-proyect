@@ -1,3 +1,4 @@
+import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { eventAccess } from '../services/coorganizers.js';
 import { isBlockedBetween } from '../services/user-blocks.js';
@@ -300,8 +301,23 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
         _id: { $in: accepted.map(entry => entry.user) }, deactivatedAt: null,
       }).select('name avatarUrl').lean() : [],
     ]);
+    const draftTeam = isCreator && event.status === 'draft' ? coorganizers ?? [] : [];
+    const invitations = [];
+    if (draftTeam.length) {
+      const blocked = await getBlockedByViewerIds(req.auth!.userId);
+      const candidates = await User.find({
+        _id: { $in: draftTeam.map(entry => entry.user), $nin: [...hiddenIds, ...blocked] },
+        deactivatedAt: null,
+      }).select('name').lean();
+      const names = new Map(candidates.map(user => [String(user._id), user.name]));
+      for (const entry of draftTeam) {
+        const name = names.get(String(entry.user));
+        if (name) invitations.push({ id: entry.user, name, attendees: entry.attendees, announcements: entry.announcements });
+      }
+    }
     res.json({
       ...details,
+      ...(isCreator && event.status === 'draft' && { invitations }),
       coorganizerProfiles,
       enrolledCount,
       isCreator,
@@ -445,8 +461,14 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
     }
 
     const saveAsDraft = input['status'] === 'draft';
+    const options = await creationOptions(input, req.auth!.userId);
+    if (!options) {
+      res.status(400).json({ message: 'Revisa el chat, los coorganizadores y sus permisos.' });
+      return;
+    }
     const event = await Event.create({
       ...eventFields(input),
+      ...options,
       simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),
       status: saveAsDraft ? 'draft' : 'pending',
       createdBy: req.auth?.userId
@@ -460,7 +482,7 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
       await Event.updateOne({ _id: event._id }, { $set: { enrolledCount: 1 } });
       event.enrolledCount = 1;
     }
-    res.status(201).json(event);
+    res.status(201).json(event.toObject({ useProjection: true }));
   } catch (error) {
     next(error);
   }
@@ -503,6 +525,14 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
     const wantsDraft = input['status'] === 'draft';
     const publishDraft = currentEvent.status === 'draft' && input['status'] === 'pending';
     if (currentEvent.status === 'draft') {
+      if (String(currentEvent.createdBy) === req.auth!.userId) {
+        const options = await creationOptions(input, req.auth!.userId);
+        if (!options) {
+          res.status(400).json({ message: 'Revisa el chat, los coorganizadores y sus permisos.' });
+          return;
+        }
+        Object.assign(updatedFields, options);
+      }
       (updatedFields as Record<string, unknown>)['status'] = publishDraft ? 'pending' : 'draft';
     } else if (wantsDraft) {
       res.status(400).json({ message: 'Este evento ya no es un borrador.' });
@@ -513,7 +543,7 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
       ? { _id: currentEvent._id }
       : { _id: currentEvent._id, createdBy: req.auth?.userId };
     const updatedEvent = await updatePlan('events', String(currentEvent._id), updatedFields.capacity,
-      () => Event.findOneAndUpdate(filter, updatedFields, { new: true, runValidators: true }).exec());
+      () => Event.findOneAndUpdate({ ...filter, status: currentEvent.status }, updatedFields, { new: true, runValidators: true }).exec());
     if (!updatedEvent) {
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;

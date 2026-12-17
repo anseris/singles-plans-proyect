@@ -1,3 +1,4 @@
+import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
@@ -443,13 +444,19 @@ export async function createEvent(req: AuthenticatedRequest, res: Response, next
       return;
     }
 
+    const options = await creationOptions(input, req.auth!.userId);
+    if (!options) {
+      res.status(400).json({ message: 'Revisa el chat, los coorganizadores y sus permisos.' });
+      return;
+    }
     const event = await Event.create({
       ...eventFields(input),
+      ...options,
       simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),
       status: 'published',
       createdBy: req.auth?.userId
     });
-    res.status(201).json(event);
+    res.status(201).json(event.toObject({ useProjection: true }));
   } catch (error) {
     next(error);
   }

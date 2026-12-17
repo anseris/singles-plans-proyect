@@ -17,7 +17,7 @@ async function rooms(user: string, id?: string) {
   if (!account) return [];
   const seats = new Map(memberships.map(row => [String(row.event), row]));
   const events = await Event.find({
-    status: 'published', ...(id && { _id: id }),
+    status: 'published', chatEnabled: { $ne: false }, ...(id && { _id: id }),
     $or: [{ createdBy: user }, { _id: { $in: [...seats.keys()] } }],
   }).select('title createdBy chatSequence creatorChatRead').lean();
 
@@ -76,7 +76,7 @@ async function chatSummaries(user: string, started: Room[]) {
     from: EventChatMessage.collection.name, localField: '_id', foreignField: 'event',
   };
   return Event.aggregate<{ _id: Types.ObjectId; last: VisibleMessage; unreadCount: number }>([
-    { $match: { _id: { $in: started.map(room => room.event) }, status: 'published' } },
+    { $match: { _id: { $in: started.map(room => room.event) }, status: 'published', chatEnabled: { $ne: false } } },
     { $project: { since: cursor('since'), read: cursor('read') } },
     { $lookup: {
       ...source, as: 'latest', let: { since: '$since' },
@@ -154,7 +154,7 @@ export async function readEventChat(req: AuthenticatedRequest, res: Response) {
   if (!room) return denied(res);
   if (room.sequence > room.read) {
     const result = room.owner
-      ? await Event.updateOne({ _id: id, createdBy: user, status: 'published' },
+      ? await Event.updateOne({ _id: id, createdBy: user, status: 'published', chatEnabled: { $ne: false } },
           { $max: { creatorChatRead: room.sequence } }, { timestamps: false })
       : await Enrollment.updateOne({ event: id, user, status: 'active' },
           { $max: { chatRead: room.sequence } }, { timestamps: false });
@@ -176,7 +176,7 @@ export async function sendEventMessage(req: AuthenticatedRequest, res: Response)
     const [room] = await rooms(user, id);
     if (!room) return denied(res);
     const event = await Event.findOneAndUpdate(
-      { _id: id, status: 'published' }, { $inc: { chatSequence: 1 } },
+      { _id: id, status: 'published', chatEnabled: { $ne: false } }, { $inc: { chatSequence: 1 } },
       { returnDocument: 'after', timestamps: false },
     ).select('chatSequence').lean();
     if (!event?.chatSequence) return denied(res);

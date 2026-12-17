@@ -1,3 +1,4 @@
+import { EventInvitations } from '../../components/event-invitations/event-invitations';
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +16,7 @@ import type { EventItem } from '../../models/event.model';
   selector: 'app-event-create',
   imports: [
     FormsModule,
+    EventInvitations,
     UiButton,
     UiInputText,
     UiDialog,
@@ -69,7 +71,7 @@ export class EventCreatePage {
   ngOnInit(): void {
     const editingId = this.route.snapshot.queryParamMap.get('editar');
     if (editingId) {
-      if (this.vm.editingId() === editingId) return;
+      if (this.vm.editingId() === editingId && this.vm.editingEventStatus() !== 'draft') return;
       void this.loadEventForEdit(editingId);
       return;
     }
@@ -208,7 +210,7 @@ export class EventCreatePage {
         return;
       }
       this.vm.prepareEventDuplicate(event);
-      this.furthestStep.set(10);
+      this.furthestStep.set(this.vm.eventStepLabels.length);
       this.vm.eventStep.set(7);
       this.vm.notice.set('Revisa los datos copiados y elige una nueva fecha para el evento.');
     } catch (error) {

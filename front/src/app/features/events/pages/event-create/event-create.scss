@@ -51,8 +51,8 @@
   .event-wizard-page { padding:40px 16px 70px; }
   .event-wizard-heading h1 { font-size:34px; }
   .event-wizard-layout { grid-template-columns:1fr; }
-  .event-wizard-progress { grid-template-columns:repeat(10,1fr); }
-  .event-wizard-progress li { justify-content:center; }
+  .event-wizard-progress { grid-template-columns:repeat(auto-fit,minmax(36px,1fr)); }
+  .event-wizard-progress li { padding: 2px; justify-content:center; }
   .event-wizard-progress small { display:none; }
   .event-wizard-card { min-height:380px; padding:24px 18px; }
   .event-date-fields, .event-age-fields { grid-template-columns:1fr; }
