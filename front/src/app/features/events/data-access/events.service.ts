@@ -1,3 +1,4 @@
+import type { AgendaItem } from '../../account/pages/agenda/agenda-ics';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -15,6 +16,10 @@ export class EventsService {
 
   adminEvents(): Observable<EventItem[]> {
     return this.http.get<EventItem[]>('/api/admin/events');
+  }
+
+  myAgenda() {
+    return this.http.get<AgendaItem[]>('/api/events/mine/agenda');
   }
 
   myEvents(): Observable<{ created: EventItem[]; enrolled: EventItem[] }> {

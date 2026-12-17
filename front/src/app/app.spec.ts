@@ -658,7 +658,7 @@ describe('App', () => {
         : item.querySelector('.pi')?.classList.item(1),
     )).toEqual([
       'pi-list', 'pi-home', 'divisor', 'usuario', 'pi-comments', 'pi-bell', 'pi-cog',
-      'divisor', 'pi-calendar', 'pi-send', 'pi-users', 'pi-communities',
+      'divisor', 'pi-calendar', 'pi-send', 'pi-agenda', 'pi-users', 'pi-communities',
     ]);
     expect(rail.querySelector('a[href="/eventos"] .pi-home')).toBeTruthy();
     expect(rail.querySelector('a[href="/administracion/notificaciones"] .pi-bell')).toBeTruthy();
@@ -1263,13 +1263,25 @@ describe('App', () => {
     currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
     const fixture = await renderApp('/eventos');
     const root = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.vm.interestGroups.set([
+      { _id: 'g1', name: 'Grupo de prueba', city: 'Madrid', description: 'Prueba' },
+    ]);
+    fixture.detectChanges();
+    expect(root.querySelector('.plan-summary a[href="/cuenta/agenda"]')?.textContent).toContain('Mi agenda');
     expect(root.querySelector('.plan-summary a[href="/seguidos"]')?.textContent).toContain(
       'Plandeamigos',
     );
+    for (const menu of ['.main-nav', '.rail', '#member-nav']) {
+      const agenda = root.querySelector(menu + ' a[href="/cuenta/agenda"]');
+      expect(agenda?.getAttribute('aria-label') ?? agenda?.textContent?.trim()).toBe('Mi agenda');
+    }
     expect(root.querySelectorAll('.site-header .pi-bell')).toHaveLength(2);
     for (const selector of ['.rail', '.header-actions']) {
       root.querySelector<HTMLButtonElement>(selector + ' > .user-menu .user-menu-trigger')!.click();
       fixture.detectChanges();
+      const groups = root.querySelector('.user-menu-panel a[href="/grupos/mios"]');
+      expect(groups?.textContent).toContain('Mis grupos (1)');
+      expect(groups?.querySelector('.pi-communities')).toBeTruthy();
       expect(root.querySelectorAll('.user-menu-panel')).toHaveLength(1);
       expect(root.querySelector(selector + ' > .user-menu .user-menu-panel')).toBeTruthy();
     }
@@ -1350,6 +1362,19 @@ describe('App', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.all-groups-page')).not.toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(4);
+  });
+
+  it('muestra únicamente las membresías en Mis grupos', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const fixture = await renderApp('/grupos/mios');
+    const vm = fixture.componentInstance.vm;
+    const member = { _id: 'g1', name: 'Grupo personal', city: 'Madrid', description: 'Prueba' };
+    vm.interestGroups.set([member]);
+    vm.allGroups.set([member, { ...member, _id: 'g2', name: 'Otro grupo' }]);
+    fixture.detectChanges();
+    const cards = fixture.nativeElement.querySelectorAll('.community-group-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].textContent).toContain('Grupo personal');
   });
 
   it('shows all public groups in the separate view when logged out', async () => {

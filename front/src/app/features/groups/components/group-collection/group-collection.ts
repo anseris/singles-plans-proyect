@@ -35,6 +35,7 @@ export class GroupCollection {
   readonly loading = input(false);
   readonly error = input('');
   readonly joinNotice = input('');
+  readonly membershipsOnly = input(false);
   readonly displayMode = input<'carousel' | 'all'>('carousel');
   readonly activeSection = input<'events' | 'trips'>('events');
   readonly interestGroups = input<GroupItem[]>([]);

@@ -52,6 +52,7 @@ export const routes: Routes = [
   { path: 'eventos/crear', component: EventCreatePage },
   { path: 'grupos/crear', component: GroupCreatePage },
   { path: 'grupos/crear/pago', component: GroupPaymentPage },
+  { path: 'grupos/mios', component: AllGroupsPage, data: { membershipsOnly: true } },
   { path: 'grupos/todos', component: AllGroupsPage },
   { path: 'grupos/:id/resenas', component: GroupReviewsPage, title: 'Plandeando | Reseñas del grupo' },
   { path: 'grupos/:id', component: GroupDetail },
@@ -87,6 +88,10 @@ export const routes: Routes = [
   { path: 'organizador', component: OrganizerPage },
   { path: 'cuenta/restablecer', component: ResetPassword },
   { path: 'cuenta/oauth/callback', component: OAuthCallback },
+  {
+    path: 'cuenta/agenda',
+    loadComponent: () => import('./features/account/pages/agenda/agenda').then((m) => m.AgendaPage),
+  },
   { path: 'cuenta/perfil', component: ProfilePage },
   { path: 'cuenta/configuracion', component: SettingsPage },
   { path: 'mensajes', component: MessagesPage },

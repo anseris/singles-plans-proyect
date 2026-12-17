@@ -79,10 +79,12 @@ Las rutas siguientes de archivos Angular son relativas a `front/src/app/`. `fron
 | --- | --- |
 | `/eventos`, `/viajes` | EventsList elige la sección mediante data.section. Usa fachada, Router e IpGeolocationService. Revisa event-card, trip-card, group-collection y los filtros, sugerencias y agrupación por día al cambiar los listados. |
 | `/eventos/todos`, `/eventos/crear`, `/eventos/detalles/:id` y su sufijo `/asistentes` | AllEventsPage, EventCreatePage, EventDetailPage y EventAttendeesPage combinan fachada y EventsService. App y el detalle comparten AttendanceConfirmationService. La directiva Photon y sus tipos gestionan el autocompletado de lugares. |
+| `/grupos/mios` | Mis grupos muestra las membresías de /groups/interests y comparte el recuento con el menú de usuario. |
 | `/grupos/todos`, `/grupos/crear`, `/grupos/:id`, `/grupos/:id/resenas` | Listado, formulario, detalle, membresía y reseñas. GroupReviewsPage usa GroupsService y EventsService. |
 | `/grupos/crear/pago`, `/eventos/crear/pago` | GroupPaymentPage distingue eventos mediante data.paymentMode. Simula el pago y llama a submitGroup o submitEvent de la fachada. No hay confirmación de cobro real en este flujo. |
 | `/viajes/detalles/:id` y su sufijo `/inscripcion` | TripDetailPage y TripBookingPage consultan TripsService. La inscripción también usa la fachada. |
 | `/organizador` | OrganizerPage usa fachada y Router para la gestión propia. Organizador no es un tercer rol JWT. |
+| `/cuenta/agenda` | Mi agenda consulta GET /api/events/mine/agenda con sesión. Exporta ICS manual en UTC con la zona del perfil, UID por inscripción o reserva y bajas conservadas. Agrupa por periodo, filtra por tipo y muestra los planes vigentes en un calendario mensual según la zona del perfil. |
 | `/cuenta/perfil`, `/cuenta/configuracion`, `/cuenta/restablecer`, `/cuenta/oauth/callback` | Perfil y configuración usan AuthService y GroupsService. SettingsPage gestiona también suscripciones y, al pulsar la foto, permite subir una imagen o elegir un avatar del catálogo mediante AvatarsService. ResetPassword y OAuthCallback completan los flujos de acceso. |
 | `/mensajes` | MessagesPage usa MessagesService, AuthService, fachada y parámetros de navegación para conversaciones, lectura y envío. |
 | `/seguidos` | Vista pública → Seguidos. Redirige a `/seguidos/recibidas`. FollowsPage y followViews comparten las rutas enviadas, enviadas/aceptadas, recibidas y recibidas/aceptadas. Solo se muestran relaciones de la cuenta autenticada. |

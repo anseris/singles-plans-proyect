@@ -1,7 +1,8 @@
 <app-group-collection
   displayMode="all"
   [myGroups]="vm.myGroups()"
-  [allGroups]="vm.allGroups()"
+  [membershipsOnly]="membershipsOnly"
+  [allGroups]="membershipsOnly ? (vm.user() ? vm.interestGroups() : []) : vm.allGroups()"
   [interestGroups]="vm.interestGroups()"
   [authenticated]="!!vm.user()"
   [canCreateAnyEvent]="vm.isAdmin"

@@ -4,10 +4,15 @@
   }
   <div class="section-heading">
     <div>
+      @if (membershipsOnly()) {
+        <h2>Mis grupos</h2>
+        <a class="all-groups-link" routerLink="/grupos/todos">Todos los grupos <i class="pi pi-arrow-right"></i></a>
+      } @else {
       <i class="pi pi-users group-heading-icon" aria-hidden="true"></i>
       <p class="eyebrow">{{ displayMode() === 'all' ? 'COMUNIDADES DE LA PLATAFORMA' : 'CREA TU PROPIA COMUNIDAD' }}</p>
       <h2>{{ displayMode() === 'all' ? 'Todos los grupos' : 'Grupos para compartir' }}</h2>
       <p>{{ displayMode() === 'all' ? 'Explora todas las comunidades y encuentra gente con quien compartir tus próximos planes.' : 'Encuentra tu grupo y comparte una afición.' }}</p>
+      }
     </div>
     <div class="section-heading-actions all-events-heading-actions">
       @if (displayMode() === 'all') {
@@ -177,12 +182,12 @@
     </div>
   } @else if (filters().search) {
     <p class="community-group-empty" role="status">No hay grupos para esa búsqueda.</p>
-  } @else if (!authenticated() && displayMode() === 'carousel') {
+  } @else if (!authenticated() && (membershipsOnly() || displayMode() === 'carousel')) {
     <div class="community-group-empty">
       <i class="pi pi-lock"></i><span>Inicia sesión para ver tus grupos.</span>
       <button type="button" (click)="loginRequested.emit()">Iniciar sesión</button>
     </div>
-  } @else if (authenticated() && visibleTab() === 'mine' && displayMode() === 'carousel') {
+  } @else if ((membershipsOnly() && !allGroups().length) || (authenticated() && visibleTab() === 'mine' && displayMode() === 'carousel')) {
     <div class="community-group-empty">
       <i class="pi pi-heart"></i><span>Aún no tienes grupos.</span>
       <a routerLink="/grupos/todos">Explora todos los grupos.</a>

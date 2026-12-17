@@ -35,6 +35,7 @@ export class SiteHeader {
   readonly shortcuts = [
     { url: '/eventos', icon: 'calendar', label: 'Eventos' },
     { url: '/viajes', icon: 'send', label: 'Viajes' },
+    { url: '/cuenta/agenda', icon: 'agenda', label: 'Mi agenda' },
     { url: '/seguidos', icon: 'users', label: 'Plandeamigos' },
     { url: '/grupos/todos', icon: 'communities', label: 'Grupos' },
   ];
@@ -48,6 +49,7 @@ export class SiteHeader {
   readonly inbox = signal<ChatConversationSummary[]>([]);
   readonly inboxError = signal('');
   private readonly notifications = inject(AdminNotifications);
+  readonly membershipCount = input(0);
   readonly pendingReviews = input(0);
   readonly notificationCount = computed(() =>
     this.isAdmin ? (this.notifications.total() ?? 0) : this.pendingReviews(),

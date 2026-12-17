@@ -1,0 +1,140 @@
+<section class="agenda">
+  <h1>Mi agenda</h1>
+  @if (!vm.user()) {
+    <p>Inicia sesión para consultar tus inscripciones y reservas.</p>
+    <p-button label="Iniciar sesión" (onClick)="vm.openAuth('login')" />
+  } @else {
+    <div class="toolbar">
+      <span>Zona horaria · {{ zone() }}</span>
+      <p-button label="Actualizar" [disabled]="agenda.isLoading()" (onClick)="agenda.reload()" />
+    </div>
+    @if (agenda.isLoading()) {
+      <p role="status">Cargando agenda…</p>
+    } @else if (agenda.error()) {
+      <p role="alert">No se pudo cargar la agenda. Comprueba tu sesión y vuelve a intentarlo.</p>
+    } @else if (agenda.value(); as items) {
+      @if (items.length) {
+        <p>
+          Para cancelar una inscripción o reserva, abre su ficha. Tras cualquier cambio, descarga e
+          importa de nuevo el ICS. Algunos calendarios requieren eliminar la copia anterior.
+        </p>
+        <p-button label="Descargar agenda (.ics)" (onClick)="download(items)" />
+      }
+      <div class="filters" role="group" aria-label="Tipo de plan">
+        @for (filter of filters; track filter.key) {
+          <button
+            type="button"
+            [attr.aria-pressed]="kind() === filter.key"
+            (click)="kind.set(filter.key)"
+          >
+            {{ filter.label }}
+          </button>
+        }
+      </div>
+      <section class="month" aria-label="Calendario mensual">
+        <div class="navigation">
+          <button type="button" aria-label="Mes anterior" (click)="changeMonth(offset() - 1)">
+            ‹
+          </button>
+          <h2 aria-live="polite">{{ month().label }}</h2>
+          <button type="button" aria-label="Mes siguiente" (click)="changeMonth(offset() + 1)">
+            ›
+          </button>
+        </div>
+        <div class="days">
+          @for (label of weekdays; track label) {
+            <strong>{{ label }}</strong>
+          }
+          @for (date of month().days; track date.key; let first = $first) {
+            <button
+              type="button"
+              [style.grid-column-start]="first ? month().column : null"
+              [attr.aria-current]="date.key === today() ? 'date' : null"
+              [attr.aria-pressed]="day() === date.key"
+              [attr.aria-label]="
+                date.number +
+                ' de ' +
+                month().label +
+                (date.titles ? ', ' + date.titles : ', sin planes')
+              "
+              [title]="date.titles"
+              (click)="day.set(day() === date.key ? '' : date.key)"
+            >
+              {{ date.number }}
+              <span class="marks">
+                @if (date.events) {
+                  <span class="event">{{ date.events }}</span>
+                }
+                @if (date.trips) {
+                  <span class="trip">{{ date.trips }}</span>
+                }
+              </span>
+            </button>
+          }
+        </div>
+        <div class="legend">
+          <span class="event">Eventos</span><span class="trip">Viajes</span>
+          <button type="button" (click)="changeMonth(0); day.set(today())">Hoy</button>
+          @if (day()) {
+            <button type="button" (click)="day.set('')">Ver todas las fechas</button>
+          }
+        </div>
+        <p>
+          Selecciona un día para consultar sus planes. Los cancelados solo aparecen en el listado
+          completo.
+        </p>
+      </section>
+      @for (group of groups(); track group.title) {
+        <h2 class="period">
+          {{ group.title }} <span>{{ group.items.length }}</span>
+        </h2>
+        @for (item of group.items; track item.uid) {
+          <article>
+            <div>
+              <small
+                >{{ item.kind === 'event' ? 'Evento' : 'Viaje' }} ·
+                {{
+                  item.status === 'cancelled'
+                    ? 'Cancelado'
+                    : item.status === 'pre_reserved'
+                      ? 'Prerreserva'
+                      : 'Confirmado'
+                }}</small
+              >
+              <h3>{{ item.title }}</h3>
+              <p>
+                {{ formatter().format(parse(item.startsAt)) }} –
+                {{ formatter().format(parse(item.endsAt)) }}
+              </p>
+            </div>
+            <div class="actions">
+              @if (item.status !== 'cancelled') {
+                <a
+                  [routerLink]="[
+                    item.kind === 'event' ? '/eventos/detalles' : '/viajes/detalles',
+                    item.id,
+                  ]"
+                >
+                  Ver destalle
+                </a>
+              }
+              <button type="button" (click)="download([item])">
+                {{ item.status === 'cancelled' ? 'Descargar cancelación (.ics)' : 'Descargar ICS' }}
+              </button>
+            </div>
+          </article>
+        }
+      } @empty {
+        <p>
+          {{
+            !items.length
+              ? 'Aún no tienes inscripciones ni reservas.'
+              : day()
+                ? 'No tienes planes para este día.'
+                : 'No tienes planes de este tipo.'
+          }}
+        </p>
+      }
+    }
+  }
+</section>

@@ -10,6 +10,11 @@
     <a routerLink="/viajes" (click)="sectionSelected.emit('trips')" routerLinkActive="active"
       ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
     >
+    @if (user()) {
+      <a routerLink="/cuenta/agenda" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <i class="pi pi-agenda" aria-hidden="true"></i><span class="nav-label">Mi agenda</span>
+      </a>
+    }
     <a routerLink="/seguidos" routerLinkActive="active"
       ><i class="pi pi-users" aria-hidden="true"></i>Plandeamigos</a
     >
@@ -68,6 +73,10 @@
                 <i class="pi pi-user"></i>
                 Ver perfil
               </a>
+              <a class="user-menu-item" role="menuitem" routerLink="/cuenta/agenda" (click)="closeMenu()">
+                <i class="pi pi-agenda" aria-hidden="true"></i>
+                Mi agenda
+              </a>
               <a
                 class="user-menu-item"
                 role="menuitem"
@@ -80,10 +89,12 @@
               <a
                 class="user-menu-item"
                 role="menuitem"
-                routerLink="/grupos/todos"
-                (click)="closeMenu()"
-                >Grupos</a
+                routerLink="/grupos/mios"
+                (click)="onEscape()"
               >
+                <i class="pi pi-communities" aria-hidden="true"></i>
+                Mis grupos ({{ membershipCount() }})
+              </a>
               <button
                 class="user-menu-item user-menu-logout"
                 type="button"
@@ -349,6 +360,12 @@
             (click)="onEscape(); sectionSelected.emit('trips')"
             >Viajes</a
           >
+          <a
+            routerLink="/cuenta/agenda"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="onEscape()"
+          >Mi agenda</a>
           <details
             routerLinkActive="current"
             #following="routerLinkActive"

@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GroupCollection } from '../../components/group-collection/group-collection';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 
@@ -10,6 +10,7 @@ import { SinglesPlansFacade } from '../../../../core/application/singles-plans.f
 })
 export class AllGroupsPage {
   readonly vm = inject(SinglesPlansFacade);
+  readonly membershipsOnly = inject(ActivatedRoute).snapshot.data['membershipsOnly'] === true;
   private readonly router = inject(Router);
 
   createGroup(): void {

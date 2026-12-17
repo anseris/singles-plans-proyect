@@ -1,3 +1,4 @@
+import { myAgenda } from '../controllers/agenda.controller.js';
 import { waitlist } from '../controllers/waitlist.controller.js';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
@@ -18,6 +19,7 @@ router.use(async (_req: Request, _res: Response, next: NextFunction) => {
 });
 
 router.get('/', optionalAuth, listPublic);
+router.get('/mine/agenda', requireAuth, myAgenda);
 router.get('/mine', requireAuth, listMine);
 router.get('/favorites', requireAuth, listFavoriteEvents);
 router.get('/pending-reviews', requireAuth, listPendingReviews);

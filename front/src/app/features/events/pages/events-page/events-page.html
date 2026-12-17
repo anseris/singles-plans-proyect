@@ -84,10 +84,15 @@
         [disabled]="!attendedEventsCount()">
         <span><i class="pi pi-check-circle"></i></span>Asistidos<strong>{{ attendedEventsCount() }}</strong>
       </button>
-      <a routerLink="/seguidos" class="friends-card">
+      <a routerLink="/seguidos" class="summary-link friends-card">
         <span><i class="pi pi-users" aria-hidden="true"></i></span>
         Plandeamigos
         <strong>Ver comunidad <i class="pi pi-arrow-right" aria-hidden="true"></i></strong>
+      </a>
+      <a routerLink="/cuenta/agenda" class="summary-link agenda-card">
+        <span><i class="pi pi-agenda" aria-hidden="true"></i></span>
+        Mi agenda
+        <strong>Ver calendario <i class="pi pi-arrow-right" aria-hidden="true"></i></strong>
       </a>
     </nav>
     @if (highlights().length) {

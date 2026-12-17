@@ -194,3 +194,10 @@
   }
   a.active { background: var(--brand-gradient); }
 }
+
+@media (max-width: 420px) {
+  .site-header.has-sidebar .main-nav a {
+    padding-inline: 3px;
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
+}

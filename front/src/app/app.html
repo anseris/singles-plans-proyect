@@ -1,6 +1,7 @@
 <app-site-header
   [pendingReviews]="pendingReviewEvents().length + unread()"
   [user]="vm.user()"
+  [membershipCount]="vm.interestGroups().length"
   [activeSection]="vm.activeSection()"
   [adminView]="vm.adminView()"
   [organizerView]="vm.organizerView()"
