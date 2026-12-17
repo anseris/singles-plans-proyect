@@ -17,6 +17,7 @@
 
     <form class="event-wizard-card" (ngSubmit)="vm.eventStep() === 10 ? submit() : nextStep()">
       @if (vm.error()) { <div class="alert error">{{ vm.error() }}</div> }
+      @if (vm.notice()) { <div class="alert success">{{ vm.notice() }}</div> }
       <label>Grupo
         <select name="groupId" [(ngModel)]="vm.newEvent.groupId" required>
           @for (group of vm.groups(); track group._id) {
@@ -93,7 +94,12 @@
         @if (vm.eventStep() > 1) { <button type="button" class="wizard-text" (click)="vm.previousEventStep()"><i class="pi pi-arrow-left"></i> Atrás</button> }
         @if (vm.eventStep() === 4 || vm.eventStep() === 5) { <button type="button" class="wizard-text" (click)="nextStep(true)">Omitir</button> }
         @if (vm.eventStep() < 10) { <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" /> }
-        @else { <p-button [label]="vm.editingId() ? 'Guardar cambios' : 'Publicar experiencia'" icon="pi pi-send" type="submit" /> }
+        @else {
+          @if (!vm.editingId() || vm.editingEventStatus() === 'draft') {
+            <button type="button" class="wizard-text draft-save" (click)="saveDraft()"><i class="pi pi-save"></i> Guardar borrador</button>
+          }
+          <p-button [label]="vm.editingId() ? (vm.editingEventStatus() === 'draft' ? 'Publicar experiencia' : 'Guardar cambios') : 'Publicar experiencia'" icon="pi pi-send" type="submit" />
+        }
       </div>
     </form>
   </div>

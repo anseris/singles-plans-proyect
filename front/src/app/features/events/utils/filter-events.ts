@@ -13,6 +13,7 @@ const eventTypeLabels: Record<EventType, string> = {
 };
 
 const eventStatusLabels: Record<EventStatus, string> = {
+  draft: 'borrador',
   pending: 'pendiente',
   published: 'publicado',
   rejected: 'rechazado',

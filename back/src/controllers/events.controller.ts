@@ -398,19 +398,22 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
       return;
     }
 
+    const saveAsDraft = input['status'] === 'draft';
     const event = await Event.create({
       ...eventFields(input),
       simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),
-      status: 'pending',
+      status: saveAsDraft ? 'draft' : 'pending',
       createdBy: req.auth?.userId
     });
-    await Enrollment.create({
-      event: event._id,
-      user: req.auth?.userId,
-      status: 'active'
-    });
-    await Event.updateOne({ _id: event._id }, { $set: { enrolledCount: 1 } });
-    event.enrolledCount = 1;
+    if (!saveAsDraft) {
+      await Enrollment.create({
+        event: event._id,
+        user: req.auth?.userId,
+        status: 'active'
+      });
+      await Event.updateOne({ _id: event._id }, { $set: { enrolledCount: 1 } });
+      event.enrolledCount = 1;
+    }
     res.status(201).json(event);
   } catch (error) {
     next(error);
@@ -451,6 +454,15 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
       res.status(400).json({ message: 'El aforo no puede ser inferior al número de plazas reservadas.' });
       return;
     }
+    const wantsDraft = input['status'] === 'draft';
+    const publishDraft = currentEvent.status === 'draft' && input['status'] === 'pending';
+    if (currentEvent.status === 'draft') {
+      (updatedFields as Record<string, unknown>)['status'] = publishDraft ? 'pending' : 'draft';
+    } else if (wantsDraft) {
+      res.status(400).json({ message: 'Este evento ya no es un borrador.' });
+      return;
+    }
+
     const filter = req.auth?.role === 'admin'
       ? { _id: currentEvent._id }
       : { _id: currentEvent._id, createdBy: req.auth?.userId };
@@ -460,6 +472,16 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
       res.status(404).json({ message: 'No se encontró el evento.' });
       return;
     }
+
+    if (publishDraft) {
+      const existingEnrollment = await Enrollment.exists({ event: updatedEvent._id, user: req.auth?.userId, status: { $ne: 'cancelled' } });
+      if (!existingEnrollment) {
+        await Enrollment.create({ event: updatedEvent._id, user: req.auth?.userId, status: 'active' });
+        await Event.updateOne({ _id: updatedEvent._id }, { $inc: { enrolledCount: 1 } });
+        updatedEvent.enrolledCount = (updatedEvent.enrolledCount ?? 0) + 1;
+      }
+    }
+
     res.json(updatedEvent);
   } catch (error) {
     if (error instanceof SeatConflict) {

@@ -73,6 +73,11 @@ export class EventCreatePage {
       void this.loadEventForEdit(editingId);
       return;
     }
+    const duplicateId = this.route.snapshot.queryParamMap.get('duplicar');
+    if (duplicateId) {
+      void this.loadEventForDuplicate(duplicateId);
+      return;
+    }
     if (this.route.snapshot.queryParamMap.get('continuarPago') === 'true') {
       this.furthestStep.set(this.vm.eventStep());
       return;
@@ -116,6 +121,14 @@ export class EventCreatePage {
     await this.publishEvent();
   }
 
+  async saveDraft(): Promise<void> {
+    if (this.loadingEdit()) return;
+    const event = await this.vm.submitEvent({ saveAsDraft: true });
+    if (!event) return;
+    this.confirmationMessage.set('Borrador guardado. Solo tú puedes verlo hasta que lo publiques.');
+    this.eventConfirmationOpen.set(true);
+  }
+
   async createEventWithFreeSlot(): Promise<void> {
     if (this.standardFreeEventsRemaining() <= 0 || this.loadingEdit()) return;
     this.standardPlanDialogOpen.set(false);
@@ -135,9 +148,19 @@ export class EventCreatePage {
 
   private async publishEvent(): Promise<void> {
     const editingId = this.vm.editingId();
+    const wasDraft = this.vm.editingEventStatus() === 'draft';
     const event = await this.vm.submitEvent();
     if (!event) return;
     if (editingId) {
+      if (wasDraft) {
+        this.confirmationMessage.set(
+          event.status === 'pending'
+            ? 'Tu evento se ha enviado y está pendiente de aprobación por Plandeando.'
+            : 'Tu evento ya está publicado en Plandeando.',
+        );
+        this.eventConfirmationOpen.set(true);
+        return;
+      }
       void this.router.navigate(
         this.vm.isAdmin
           ? ['/administracion']
@@ -173,6 +196,31 @@ export class EventCreatePage {
         ? ['/eventos/detalles', editingId]
         : [this.vm.organizerView() ? '/organizador' : '/eventos'],
     );
+  }
+
+  private async loadEventForDuplicate(id: string): Promise<void> {
+    this.loadingEdit.set(true);
+    this.vm.error.set('');
+    try {
+      const event = await firstValueFrom(this.eventsApi.eventDetails(id));
+      if (!event.isCreator && !this.vm.isAdmin) {
+        void this.router.navigate(['/eventos/detalles', id]);
+        return;
+      }
+      this.vm.prepareEventDuplicate(event);
+      this.furthestStep.set(10);
+      this.vm.eventStep.set(7);
+      this.vm.notice.set('Revisa los datos copiados y elige una nueva fecha para el evento.');
+    } catch (error) {
+      this.vm.error.set(
+        error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo cargar el evento para duplicarlo.',
+      );
+      void this.router.navigate(['/eventos']);
+    } finally {
+      this.loadingEdit.set(false);
+    }
   }
 
   private async loadEventForEdit(id: string): Promise<void> {

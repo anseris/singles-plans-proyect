@@ -27,7 +27,7 @@
   </div>
 
   @if (vm.loading()) {
-    <p class="organizer-state" role="status">Cargando tus publicaciones…</p>
+    <p class="organizer-state" role="status">Cargando tus publicaciones...</p>
   } @else if (vm.error()) {
     <p class="organizer-state error" role="alert">{{ vm.error() }}</p>
   }
@@ -95,7 +95,7 @@
       </div>
       <button type="button" (click)="createEvent()">Crear un evento <i class="pi pi-arrow-right" aria-hidden="true"></i></button>
     </div>
-    <div class="organizer-event-tabs" role="tablist" aria-label="Filtrar eventos por fecha">
+    <div class="organizer-event-tabs" role="tablist" aria-label="Filtrar eventos">
       <button
         type="button"
         role="tab"
@@ -114,6 +114,24 @@
       >
         Pasados <span>{{ pastEvents().length }}</span>
       </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="eventsTab() === 'drafts'"
+        [class.active]="eventsTab() === 'drafts'"
+        (click)="eventsTab.set('drafts')"
+      >
+        Borradores <span>{{ draftEvents().length }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="eventsTab() === 'rejected'"
+        [class.active]="eventsTab() === 'rejected'"
+        (click)="eventsTab.set('rejected')"
+      >
+        Rechazados <span>{{ rejectedEvents().length }}</span>
+      </button>
     </div>
     @if (!vm.loading() && visibleEvents().length) {
       <div class="organizer-event-grid">
@@ -124,6 +142,7 @@
               [class.cancelled]="event.status === 'cancelled'"
               [class.pending]="event.status === 'pending'"
               [class.rejected]="event.status === 'rejected'"
+              [class.draft]="event.status === 'draft'"
             >{{ eventStatus(event.status) }}</span>
             <app-event-card [event]="event" [isOwner]="true" />
           </article>
@@ -140,9 +159,16 @@
           <h3>No tienes eventos próximos</h3>
           <p>Aquí aparecerán los eventos que aún no han terminado.</p>
           <button type="button" (click)="createEvent()">Crear un evento</button>
-        } @else {
+        } @else if (eventsTab() === 'past') {
           <h3>No tienes eventos pasados</h3>
           <p>Cuando terminen tus eventos, los encontrarás aquí.</p>
+        } @else if (eventsTab() === 'drafts') {
+          <h3>No tienes borradores</h3>
+          <p>Los eventos guardados sin publicar aparecerán aquí.</p>
+          <button type="button" (click)="createEvent()">Crear un evento</button>
+        } @else {
+          <h3>No tienes eventos rechazados</h3>
+          <p>Aquí aparecerán los eventos que no se hayan aprobado.</p>
         }
       </div>
     }

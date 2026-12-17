@@ -255,7 +255,7 @@ export class AdminDashboard {
   }
 
   statusLabel(status: EventStatus): string {
-    return { pending: 'Pendiente', published: 'Publicado', rejected: 'Rechazado', cancelled: 'Cancelado', archived: 'Archivado' }[status];
+    return { draft: 'Borrador', pending: 'Pendiente', published: 'Publicado', rejected: 'Rechazado', cancelled: 'Cancelado', archived: 'Archivado' }[status];
   }
 
   reportStatusLabel(status: AdminReport['status']): string {

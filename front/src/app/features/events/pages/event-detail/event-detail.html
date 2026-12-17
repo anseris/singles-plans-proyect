@@ -30,7 +30,9 @@
             } @else if (canManageEvent()) {
               <p class="detail-owner-note">
                 Este es tu evento
-                @if (item.status === 'pending') {
+                @if (item.status === 'draft') {
+                  y está guardado como borrador.
+                } @else if (item.status === 'pending') {
                   y está pendiente de aprobación.
                 }
               </p>
@@ -96,6 +98,12 @@
               icon="pi pi-pencil"
               severity="secondary"
               (onClick)="editEvent(item)"
+            />
+            <p-button
+              label="Duplicar"
+              icon="pi pi-copy"
+              severity="secondary"
+              (onClick)="duplicateEvent(item)"
             />
             @if (item.status !== 'cancelled') {
               <p-button

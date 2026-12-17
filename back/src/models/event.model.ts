@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
 
 export type EventType = 'excursion' | 'trip' | 'event';
-export type EventStatus = 'pending' | 'published' | 'rejected' | 'cancelled' | 'archived';
+export type EventStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'cancelled' | 'archived';
 export type EventTimeOfDay = 'afternoon' | 'night' | 'all-day';
 
 const meetingPointSchema = new Schema(
@@ -49,13 +49,13 @@ const eventSchema = new Schema(
     group: { type: Schema.Types.ObjectId, ref: 'Group', required: true },
     status: {
       type: String,
-      enum: ['pending', 'published', 'rejected', 'cancelled', 'archived'],
+      enum: ['draft', 'pending', 'published', 'rejected', 'cancelled', 'archived'],
       default: 'pending',
       required: true
     },
     statusBeforeArchive: {
       type: String,
-      enum: ['pending', 'published', 'rejected', 'cancelled', null],
+      enum: ['draft', 'pending', 'published', 'rejected', 'cancelled', null],
       default: null,
     },
     cancelledByDeactivation: { type: Boolean, default: false },

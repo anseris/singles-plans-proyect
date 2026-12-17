@@ -24,6 +24,7 @@
 .organizer-status { display: inline-flex; width: fit-content; padding: 5px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--sea); font-size: 10px; font-weight: 800; }
 .organizer-status.cancelled { background: #fce9e5; color: #a4412b; }
 .organizer-status.pending { background: #fff1d9; color: #91601b; }
+.organizer-status.draft { background: #eceff3; color: #5f6b7a; }
 .organizer-status.rejected { background: #fde8e7; color: #a52a2a; }
 .organizer-manage-link { margin-top: 4px; color: var(--sea); font-size: 12px; font-weight: 800; }
 .organizer-event { display: grid; align-content: start; justify-items: start; gap: 9px; }

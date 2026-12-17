@@ -6,7 +6,7 @@ import { EventCard } from '../../../events/components/event-card/event-card';
 import type { EventStatus } from '../../../events/models/event.model';
 import type { GroupStatus } from '../../../groups/models/group.model';
 
-type OrganizerEventsTab = 'upcoming' | 'past';
+type OrganizerEventsTab = 'upcoming' | 'past' | 'drafts' | 'rejected';
 
 @Component({
   selector: 'app-organizer-page',
@@ -25,19 +25,42 @@ export class OrganizerPage implements OnInit {
   readonly eventsTab = signal<OrganizerEventsTab>('upcoming');
   readonly upcomingEvents = computed(() => {
     const now = Date.now();
-    return this.vm.myEvents()
+    return this.vm
+      .myEvents()
       .filter((event) => Date.parse(event.endsAt) >= now)
       .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   });
   readonly pastEvents = computed(() => {
     const now = Date.now();
-    return this.vm.myEvents()
+    return this.vm
+      .myEvents()
       .filter((event) => Date.parse(event.endsAt) < now)
       .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
   });
-  readonly visibleEvents = computed(() =>
-    this.eventsTab() === 'upcoming' ? this.upcomingEvents() : this.pastEvents(),
+  readonly draftEvents = computed(() =>
+    this.vm
+      .myEvents()
+      .filter((event) => event.status === 'draft')
+      .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt)),
   );
+  readonly rejectedEvents = computed(() =>
+    this.vm
+      .myEvents()
+      .filter((event) => event.status === 'rejected')
+      .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt)),
+  );
+  readonly visibleEvents = computed(() => {
+    switch (this.eventsTab()) {
+      case 'past':
+        return this.pastEvents();
+      case 'drafts':
+        return this.draftEvents();
+      case 'rejected':
+        return this.rejectedEvents();
+      default:
+        return this.upcomingEvents();
+    }
+  });
 
   async ngOnInit(): Promise<void> {
     if (!(await this.vm.enterOrganizerView())) {
@@ -71,6 +94,7 @@ export class OrganizerPage implements OnInit {
 
   eventStatus(status: EventStatus): string {
     return {
+      draft: 'Borrador',
       pending: 'Pendiente',
       published: 'Publicado',
       rejected: 'Rechazado',

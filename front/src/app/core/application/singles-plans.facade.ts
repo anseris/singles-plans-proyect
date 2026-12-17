@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+﻿import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { sanitizeRichText } from '../../shared/utils/rich-text';
@@ -11,6 +11,7 @@ import type {
   EventCreateInput,
   EventItem,
   EventMeetingPoint,
+  EventStatus,
   EventTimeOfDay,
 } from '../../features/events/models/event.model';
 import { suggestEvents } from '../../features/events/utils/suggest-events';
@@ -168,6 +169,8 @@ export class SinglesPlansFacade {
   readonly groupOpen = signal(false);
   readonly selectedGroup = signal<GroupItem | null>(null);
   readonly editingId = signal<string | null>(null);
+  readonly editingEventStatus = signal<EventStatus | null>(null);
+  readonly duplicatingEvent = signal(false);
   readonly authMode = signal<'login' | 'register'>('login');
   readonly authStep = signal<AuthStep>('login');
   readonly loginForm = signal<LoginFormState>(emptyLoginForm());
@@ -897,7 +900,12 @@ export class SinglesPlansFacade {
     return Math.max(0, this.planSettings().standardFreeEvents - eventCount);
   }
 
-  async submitEvent(simulatedCreationPayment = false): Promise<EventItem | null> {
+  async submitEvent(
+    options: boolean | { simulatedCreationPayment?: boolean; saveAsDraft?: boolean } = false,
+  ): Promise<EventItem | null> {
+    const opts = typeof options === 'boolean' ? { simulatedCreationPayment: options } : options;
+    const simulatedCreationPayment = opts.simulatedCreationPayment === true;
+    const saveAsDraft = opts.saveAsDraft === true;
     this.error.set('');
     this.notice.set('');
     if (!this.newEvent.description.trim()) {
@@ -905,34 +913,54 @@ export class SinglesPlansFacade {
       this.error.set('La descripción es obligatoria.');
       return null;
     }
+    if (!this.validEventDates()) {
+      this.eventStep.set(7);
+      this.error.set('Selecciona una fecha futura y comprueba que la fecha de fin no sea anterior.');
+      return null;
+    }
     try {
       const editingId = this.editingId();
-      const payload = {
+      const editingStatus = this.editingEventStatus();
+      const payload: EventCreateInput = {
         ...this.newEvent,
         description: sanitizeRichText(this.newEvent.description),
         ...(simulatedCreationPayment && { simulatedCreationPayment: true }),
       };
+      if (saveAsDraft) {
+        payload.status = 'draft';
+      } else if (editingId && editingStatus === 'draft') {
+        payload.status = 'pending';
+      }
+
       let savedEvent: EventItem;
       if (editingId) {
-        savedEvent = await firstValueFrom(
-          this.eventsApi.update(editingId, payload, this.isAdmin),
+        savedEvent = await firstValueFrom(this.eventsApi.update(editingId, payload, this.isAdmin));
+        this.notice.set(
+          saveAsDraft
+            ? 'Borrador guardado.'
+            : editingStatus === 'draft'
+              ? (this.isAdmin ? 'La experiencia ya está publicada en Plandeando.' : 'Tu evento se ha enviado y está pendiente de aprobación por Plandeando.')
+              : 'Cambios guardados.',
         );
-        this.notice.set('Cambios guardados.');
       } else {
         savedEvent = await firstValueFrom(this.eventsApi.create(payload, this.isAdmin));
         this.notice.set(
-          this.isAdmin
-            ? 'La experiencia ya está publicada en Plandeando.'
-            : 'Tu evento se ha enviado y está pendiente de aprobación por Plandeando.',
+          saveAsDraft
+            ? 'Borrador guardado.'
+            : this.isAdmin
+              ? 'La experiencia ya está publicada en Plandeando.'
+              : 'Tu evento se ha enviado y está pendiente de aprobación por Plandeando.',
         );
       }
       this.createOpen.set(false);
       this.editingId.set(null);
+      this.editingEventStatus.set(null);
+      this.duplicatingEvent.set(false);
       this.newEvent = this.emptyEvent();
       this.newEventInterestOptions.set([]);
       this.eventStep.set(1);
       await this.loadEvents();
-      if (!editingId && this.isSuperusuario) {
+      if (!editingId && this.isSuperusuario && savedEvent.status !== 'draft') {
         this.eventListView.set(savedEvent.status === 'pending' ? 'pending' : 'published');
       }
       return savedEvent;
@@ -953,6 +981,8 @@ export class SinglesPlansFacade {
       return;
     }
     this.editingId.set(null);
+    this.editingEventStatus.set(null);
+    this.duplicatingEvent.set(false);
     this.newEvent = { ...this.emptyEvent(), groupId: this.groups()[0]._id };
     this.resetEventOptions();
     this.createOpen.set(true);
@@ -1079,9 +1109,52 @@ export class SinglesPlansFacade {
     void this.router.navigate(['/eventos/crear'], { queryParams: { editar: event._id } });
   }
 
+  openDuplicateEvent(event: EventItem): void {
+    this.prepareEventDuplicate(event);
+    void this.router.navigate(['/eventos/crear'], { queryParams: { duplicar: event._id } });
+  }
+
+  prepareEventDuplicate(event: EventItem): void {
+    this.error.set('');
+    this.editingId.set(null);
+    this.editingEventStatus.set(null);
+    this.duplicatingEvent.set(true);
+    this.newEvent = {
+      title: event.title,
+      description: event.description,
+      type: event.type,
+      location: event.location,
+      meetingPoint: event.meetingPoint ?? this.emptyMeetingPoint(),
+      interests: event.interests ?? [],
+      ageRange: event.ageRange ?? null,
+      timeOfDay: event.timeOfDay ?? 'afternoon',
+      startsAt: '',
+      endsAt: '',
+      price: event.price,
+      capacity: event.capacity,
+      imageUrl: event.imageUrl ?? '',
+      groupId: event.group?._id ?? '',
+    };
+    this.eventAnyAge.set(!event.ageRange);
+    this.eventMinimumAge = event.ageRange?.min ?? 18;
+    this.eventMaximumAge = event.ageRange?.max ?? 100;
+    this.eventIsFree.set(event.price === 0);
+    this.eventPriceBeforeFree = event.price;
+    this.eventStep.set(1);
+    this.newEventInterestOptions.set(
+      (event.interests ?? []).filter(
+        (interest) =>
+          !this.availableGroupInterests().some((available) => available.name === interest),
+      ),
+    );
+    this.createOpen.set(true);
+  }
+
   prepareEventEdit(event: EventItem): void {
     this.error.set('');
     this.editingId.set(event._id);
+    this.editingEventStatus.set(event.status);
+    this.duplicatingEvent.set(false);
     this.newEvent = {
       title: event.title,
       description: event.description,
@@ -1096,7 +1169,7 @@ export class SinglesPlansFacade {
       price: event.price,
       capacity: event.capacity,
       imageUrl: event.imageUrl ?? '',
-      groupId: event.group?._id ?? '',
+      groupId: this.groups().some((g) => g._id === (event.group?._id ?? '')) ? (event.group?._id ?? '') : (this.groups()[0]?._id ?? event.group?._id ?? ''),
     };
     this.eventAnyAge.set(!event.ageRange);
     this.eventMinimumAge = event.ageRange?.min ?? 18;
@@ -1120,6 +1193,8 @@ export class SinglesPlansFacade {
   createEventForGroupId(groupId: string): void {
     this.error.set('');
     this.editingId.set(null);
+    this.editingEventStatus.set(null);
+    this.duplicatingEvent.set(false);
     this.newEvent = { ...this.emptyEvent(), groupId, type: 'event' };
     this.resetEventOptions();
     this.createOpen.set(true);
@@ -1421,3 +1496,4 @@ export class SinglesPlansFacade {
     return 'No se pudo completar la operación. Comprueba que la API está disponible.';
   }
 }
+

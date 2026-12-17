@@ -507,7 +507,7 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
       return;
     }
     if ('status' in req.body) {
-      if (!['pending', 'published', 'rejected', 'cancelled'].includes(req.body['status'])) {
+      if (!['draft', 'pending', 'published', 'rejected', 'cancelled'].includes(req.body['status'])) {
         res.status(400).json({ message: 'Estado de publicación no válido.' });
         return;
       }

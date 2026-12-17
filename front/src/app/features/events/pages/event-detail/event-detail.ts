@@ -307,6 +307,10 @@ export class EventDetailPage {
     this.vm.openEditEvent(event);
   }
 
+  duplicateEvent(event: EventDetails): void {
+    this.vm.openDuplicateEvent(event);
+  }
+
   openManagementAction(action: 'cancel' | 'delete'): void {
     this.managementError.set('');
     this.managementAction.set(action);

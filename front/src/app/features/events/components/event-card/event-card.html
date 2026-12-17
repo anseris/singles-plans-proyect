@@ -1,4 +1,4 @@
-<article
+﻿<article
   class="plan-card event-card"
   [class.admin-card]="adminView()"
   [class.event-card-large]="large()"
@@ -57,7 +57,9 @@
         <span><i class="pi pi-users"></i>{{ event().enrolledCount ?? 0 }} asistentes</span>
         <span class="event-open-label">Ver detalle <i class="pi pi-arrow-right"></i></span>
       </div>
-      @if ((isOwner() || adminView()) && event().status === 'pending') {
+      @if ((isOwner() || adminView()) && event().status === 'draft') {
+        <span class="event-card-status event-card-status-draft">Borrador</span>
+      } @else if ((isOwner() || adminView()) && event().status === 'pending') {
         <span class="event-card-status">Pendiente de aprobación</span>
       }
     </div>

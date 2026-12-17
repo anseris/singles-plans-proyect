@@ -1,7 +1,7 @@
 import type { GroupItem } from '../../groups/models/group.model';
 
 export type EventType = 'excursion' | 'trip' | 'event';
-export type EventStatus = 'pending' | 'published' | 'rejected' | 'cancelled' | 'archived';
+export type EventStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'cancelled' | 'archived';
 export type EventTimeOfDay = 'afternoon' | 'night' | 'all-day';
 
 export interface EventMeetingPoint {
@@ -54,6 +54,7 @@ export interface EventAttendee {
 
 export interface EventCreateInput {
   simulatedCreationPayment?: boolean;
+  status?: 'draft' | 'pending';
   title: string;
   description: string;
   type: EventType;
