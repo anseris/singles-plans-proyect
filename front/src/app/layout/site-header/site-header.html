@@ -159,7 +159,7 @@
                     <a
                       class="messages-preview"
                       [routerLink]="messageLink(conversation.id).route"
-                      [queryParams]="messageLink(conversation.id).queryParams"
+                      [queryParams]="conversation.invited ? {} : messageLink(conversation.id).queryParams"
                       (click)="closeMessages()"
                     >
                       <app-user-avatar
@@ -168,8 +168,10 @@
                         size="small"
                       />
                       <span class="messages-preview-copy">
-                        <strong>{{ conversation.eventId ? 'Evento · ' : '' }}{{ conversation.otherUser.name }}</strong>
-                        @if (conversation.unreadCount) {
+                        <strong>{{ conversation.groupChat ? 'Grupo · ' : conversation.eventId ? 'Evento · ' : '' }}{{ conversation.otherUser.name }}</strong>
+                        @if (conversation.invited) {
+                          <small>Invitación pendiente</small>
+                        } @else if (conversation.unreadCount) {
                           <small
                             >{{ conversation.unreadCount }} mensaje{{
                               conversation.unreadCount === 1 ? '' : 's'

@@ -26,21 +26,34 @@
       <button type="button" class="messages-primary-button" (click)="openLogin()">Iniciar sesión</button>
     </section>
   } @else {
+    @if (actionError()) {
+      <p class="messages-error" role="alert">{{ actionError() }}</p>
+    }
     <div class="messages-layout" [class.event-only]="eventOnly()">
       @if (!eventOnly()) {
         <aside class="messages-sidebar" aria-label="Conversaciones">
           <header class="messages-sidebar-heading">
             <h2>Conversaciones</h2>
-            <span>{{ conversations().length }}</span>
+            <span>{{ chats().length }}</span>
           </header>
+          @for (invite of invitations(); track invite.id) {
+            <section class="group-panel">
+              <strong>Invitación al chat de {{ invite.otherUser.name }}</strong>
+              <p>Verás solo los mensajes que se envíen desde que aceptes.</p>
+              <div class="group-row">
+                <button [disabled]="managing()" (click)="manage(invite.id, 'accept')">Aceptar</button>
+                <button [disabled]="managing()" (click)="manage(invite.id, 'decline')">Rechazar</button>
+              </div>
+            </section>
+          }
           @if (inboxError()) {
             <p class="messages-error" role="alert">{{ inboxError() }}</p>
           }
           @if (inboxLoading()) {
             <div class="messages-loading"><i class="pi pi-spin pi-spinner"></i> Cargando conversaciones…</div>
-          } @else if (conversations().length) {
+          } @else if (chats().length) {
             <ul class="messages-conversation-list">
-              @for (conversation of conversations(); track conversation.id) {
+              @for (conversation of chats(); track conversation.id) {
                 <li>
                   <button
                     type="button"
@@ -55,6 +68,9 @@
                       size="medium"
                     />
                     <span class="messages-conversation-copy">
+                      @if (conversation.groupChat) {
+                        <small class="event-label">Chat de grupo</small>
+                      }
                       @if (conversation.eventId) { <small class="event-label">Chat de evento</small> }
                       <strong>{{ conversation.otherUser.name }}</strong>
                       @if (conversation.lastMessage; as message) {
@@ -89,6 +105,8 @@
               @if (thread.eventId; as eventId) {
                 <a class="event-label" [routerLink]="['/eventos/detalles', eventId]">Chat del evento · Ver ficha</a>
                 <small class="event-help">Solo organizador y asistentes. Pulsa un nombre para ver el perfil, bloquear o denunciar.</small>
+              } @else if (thread.groupChat) {
+                <small>Chat de grupo</small>
               } @else {
                 <small>Conversación privada</small>
               }
@@ -97,7 +115,49 @@
           @if (threadError()) {
             <p class="messages-error thread-error" role="alert">{{ threadError() }}</p>
           }
-          <div class="messages-thread-body" aria-live="polite">
+          @if (thread.groupChat) {
+            <details class="group-panel">
+              <summary>Miembros del chat{{ thread.role === 'owner' ? ' e invitaciones' : '' }}</summary>
+              @for (member of thread.members; track member.id) {
+                <div class="group-row">
+                  <strong>{{ member.name }}</strong>
+                  <span>{{ roleNames[member.role] }}</span>
+                  @if (thread.role === 'owner' && member.role !== 'owner') {
+                    <button [disabled]="managing()" (click)="manage(thread.id, 'remove', member.id)">
+                      {{ member.role === 'invited' ? 'Retirar invitación' : 'Expulsar del chat' }}
+                    </button>
+                  }
+                </div>
+              }
+              @if (thread.role === 'owner') {
+                <h3>Invitar a miembros del grupo</h3>
+                @for (candidate of thread.candidates; track candidate.id) {
+                  <div class="group-row">
+                    <strong>{{ candidate.name }}</strong>
+                    <button [disabled]="managing()" (click)="manage(thread.id, 'invite', candidate.id)">
+                      Invitar
+                    </button>
+                  </div>
+                } @empty {
+                  <p>No hay más miembros disponibles para invitar.</p>
+                }
+              }
+            </details>
+            @if (thread.pins?.length) {
+              <details class="group-panel">
+                <summary>Mensajes fijados ({{ thread.pins?.length }})</summary>
+                @for (pin of thread.pins; track pin.id) {
+                  <p><strong>{{ pin.senderName }}</strong> · {{ pin.content }}</p>
+                  @if (thread.role === 'owner') {
+                    <button [disabled]="managing()" (click)="manage(thread.id, 'unpin', pin.id)">
+                      Desfijar
+                    </button>
+                  }
+                }
+              </details>
+            }
+          }
+          <div class="messages-thread-body" aria-live="polite" (scroll)="menuId.set('')">
             @if (thread.messages.length) {
               @for (message of thread.messages; track message.id) {
                 <article
@@ -107,11 +167,66 @@
                     message.kind === 'event-review' || message.kind === 'event-review-reply'
                   "
                 >
-                  @if (thread.eventId && !isOwnMessage(message)) {
+                  @if ((thread.eventId || thread.groupChat) && !isOwnMessage(message)) {
                     <button class="message-author" type="button" (click)="profileId.set(message.senderId)"
                       [attr.aria-label]="'Ver perfil de ' + message.senderName">{{ message.senderName }}</button>
                   }
+                  @let canDelete = isOwnMessage(message) && (!message.kind || message.kind === 'user');
+                  @if (thread.canSend || canDelete) {
+                    <button type="button" class="message-options" aria-label="Opciones del mensaje"
+                      [attr.aria-expanded]="menuId() === message.id"
+                      (click)="toggleOptions($event, message.id)">
+                      <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+                    </button>
+                    @if (menuId() === message.id) {
+                      <div class="message-actions" role="group" aria-label="Acciones del mensaje"
+                        [style.left.px]="menuPosition().left" [style.top.px]="menuPosition().top">
+                        @if (confirmingDelete()) {
+                          <strong>¿Eliminar este mensaje para todos?</strong>
+                          <button type="button" class="delete-action" [disabled]="managing()"
+                            (click)="updateMessage(message)">Sí, eliminar</button>
+                          <button type="button" (click)="closeOptions()">Cancelar</button>
+                        } @else {
+                          @if (thread.canSend) {
+                            <div class="emoji-list" role="group" aria-label="Reaccionar">
+                              @for (emoji of emojis; track emoji) {
+                                <button type="button" [disabled]="managing()"
+                                  [attr.aria-pressed]="myReaction(message) === emoji"
+                                  [attr.aria-label]="(myReaction(message) === emoji ? 'Quitar reacción ' : 'Reaccionar con ') + emoji"
+                                  (click)="updateMessage(message, emoji)">{{ emoji }}</button>
+                              }
+                            </div>
+                            <button type="button" class="reply-action" [disabled]="sending()" (click)="replyTo(message.id)">
+                              <i class="pi pi-reply" aria-hidden="true"></i> Responder
+                            </button>
+                          }
+                          @if (thread.role === 'owner') {
+                            <button type="button" [disabled]="managing()"
+                              (click)="manage(thread.id, message.pinned ? 'unpin' : 'pin', message.id)">
+                              <i class="pi pi-star" aria-hidden="true"></i>
+                              {{ message.pinned ? 'Desfijar' : 'Fijar mensaje' }}
+                            </button>
+                          }
+                          @if (canDelete) {
+                            <button type="button" class="delete-action"
+                              (click)="$event.stopPropagation(); confirmingDelete.set(true)">
+                              <i class="pi pi-trash" aria-hidden="true"></i> Eliminar
+                            </button>
+                          }
+                        }
+                      </div>
+                    }
+                  }
+                  @if (message.reply; as quote) {
+                    <blockquote><strong>{{ quote.senderName }}</strong>{{ quote.content }}</blockquote>
+                  }
                   <p>{{ message.content }}</p>
+                  @for (reaction of message.reactions; track reaction.emoji) {
+                    <button class="reaction-count" type="button" [attr.aria-pressed]="reaction.mine"
+                      [disabled]="!thread.canSend || managing()" (click)="updateMessage(message, reaction.emoji)">
+                      {{ reaction.emoji }} {{ reaction.count }}
+                    </button>
+                  }
                   @if (message.eventId; as eventId) {
                     <a
                       class="message-review-link"
@@ -141,6 +256,15 @@
           @if (!thread.canSend) {
             <p class="messages-blocked" role="status">{{ thread.blockedReason }}</p>
           } @else {
+            @if (replying(); as original) {
+              <div class="reply-preview">
+                <blockquote>
+                  <strong>Respondiendo a {{ isOwnMessage(original) ? 'ti' : original.senderName || thread.otherUser.name }}</strong>
+                  {{ original.content }}
+                </blockquote>
+                <button type="button" aria-label="Cancelar respuesta" (click)="replyId.set('')">×</button>
+              </div>
+            }
             <form class="messages-composer" (ngSubmit)="sendMessage()">
               <label class="sr-only" for="message-draft">Escribe un mensaje</label>
               <textarea

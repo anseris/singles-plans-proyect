@@ -1,3 +1,4 @@
+import { deleteGroupChats, removeChatMember } from '../services/group-chat-lifecycle.js';
 import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
@@ -427,6 +428,7 @@ export async function deleteGroup(req: Request, res: Response, next: NextFunctio
       res.status(404).json({ message: 'No se encontró el grupo.' });
       return;
     }
+    await deleteGroupChats([group._id]);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -797,6 +799,10 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   await UserBlock.deleteMany({ $or: [{ blocker: user._id }, { blocked: user._id }] });
   await UserReport.deleteMany({ $or: [{ reporter: user._id }, { reported: user._id }] });
   if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
+  await removeChatMember(user._id);
+  await ChatMessage.updateMany({ 'reactions.user': user._id }, { $pull: { reactions: { user: user._id } } });
+  await EventChatMessage.updateMany({ 'reactions.user': user._id }, { $pull: { reactions: { user: user._id } } });
+  await deleteGroupChats(groupIds);
   if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
   await deleteStoredAvatar(user.avatarUrl ?? '');
   await removeFollows(String(user._id));

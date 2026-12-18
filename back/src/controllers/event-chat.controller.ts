@@ -1,14 +1,15 @@
 import type { Response } from 'express';
-import { isObjectIdOrHexString, Types, type PipelineStage } from 'mongoose';
+import { isObjectIdOrHexString, Types } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { User } from '../models/user.model.js';
-import { getBlockedUserIdsForViewer } from '../services/user-blocks.js';
+import { visibility, visibleReactions, type VisibleMessage } from '../services/chat-visibility.js';
 import { withPlan } from '../services/plan-availability.js';
+import { quotes, resolveReply } from '../services/chat-replies.js';
 
-async function rooms(user: string, id?: string) {
+export async function rooms(user: string, id?: string) {
   const [account, memberships] = await Promise.all([
     User.exists({ _id: user, deactivatedAt: null }),
     Enrollment.find({ user, status: 'active', ...(id && { event: id }) })
@@ -38,29 +39,6 @@ async function rooms(user: string, id?: string) {
 }
 
 type Room = Awaited<ReturnType<typeof rooms>>[number];
-
-interface VisibleMessage {
-  _id: Types.ObjectId;
-  sender: Types.ObjectId;
-  senderName: string;
-  content: string;
-  createdAt: Date;
-}
-
-// Aplicar visibilidad antes de elegir la última intervención o limitar el historial.
-async function visibility(user: string) {
-  const excluded = await getBlockedUserIdsForViewer(user);
-  const sender = { $nin: [...excluded].map(id => new Types.ObjectId(id)) };
-  const author: PipelineStage.Lookup['$lookup']['pipeline'] = [
-    { $lookup: {
-      from: User.collection.name, localField: 'sender', foreignField: '_id', as: 'author',
-      pipeline: [{ $match: { deactivatedAt: null } }, { $project: { name: 1 } }],
-    } },
-    { $unwind: '$author' },
-    { $set: { senderName: '$author.name' } },
-  ];
-  return { sender, author };
-}
 
 async function chatSummaries(user: string, started: Room[]) {
   if (!started.length) return [];
@@ -137,9 +115,13 @@ export async function getEventChat(req: AuthenticatedRequest, res: Response) {
     { $sort: { sequence: -1 } }, ...author,
     { $limit: 100 },
   ]);
+  const replies = await quotes(user, room, messages);
+  const reactions = await visibleReactions(user, messages);
   res.json({
     ...room.summary,
     messages: messages.reverse().map(message => ({
+      reactions: reactions(message),
+      reply: replies.get(String(message.replyTo)),
       id: message._id, senderId: message.sender, senderName: message.senderName,
       content: message.content, createdAt: message.createdAt, readAt: null,
     })),
@@ -175,15 +157,21 @@ export async function sendEventMessage(req: AuthenticatedRequest, res: Response)
   await withPlan('events', id, async () => {
     const [room] = await rooms(user, id);
     if (!room) return denied(res);
+    const reply = await resolveReply(user, room, req.body?.replyTo);
+    if (reply === null) {
+      res.status(400).json({ message: 'El mensaje original no está disponible.' });
+      return;
+    }
     const event = await Event.findOneAndUpdate(
       { _id: id, status: 'published', chatEnabled: { $ne: false } }, { $inc: { chatSequence: 1 } },
       { returnDocument: 'after', timestamps: false },
     ).select('chatSequence').lean();
     if (!event?.chatSequence) return denied(res);
     const message = await EventChatMessage.create({
-      event: id, sequence: event.chatSequence, sender: user, content,
+      event: id, sequence: event.chatSequence, sender: user, content, replyTo: reply?.id,
     });
     res.status(201).json({
+      reply,
       id: message._id, senderId: user, content, createdAt: message.createdAt, readAt: null,
     });
   });

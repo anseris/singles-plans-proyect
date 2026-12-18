@@ -1,4 +1,7 @@
 import { eventInbox } from './event-chat.controller.js';
+import { groupInbox } from './group-chat.controller.js';
+import { quotes, resolveReply } from '../services/chat-replies.js';
+import { visibleReactions } from '../services/chat-visibility.js';
 import type { Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -76,9 +79,10 @@ export async function listConversations(
 ): Promise<void> {
   try {
     const userId = req.auth!.userId;
-    const [eventChats, conversations] = await Promise.all([
+    const [groupChats, eventChats, conversations] = await Promise.all([
+      groupInbox(userId),
       eventInbox(userId),
-      ChatConversation.find({ participants: userId })
+      ChatConversation.find({ participants: userId, lastMessage: { $ne: null } })
         .sort({ lastMessageAt: -1, updatedAt: -1 })
         .limit(50)
         .lean(),
@@ -154,10 +158,11 @@ export async function listConversations(
       }),
     );
 
-    const inbox = [...result.filter(conversation => conversation !== null), ...eventChats];
+    const inbox = [...groupChats, ...result.filter(conversation => conversation !== null), ...eventChats]
+      .filter(item => item.lastMessage || ('invited' in item && item.invited));
     inbox.sort((a, b) => new Date(b.lastMessage?.createdAt ?? 0).getTime() -
       new Date(a.lastMessage?.createdAt ?? 0).getTime());
-    res.json(inbox);
+    res.json(inbox.sort((a, b) => Number('invited' in b && !!b.invited) - Number('invited' in a && !!a.invited)));
   } catch (error) {
     next(error);
   }
@@ -196,7 +201,11 @@ export async function getConversation(
         .limit(100)
         .lean(),
     ]);
+    const replies = await quotes(userId, { conversation: conversation._id }, messages);
+    const reactions = await visibleReactions(userId, messages);
     const messagePayload = messages.reverse().map((message) => ({
+      reactions: reactions(message),
+      reply: replies.get(String(message.replyTo)),
       id: String(message._id),
       senderId: String(message.sender),
       content: message.content,
@@ -315,7 +324,13 @@ export async function sendMessage(
       return;
     }
 
+    const reply = await resolveReply(senderId, { conversation: conversation._id }, req.body?.replyTo);
+    if (reply === null) {
+      res.status(400).json({ message: 'El mensaje original no está disponible.' });
+      return;
+    }
     const message = await ChatMessage.create({
+      replyTo: reply?.id,
       conversation: conversation._id,
       sender: senderId,
       recipient: recipientId,
@@ -326,6 +341,7 @@ export async function sendMessage(
     await conversation.save();
 
     res.status(201).json({
+      reply,
       id: String(message._id),
       senderId,
       content: message.content,

@@ -75,6 +75,7 @@ export interface GroupMember {
 }
 
 export interface GroupDetails {
+  chatId?: string;
   group: GroupItem;
   createdById: string;
   createdByName: string;

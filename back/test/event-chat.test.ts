@@ -72,10 +72,11 @@ test('solo acceden titular y plazas activas, incluso por URL directa y tras canc
 
 test('la última alta delimita historial, vista previa y mensajes sin leer', async () => {
   const { owner, a, event, register, send, inbox, thread, read } = await fixture();
+  assert.equal(await inbox(owner), undefined);
   await send(owner, 'Antes');
   await register(a);
   assert.deepEqual((await thread(a)).body.messages, []);
-  assert.equal((await inbox(a)).lastMessage, null);
+  assert.equal(await inbox(a), undefined);
   await send(owner, 'Primera alta');
   assert.equal((await inbox(a)).unreadCount, 1);
   assert.equal((await register(a, 'DELETE')).status, 200);
@@ -85,8 +86,7 @@ test('la última alta delimita historial, vista previa y mensajes sin leer', asy
   assert.equal(await inbox(a), undefined);
   await send(owner, 'Durante la baja');
   await register(a);
-  assert.equal((await inbox(a)).unreadCount, 0);
-  assert.equal((await inbox(a)).lastMessage, null);
+  assert.equal(await inbox(a), undefined);
   await send(owner, 'Segunda alta');
   const chat = (await thread(a)).body;
   assert.equal(chat.id, 'event-' + event.id);
@@ -97,6 +97,16 @@ test('la última alta delimita historial, vista previa y mensajes sin leer', asy
   await read(a);
   assert.equal((await inbox(a)).unreadCount, 0);
   assert.equal((await thread(owner)).body.messages.length, 4);
+  const response = await api('/api/messages/events/' + event.id, {
+    method: 'POST', token: a, body: { content: 'Respuesta', replyTo: chat.messages[0].id },
+  });
+  assert.equal(response.body.reply.content, 'Segunda alta');
+  assert.equal((await thread(owner)).body.messages.at(-1).reply.senderName, 'Ana');
+  const item = '/api/messages/events/' + event.id + '/messages/' + response.body.id;
+  assert.equal((await api(item + '/reaction', { token: owner, method: 'PATCH', body: { emoji: '👏' } })).status, 204);
+  assert.equal((await thread(a)).body.messages.at(-1).reactions[0].emoji, '👏');
+  assert.equal((await api(item, { token: owner, method: 'DELETE' })).status, 403);
+  assert.equal((await api(item, { token: a, method: 'DELETE' })).status, 204);
   assert.equal((await api('/api/events/' + event.id, { method: 'DELETE', token: owner })).status, 204);
   assert.equal(await EventChatMessage.countDocuments(), 0);
 });

@@ -7,6 +7,7 @@ import type { GroupDetails, GroupItem } from '../../models/group.model';
 import type { EventItem } from '../../../events/models/event.model';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { GroupsService } from '../../data-access/groups.service';
+import { MessagesService } from '../../../messages/data-access/messages.service';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { GroupDetailView } from '../../../../shared/components/group-detail-view/group-detail-view';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
@@ -60,6 +61,24 @@ export class GroupDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly groupsApi = inject(GroupsService);
+  private readonly messages = inject(MessagesService);
+  readonly openingChat = signal(false);
+
+  async openChat(groupId: string) {
+    if (this.openingChat()) return;
+    this.openingChat.set(true);
+    this.membershipError.set('');
+    try {
+      const id = this.details()?.chatId ?? (await firstValueFrom(this.messages.openGroup(groupId))).id;
+      await this.router.navigate(['/mensajes'], {
+        queryParams: { conversacion: id, origen: '/grupos/' + groupId },
+      });
+    } catch {
+      this.membershipError.set('No se pudo abrir el chat del grupo.');
+    } finally {
+      this.openingChat.set(false);
+    }
+  }
   readonly vm = inject(SinglesPlansFacade);
 
   async ngOnInit(): Promise<void> {
@@ -126,7 +145,7 @@ export class GroupDetail {
         if (!current) return current;
         const members = current.members.filter((member) => member.id !== user.id);
         if (!leaving) members.push({ id: user.id, name: user.name, avatarUrl: user.avatarUrl });
-        return { ...current, isMember: !leaving, members, memberCount: members.length };
+        return { ...current, chatId: undefined, isMember: !leaving, members, memberCount: members.length };
       });
       this.detailsUserId.set(user.id);
       this.membershipNotice.set(result.message);

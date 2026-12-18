@@ -1,10 +1,18 @@
 import { Schema, model } from 'mongoose';
+import { reactionSchema } from './chat-reaction.js';
 
 const chatMessageSchema = new Schema(
   {
     conversation: { type: Schema.Types.ObjectId, ref: 'ChatConversation', required: true },
     sender: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    recipient: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    recipient: {
+      type: Schema.Types.ObjectId, ref: 'User',
+      required(this: { sequence?: number }) { return this.sequence == null; },
+    },
+    sequence: Number,
+    pinned: Boolean,
+    reactions: { type: [reactionSchema], default: undefined },
+    replyTo: { type: Schema.Types.ObjectId, ref: 'ChatMessage' },
     content: { type: String, required: true, trim: true, maxlength: 2000 },
     kind: {
       type: String,
@@ -29,6 +37,9 @@ const chatMessageSchema = new Schema(
 
 chatMessageSchema.index({ paymentReceiptKey: 1 }, { unique: true, sparse: true });
 chatMessageSchema.index({ conversation: 1, createdAt: -1 });
+chatMessageSchema.index({ conversation: 1, sequence: -1 }, {
+  unique: true, partialFilterExpression: { sequence: { $exists: true } },
+});
 chatMessageSchema.index({ recipient: 1, readAt: 1, conversation: 1 });
 
 export const ChatMessage = model('ChatMessage', chatMessageSchema);

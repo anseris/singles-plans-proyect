@@ -14,6 +14,9 @@ export type ChatMessageKind =
   | 'event-review-reply';
 
 export interface ChatMessage {
+  reactions?: { emoji: string; count: number; mine: boolean }[];
+  reply?: { id: string; senderName: string; content: string };
+  pinned?: boolean;
   id: string;
   senderId: string;
   senderName?: string;
@@ -25,6 +28,8 @@ export interface ChatMessage {
 }
 
 export interface ChatConversationSummary {
+  groupChat?: boolean;
+  invited?: boolean;
   id: string;
   eventId?: string;
   otherUser: ChatUser;
@@ -39,7 +44,20 @@ export interface ChatConversationSummary {
   blockedReason: string;
 }
 
+export type GroupRole = 'owner' | 'member';
+export type ChatAction = 'invite' | 'remove' | 'accept' | 'decline' | 'pin' | 'unpin';
+export interface ChatMember {
+  id: string;
+  name: string;
+  role: GroupRole | 'invited';
+}
+
 export interface ChatThread {
+  groupChat?: boolean;
+  role?: GroupRole;
+  members?: ChatMember[];
+  candidates?: Pick<ChatMember, 'id' | 'name'>[];
+  pins?: ChatMessage[];
   id: string;
   eventId?: string;
   otherUser: ChatUser;

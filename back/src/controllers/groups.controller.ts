@@ -1,3 +1,4 @@
+import { deleteGroupChats, removeChatMember } from '../services/group-chat-lifecycle.js';
 import type { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -5,6 +6,7 @@ import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
+import { ChatConversation } from '../models/chat-conversation.model.js';
 import { User } from '../models/user.model.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
 import { GROUP_DESCRIPTION_MAX, isValidDescription, sanitizeDescription } from '../services/description.js';
@@ -111,7 +113,11 @@ export async function getGroupDetails(req: AuthenticatedRequest, res: Response, 
     });
 
     const ratingSummary = ratingSummaries.get(String(group._id));
+    const chat = req.auth && group.status === 'active' ? await ChatConversation.findOne({
+      group: group._id, members: { $elemMatch: { user: req.auth.userId, role: 'member' } },
+    }).select('_id').lean() : null;
     res.json({
+      chatId: chat ? 'group-' + chat._id : undefined,
       group: {
         ...group,
         ratingAverage: ratingSummary?.averageRating ?? 0,
@@ -205,6 +211,7 @@ export async function leaveGroup(req: AuthenticatedRequest, res: Response, next:
       res.status(404).json({ message: 'No se encontró el grupo.' });
       return;
     }
+    await removeChatMember(req.auth!.userId, group._id);
     await GroupMembership.deleteOne({ group: group._id, user: req.auth?.userId });
     res.json({ message: `Ya no formas parte de «${group.name}».` });
   } catch (error) {
@@ -405,6 +412,7 @@ export async function deleteGroup(req: AuthenticatedRequest, res: Response, next
     }
 
     await Promise.all([
+      deleteGroupChats([group._id]),
       Group.deleteOne({ _id: group._id }),
       GroupMembership.deleteMany({ group: group._id })
     ]);

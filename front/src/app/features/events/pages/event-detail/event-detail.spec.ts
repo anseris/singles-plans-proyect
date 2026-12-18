@@ -17,7 +17,15 @@ describe('EventDetailPage', () => {
     eventDetails = vi.fn((id: string) => of({ _id: id, title: `Plan ${id}`, isEnrolled: false } as EventDetails));
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { paramMap: params.asObservable(), snapshot: { fragment: null } } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: params.asObservable(),
+            fragment: of(null),
+            queryParamMap: of(convertToParamMap({})),
+            snapshot: { fragment: null, data: {} },
+          },
+        },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
         {
           provide: EventsService,

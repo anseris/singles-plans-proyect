@@ -48,6 +48,11 @@
           </div>
         }
         <div class="group-detail-actions">
+          @if (!isCancelled() && vm.user()?.id && (vm.user()?.id === details()?.createdById ||
+            (detailsUserId() === vm.user()?.id && isMember() && details()?.chatId))) {
+            <p-button label="Chat del grupo" icon="pi pi-comments" [loading]="openingChat()"
+              (onClick)="openChat(currentGroup._id)" />
+          }
           <p-button [label]="isMember() ? 'Borrarme del grupo' : 'Unirme al grupo'"
             [icon]="isMember() ? 'pi pi-sign-out' : 'pi pi-user-plus'"
             [disabled]="membershipLoading() || (isCancelled() && !isMember())"

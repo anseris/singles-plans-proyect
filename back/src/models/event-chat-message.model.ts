@@ -1,9 +1,12 @@
 import { Schema, model } from 'mongoose';
+import { reactionSchema } from './chat-reaction.js';
 
 // El evento identifica la conversación. La pertenencia se consulta en Enrollment.
 const schema = new Schema({
   event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
   sequence: { type: Number, required: true },
+  reactions: { type: [reactionSchema], default: undefined },
+  replyTo: { type: Schema.Types.ObjectId, ref: 'EventChatMessage' },
   sender: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   content: { type: String, trim: true, required: true, maxlength: 2000 },
 }, { timestamps: true });

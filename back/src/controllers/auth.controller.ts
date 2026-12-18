@@ -1,3 +1,4 @@
+import { deleteGroupChats, removeChatMember } from '../services/group-chat-lifecycle.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
@@ -806,6 +807,10 @@ export async function deleteAccount(
       ],
     });
     if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
+    await removeChatMember(user._id);
+    await ChatMessage.updateMany({ 'reactions.user': user._id }, { $pull: { reactions: { user: user._id } } });
+    await EventChatMessage.updateMany({ 'reactions.user': user._id }, { $pull: { reactions: { user: user._id } } });
+    await deleteGroupChats(groupIds);
     if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
     const tripWaitlists = await accountTripWaitlists(user._id);
     await TripBooking.deleteMany({ user: user._id });

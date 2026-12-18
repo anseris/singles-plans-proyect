@@ -6,11 +6,11 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, firstValueFrom, merge, of, Subscription, switchMap, timer } from 'rxjs';
+import { catchError, EMPTY, firstValueFrom, merge, of, Subject, Subscription, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { MessagesService } from '../../data-access/messages.service';
-import type { ChatConversationSummary, ChatMessage, ChatThread } from '../../models/message.model';
+import type { ChatAction, ChatConversationSummary, ChatMessage, ChatThread } from '../../models/message.model';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 
 @Component({
@@ -18,8 +18,20 @@ import { UserAvatar } from '../../../../shared/components/user-avatar/user-avata
   imports: [DatePipe, FormsModule, RouterLink, UserAvatar, UserInfo],
   templateUrl: './messages-page.html',
   styleUrl: './messages-page.scss',
+  host: {
+    '(document:click)': 'menuId.set("")',
+    '(document:keydown.escape)': 'closeOptions()',
+    '(window:resize)': 'menuId.set("")',
+    '(window:scroll)': 'menuId.set("")',
+  },
 })
 export class MessagesPage {
+  readonly roleNames = {
+    owner: 'Creador', member: 'Miembro', invited: 'Invitación pendiente',
+  };
+  private readonly reloadGroup = new Subject<void>();
+  readonly managing = signal(false);
+  readonly actionError = signal('');
   readonly profileId = signal('');
   private readonly users = inject(UsersService);
   private readonly auth = inject(AuthService);
@@ -34,10 +46,78 @@ export class MessagesPage {
   readonly currentUser = this.auth.user;
   private readonly accountId = computed(() => this.currentUser()?.id);
   readonly conversations = signal<ChatConversationSummary[]>([]);
+  readonly invitations = computed(() => this.conversations().filter(c => c.invited));
+  readonly chats = computed(() => this.conversations().filter(c => !c.invited));
   readonly eventOnly = signal(false);
   readonly selectedId = signal('');
   readonly activeThread = signal<ChatThread | null>(null);
   readonly draft = signal('');
+  readonly menuId = signal('');
+  readonly confirmingDelete = signal(false);
+  readonly menuPosition = signal({ left: 0, top: 0 });
+  readonly emojis = ['👍', '❤️', '😂', '😮', '😢', '👏'];
+  private trigger?: HTMLButtonElement;
+
+  toggleOptions(event: MouseEvent, id: string) {
+    event.stopPropagation();
+    if (this.menuId() === id) return this.closeOptions();
+    this.trigger = event.currentTarget as HTMLButtonElement;
+    const rect = this.trigger.getBoundingClientRect();
+    const width = 248;
+    const left = rect.right + width + 16 <= window.innerWidth
+      ? rect.right + 6 : Math.max(8, rect.left - width - 6);
+    this.menuPosition.set({ left, top: Math.max(8, Math.min(rect.top, window.innerHeight - 222)) });
+    this.confirmingDelete.set(false);
+    this.menuId.set(id);
+  }
+
+  closeOptions() {
+    if (this.menuId()) this.trigger?.focus({ preventScroll: true });
+    this.menuId.set('');
+  }
+
+  myReaction(message: ChatMessage) {
+    return message.reactions?.find(reaction => reaction.mine)?.emoji;
+  }
+
+  async updateMessage(message: ChatMessage, emoji?: string) {
+    const thread = this.activeThread();
+    if (!thread || this.managing()) return;
+    const account = this.accountId();
+    this.closeOptions();
+    this.actionError.set('');
+    this.managing.set(true);
+    try {
+      if (emoji) {
+        await firstValueFrom(this.messagesApi.react(
+          thread.id, message.id, this.myReaction(message) === emoji ? null : emoji,
+        ));
+      } else {
+        await firstValueFrom(this.messagesApi.deleteMessage(thread.id, message.id));
+      }
+      if (this.accountId() !== account || this.selectedId() !== thread.id) return;
+      if (!emoji && this.replyId() === message.id) this.replyId.set('');
+      this.reloadGroup.next();
+      if (!emoji && !this.eventOnly()) await this.refreshInbox();
+    } catch (error) {
+      if (this.accountId() === account && this.selectedId() === thread.id) {
+        this.actionError.set(this.errorMessage(error, 'No se pudo actualizar el mensaje.'));
+      }
+    } finally {
+      this.managing.set(false);
+    }
+  }
+  readonly replyId = signal('');
+  readonly replying = computed(() => {
+    const id = this.replyId();
+    return id ? this.activeThread()?.messages.find(message => message.id === id) : undefined;
+  });
+
+  replyTo(id: string) {
+    this.replyId.set(id);
+    this.menuId.set('');
+    document.getElementById('message-draft')?.focus();
+  }
   readonly inboxLoading = signal(true);
   readonly inboxError = signal('');
   readonly threadLoading = signal(false);
@@ -131,6 +211,29 @@ export class MessagesPage {
     });
   }
 
+  async manage(id: string, action: ChatAction, target?: string): Promise<void> {
+    if (this.managing()) return;
+    const account = this.accountId();
+    this.managing.set(true);
+    this.actionError.set('');
+    try {
+      await firstValueFrom(this.messagesApi.manageGroup(id, action, target));
+      if (account !== this.accountId()) return;
+      if (action === 'accept' || action === 'decline') {
+        this.conversations.update(items => items.filter(item => item.id !== id));
+        if (action === 'accept') this.selectConversation(id);
+        await this.refreshInbox();
+      } else if (this.selectedId() === id) {
+        this.reloadGroup.next();
+      }
+    } catch (error) {
+      if (account !== this.accountId()) return;
+      this.actionError.set(this.errorMessage(error, 'No se pudo actualizar el chat.'));
+    } finally {
+      this.managing.set(false);
+    }
+  }
+
   async sendMessage(): Promise<void> {
     const account = this.accountId();
     const thread = this.activeThread();
@@ -140,13 +243,16 @@ export class MessagesPage {
     this.sending.set(true);
     this.threadError.set('');
     try {
-      const message = await firstValueFrom(this.messagesApi.sendMessage(thread.id, content));
+      const message = await firstValueFrom(
+        this.messagesApi.sendMessage(thread.id, content, this.replying()?.id),
+      );
       if (this.accountId() !== account || this.activeThread()?.id !== thread.id) return;
       this.activeThread.update((current) =>
         current && !current.messages.some(item => item.id === message.id)
           ? { ...current, messages: [...current.messages, message] } : current,
       );
       this.draft.set('');
+      this.replyId.set('');
       if (!this.eventOnly()) await this.refreshInbox();
     } catch (error) {
       if (this.accountId() !== account || this.selectedId() !== thread.id) return;
@@ -186,9 +292,11 @@ export class MessagesPage {
   }
 
   private handleAccessLoss(id: string, error: unknown) {
-    if (!id.startsWith('event-') || !(error instanceof HttpErrorResponse) ||
+    if ((!id.startsWith('event-') && !id.startsWith('group-')) || !(error instanceof HttpErrorResponse) ||
         ![401, 403, 404].includes(error.status)) return;
     this.activeThread.set(null);
+    this.replyId.set('');
+    this.menuId.set('');
     this.profileId.set('');
     this.draft.set('');
     this.conversations.update(items => items.filter(item => item.id !== id));
@@ -196,6 +304,8 @@ export class MessagesPage {
 
   private loadThread(id: string): void {
     if (!this.currentUser() || (this.selectedId() === id && this.threadSubscription && !this.threadSubscription.closed)) return;
+    this.replyId.set('');
+    this.menuId.set('');
     this.draft.set('');
     this.profileId.set('');
 
@@ -204,7 +314,7 @@ export class MessagesPage {
     this.activeThread.set(null);
     this.threadLoading.set(true);
     this.threadError.set('');
-    this.threadSubscription = merge(timer(0, 15_000), this.users.followChanges)
+    this.threadSubscription = merge(timer(0, 15_000), this.users.followChanges, this.reloadGroup)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         switchMap(() =>
@@ -237,6 +347,9 @@ export class MessagesPage {
   }
 
   private clearThread(): void {
+    this.replyId.set('');
+    this.menuId.set('');
+    this.actionError.set('');
     this.threadSubscription?.unsubscribe();
     this.threadSubscription = undefined;
     this.draft.set('');

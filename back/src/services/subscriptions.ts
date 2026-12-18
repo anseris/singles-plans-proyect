@@ -1,3 +1,4 @@
+import { deleteGroupChats } from './group-chat-lifecycle.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import mongoose from 'mongoose';
 import { Enrollment } from '../models/enrollment.model.js';
@@ -35,6 +36,7 @@ export async function deleteGroupsWithEvents(groupIds: mongoose.Types.ObjectId[]
     eventIds.length
       ? EventReview.deleteMany({ event: { $in: eventIds } })
       : Promise.resolve(),
+    deleteGroupChats(groupIds),
     GroupMembership.deleteMany({ group: { $in: groupIds } }),
   ]);
 

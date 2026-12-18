@@ -1,5 +1,7 @@
 import { getEventChat, readEventChat, sendEventMessage } from '../controllers/event-chat.controller.js';
 import { Router } from 'express';
+import { messageAction } from '../controllers/message-actions.controller.js';
+import { groupThread, manageGroup, openGroup, readGroup, sendGroup } from '../controllers/group-chat.controller.js';
 import {
   getConversation,
   listConversations,
@@ -12,8 +14,19 @@ import { requireAuth } from '../middleware/auth.middleware.js';
 const router = Router();
 
 router.use(requireAuth);
+for (const channel of ['events', 'groups', 'private'] as const) {
+  const prefix = channel === 'private' ? '' : '/' + channel;
+  const action = messageAction(channel);
+  router.patch(prefix + '/:id/messages/:messageId/reaction', action);
+  router.delete(prefix + '/:id/messages/:messageId', action);
+}
 router.get('/', listConversations);
 router.post('/conversations', startConversation);
+router.post('/groups', openGroup);
+router.get('/groups/:id', groupThread);
+router.patch('/groups/:id', manageGroup);
+router.post('/groups/:id/read', readGroup);
+router.post('/groups/:id', sendGroup);
 router.get('/events/:eventId', getEventChat);
 router.post('/events/:eventId/read', readEventChat);
 router.post('/events/:eventId', sendEventMessage);

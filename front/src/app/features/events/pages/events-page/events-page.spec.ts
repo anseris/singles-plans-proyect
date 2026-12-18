@@ -1,7 +1,7 @@
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import type { EventItem } from '../../models/event.model';
 import { TripsService } from '../../../trips/data-access/trips.service';
@@ -135,8 +135,10 @@ describe('EventsPage', () => {
       .toContain('Has asistido');
     expect(fixture.nativeElement.querySelector('[role="tab"][aria-selected="true"]').textContent)
       .toContain('Has asistido');
-    expect(fixture.nativeElement.querySelector('.event-card-attendance a')?.getAttribute('href'))
-      .toBe('/eventos/detalles/event-1/muro');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.nativeElement.querySelector('.event-card-open').click();
+    expect(navigate).toHaveBeenCalledWith(['/eventos/detalles', 'event-1']);
+    navigate.mockRestore();
     expect(fixture.nativeElement.querySelector('.event-day-group h3').textContent).toContain('2020');
     fixture.componentRef.setInput('eventListView', 'groups');
     fixture.componentRef.setInput('filteredEvents', [plan]);
