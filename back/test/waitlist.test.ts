@@ -6,6 +6,7 @@ import { Trip } from '../src/models/trip.model.js';
 import { TripBooking } from '../src/models/trip-booking.model.js';
 import { Waitlist } from '../src/models/waitlist.model.js';
 import { UserBlock } from '../src/models/user-block.model.js';
+import { UserReport } from '../src/models/user-report.model.js';
 import { processWaitlists } from '../src/services/plan-availability.js';
 import { Types } from 'mongoose';
 import nodemailer from 'nodemailer';
@@ -57,6 +58,11 @@ describe('Lista de espera automática', () => {
       assert.equal((await queue()).status, 401);
       assert.equal((await queue(a)).status, 409);
       assert.equal((await book(owner)).status, 201);
+      if (!event) {
+        const [card] = (await api('/api/trips')).body;
+        assert.equal(card.bookedCount, 0);
+        assert.equal(card.availableSeats, 0);
+      }
       assert.equal((await queue(owner)).status, 409);
       assert.deepEqual((await Promise.all([queue(a), queue(a)])).map(r => r.body.position), [1, 1]);
       assert.equal((await queue(b)).body.position, 2);
@@ -106,6 +112,7 @@ describe('Lista de espera automática', () => {
         return;
       }
       assert.ok(Math.abs(Date.parse(first.expiresAt) - Date.now() - 86400000) < 10000);
+      assert.equal((await api('/api/trips')).body[0].availableSeats, 0);
       assert.equal((await queue(other, 'GET')).body.offerId, undefined);
       assert.equal((await api('/api/receipts', { token: a })).body[0].id, first.offerId);
       assert.equal((await book(other, first.offerId)).status, 409);
@@ -114,6 +121,7 @@ describe('Lista de espera automática', () => {
       const second = (await queue(b, 'GET')).body;
       assert.ok(second.offerId);
       await Waitlist.updateOne({ 'entries._id': second.offerId }, { $set: { 'entries.$.expiresAt': new Date(0) } });
+      assert.equal((await api('/api/trips')).body[0].availableSeats, 0);
       await Promise.all([processWaitlists(), processWaitlists()]);
       assert.equal((await book(b, second.offerId)).status, 409);
       const last = (await queue(c, 'GET')).body;
@@ -127,6 +135,44 @@ describe('Lista de espera automática', () => {
       assert.deepEqual(sent, users.slice(1, 4).map(user => user.email));
     });
   }
+
+  test('viajes: borrar cuentas libera la prerreserva y la oferta sin esperar al proceso periódico', async t => {
+    t.mock.method(nodemailer, 'createTransport', () => ({ async sendMail() {} }));
+    const admin = await createTestUser({ role: 'admin' });
+    const [holder, first, second] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
+    const trip = await Trip.create({
+      title: 'Viaje de prueba', description: 'Prueba', capacity: 1, destination: 'Madrid',
+      startsAt: new Date(Date.now() + 3600000), endsAt: new Date(Date.now() + 7200000),
+      createdBy: admin._id, days: 1, price: 90,
+    });
+    const path = '/api/trips/' + trip._id;
+    const booking = await api(path + '/bookings', {
+      method: 'POST', token: tokenFor(holder), body: {
+        acceptedTerms: true, paymentMethod: 'form',
+        personalData: { fullName: 'Prueba simulada', email: 'test@example.test',
+          phone: '600000000', birthDate: '1990-01-01', documentId: 'prueba' },
+      },
+    });
+    assert.equal(booking.status, 201);
+    for (const [index, user] of [first, second].entries()) {
+      const joined = await api(path + '/waitlist', { method: 'POST', token: tokenFor(user) });
+      assert.equal(joined.body.position, index + 1);
+    }
+    const notices = async (token: string) => (await api('/api/receipts', { token })).body;
+    assert.equal((await api('/api/auth/me', { method: 'DELETE', token: tokenFor(holder) })).status, 204);
+    assert.equal((await notices(tokenFor(first)))[0]?.waitlist, true);
+    assert.equal((await notices(tokenFor(second))).length, 0);
+
+    const report = await UserReport.create({ reporter: admin._id, reported: first._id, reason: 'Prueba' });
+    const deleted = await api('/api/admin/reports/' + report.id + '/delete-user', {
+      method: 'POST', token: tokenFor(admin),
+    });
+    assert.equal(deleted.status, 204);
+    const offers = await notices(tokenFor(second));
+    assert.equal(offers.length, 1);
+    assert.equal(offers[0].waitlist, true);
+    assert.equal(await TripBooking.countDocuments({ trip: trip._id }), 0);
+  });
 
   test('la última plaza es única y borrar la cuenta del asistente ofrece la vacante', async t => {
     t.mock.method(nodemailer, 'createTransport', () => ({ async sendMail() {} }));

@@ -46,13 +46,29 @@ describe('TripCard', () => {
     }).compileComponents();
   });
 
+  it('enlaza a la lista desde la ficha cuando se agotan las plazas', () => {
+    const fixture = TestBed.createComponent(TripCard);
+    const card = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('trip', { ...sampleTrip, availableSeats: 0, bookedCount: 17 });
+    fixture.detectChanges();
+    expect(card.querySelector('.trip-card-full strong')?.textContent).toBe('Completo');
+    const link = card.querySelector('.trip-card-full a');
+    expect(link?.textContent).toBe('Apúntate a la lista de espera');
+    expect(link?.getAttribute('href')).toBe('/viajes/detalles/trip-1');
+    fixture.componentRef.setInput('trip', { ...sampleTrip, availableSeats: 1 });
+    fixture.detectChanges();
+    expect(card.querySelector('.trip-card-full')).toBeNull();
+  });
+
   it('distingue la reserva activa de la prerreserva', () => {
     const trips = TestBed.inject(TripsService);
     for (const status of ['active', 'pre_reserved'] as const) {
       trips.bookingFor = trip => ({ trip, status, updatedAt: '', totalPrice: 90 });
       const fixture = TestBed.createComponent(TripCard);
-      fixture.componentRef.setInput('trip', sampleTrip);
+      fixture.componentRef.setInput('trip', { ...sampleTrip, bookedCount: sampleTrip.capacity });
       fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Completo');
+      expect(fixture.nativeElement.textContent).not.toContain('Apúntate a la lista de espera');
       expect(fixture.nativeElement.textContent).toContain(
         status === 'active' ? 'Ya estás apuntado' : 'Prerreserva pendiente de pago',
       );

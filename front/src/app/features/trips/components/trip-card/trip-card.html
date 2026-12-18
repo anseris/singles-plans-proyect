@@ -39,6 +39,14 @@
     <p class="trip-card-attendees">
       <i class="pi pi-users"></i>{{ attendeesLabel() }}
     </p>
+    @if (full()) {
+      <div class="trip-card-full">
+        <strong>Completo</strong>
+        @if (!booking()) {
+          <a [routerLink]="['/viajes/detalles', trip()._id]">Apúntate a la lista de espera</a>
+        }
+      </div>
+    }
     @if (hasBus() || hasCoordinator()) {
       <div class="trip-card-features" aria-label="Servicios del viaje">
         @if (hasBus()) {

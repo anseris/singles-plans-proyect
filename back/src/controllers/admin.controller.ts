@@ -1,6 +1,6 @@
 import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
-import { releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
+import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
 import { pendingPayments } from './admin-payments.controller.js';
 import type { NextFunction, Request, Response } from 'express';
@@ -716,6 +716,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   await notifyOwnedEventAttendeesBeforeDeletion(user.id);
   const ownedTrips = await Trip.find({ createdBy: user._id }).select('_id').lean();
   const ownedTripIds = ownedTrips.map((trip) => trip._id);
+  const tripWaitlists = await accountTripWaitlists(user._id);
   await TripBooking.deleteMany({
     $or: [
       { user: user._id },
@@ -801,6 +802,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   await Event.updateMany({ 'coorganizers.user': user._id },
     { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
   await User.deleteOne({ _id: user._id });
+  await refreshAccountTripWaitlists(tripWaitlists);
   return true;
 }
 

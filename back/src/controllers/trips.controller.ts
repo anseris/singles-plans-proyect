@@ -2,9 +2,40 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
+import { Waitlist } from '../models/waitlist.model.js';
 import { User } from '../models/user.model.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
+
+async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capacity: number }>(trips: T[]) {
+  if (!trips.length) return [];
+  const ids = trips.map(trip => trip._id);
+  const [bookings, queues] = await Promise.all([
+    TripBooking.aggregate<{ _id: mongoose.Types.ObjectId; confirmed: number; taken: number }>([
+      { $match: { trip: { $in: ids }, status: { $in: ['active', 'pre_reserved'] } } },
+      { $group: {
+        _id: '$trip',
+        confirmed: { $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] } },
+        taken: { $sum: 1 },
+      } },
+    ]),
+    Waitlist.find({ _id: { $in: ids.map(id => 'trips:' + id) } }).select('entries.expiresAt').lean(),
+  ]);
+  const counts = new Map(bookings.map(row => [String(row._id), row]));
+  const now = Date.now();
+  const held = new Map(queues.map(row => [
+    row._id, row.entries.filter(entry => !entry.expiresAt || +entry.expiresAt > now).length,
+  ]));
+  return trips.map(trip => {
+    const count = counts.get(String(trip._id));
+    const reserved = held.get('trips:' + trip._id) ?? 0;
+    return {
+      ...trip,
+      bookedCount: count?.confirmed ?? 0,
+      availableSeats: Math.max(0, trip.capacity - (count?.taken ?? 0) - reserved),
+    };
+  });
+}
 
 export async function listPublicTrips(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -12,17 +43,7 @@ export async function listPublicTrips(_req: Request, res: Response, next: NextFu
       .select('-createdBy')
       .sort({ startsAt: 1, createdAt: -1 })
       .lean();
-    const counts = await TripBooking.aggregate<{ _id: unknown; total: number }>([
-      {
-        $match: {
-          trip: { $in: trips.map((trip) => trip._id) },
-          status: 'active',
-        },
-      },
-      { $group: { _id: '$trip', total: { $sum: 1 } } },
-    ]);
-    const bookedByTrip = new Map(counts.map((entry) => [String(entry._id), entry.total]));
-    res.json(trips.map((trip) => ({ ...trip, bookedCount: bookedByTrip.get(String(trip._id)) ?? 0 })));
+    res.json(await withAvailability(trips));
   } catch (error) {
     next(error);
   }
@@ -38,12 +59,7 @@ export async function listFavoriteTrips(req: AuthenticatedRequest, res: Response
     .select('-createdBy')
     .sort({ startsAt: 1 })
     .lean();
-  const counts = await TripBooking.aggregate<{ _id: unknown; count: number }>([
-    { $match: { trip: { $in: trips.map((trip) => trip._id) }, status: 'active' } },
-    { $group: { _id: '$trip', count: { $sum: 1 } } },
-  ]);
-  const byTrip = new Map(counts.map((count) => [String(count._id), count.count]));
-  res.json(trips.map((trip) => ({ ...trip, bookedCount: byTrip.get(String(trip._id)) ?? 0 })));
+  res.json(await withAvailability(trips));
 }
 
 export async function addFavoriteTrip(req: AuthenticatedRequest, res: Response): Promise<void> {

@@ -76,6 +76,29 @@
   }
 }
 
+.trip-card-full {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+
+  strong {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--night);
+    color: white;
+  }
+
+  a {
+    color: var(--night);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 .trip-card-features {
   display: flex;
   flex-wrap: wrap;

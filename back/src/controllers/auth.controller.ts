@@ -1,5 +1,5 @@
 import { EventChatMessage } from '../models/event-chat-message.model.js';
-import { releaseAccountSeats } from '../services/plan-availability.js';
+import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
@@ -806,12 +806,14 @@ export async function deleteAccount(
     });
     if (eventIds.length) await Event.deleteMany({ _id: { $in: eventIds } });
     if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
+    const tripWaitlists = await accountTripWaitlists(user._id);
     await TripBooking.deleteMany({ user: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
     await removeFollows(String(user._id));
     await Event.updateMany({ 'coorganizers.user': user._id },
       { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
     await User.deleteOne({ _id: user._id });
+    await refreshAccountTripWaitlists(tripWaitlists);
 
     res.status(204).end();
   } catch (error) {

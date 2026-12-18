@@ -14,6 +14,10 @@ export class TripCard {
   private readonly trips = inject(TripsService);
   readonly booking = computed(() => this.trips.bookingFor(this.trip()._id));
   readonly trip = input.required<TripItem>();
+  readonly full = computed(() => {
+    const { availableSeats, capacity, bookedCount } = this.trip();
+    return (availableSeats ?? capacity - (bookedCount ?? 0)) <= 0;
+  });
   readonly isFavorite = input(false);
   readonly favoriteDisabled = input(false);
   readonly favoriteToggleRequested = output<TripItem>();

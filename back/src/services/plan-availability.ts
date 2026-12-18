@@ -247,6 +247,23 @@ export async function updatePlan<T>(kind: PlanKind, id: string, capacity: number
   });
 }
 
+export async function accountTripWaitlists(user: Types.ObjectId) {
+  const trips = await TripBooking.distinct('trip', {
+    user, status: { $in: ['active', 'pre_reserved'] },
+  });
+  return Waitlist.distinct('_id', {
+    $or: [
+      { _id: { $in: trips.map(id => 'trips:' + id) } },
+      { _id: /^trips:/, 'entries.user': user },
+    ],
+  });
+}
+
+// Tras borrar la cuenta, refresh descarta también sus ofertas pendientes.
+export async function refreshAccountTripWaitlists(keys: string[]) {
+  for (const key of keys) await refreshPlan('trips', key.slice('trips:'.length));
+}
+
 // La eliminación de una cuenta también libera las plazas de sus eventos futuros.
 // Se excluyen los planes que se borrarán junto con la propia cuenta.
 export async function releaseAccountSeats(user: Types.ObjectId, removedEvents: Types.ObjectId[]) {

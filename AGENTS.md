@@ -140,6 +140,10 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 
 ### Lista de espera de eventos y viajes
 
+- Los listados de viajes y favoritos devuelven availableSeats para la tarjeta, descontando reservas, prerreservas y plazas con prioridad para la cola. bookedCount solo cuenta reservas confirmadas.
+
+- Al eliminar una cuenta, tanto por solicitud propia como por administración, se revisan de inmediato las colas de viajes afectadas por sus reservas, prerreservas u ofertas pendientes. El proceso periódico sigue cubriendo los reintentos.
+
 - El listado público de eventos y los favoritos incluyen isWaitlisted para la cuenta actual. En /eventos alimenta la pestaña «En lista de espera» y la etiqueta morada de las tarjetas.
 
 - En eventos publicados futuros, `GET /api/events/:id/attendees` incluye perfiles visibles con `status: 'waiting'` por orden de solicitud, sin datos de la oferta. La pestaña «En lista de espera» solo aparece si hay perfiles visibles en espera. No cuentan como asistentes confirmados.
