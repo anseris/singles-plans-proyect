@@ -1,6 +1,9 @@
 import { Schema, model } from 'mongoose';
 
 export type UserRole = 'user' | 'admin';
+export const availabilitySlots = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].flatMap(day =>
+  ['morning', 'afternoon', 'evening'].map(period => day + '-' + period),
+);
 export type ContactPermission = 'organizadores' | 'miembros-grupos' | 'cualquiera' | 'nadie';
 
 const userSchema = new Schema(
@@ -19,6 +22,8 @@ const userSchema = new Schema(
     birthDate: { type: Date, default: null },
     gender: { type: String, default: '' },
     interests: { type: [String], default: [] },
+    availability: { type: [{ type: String, enum: availabilitySlots }], default: undefined, select: false },
+    welcomeDone: { type: Boolean, select: false },
     favoriteEvents: { type: [{ type: Schema.Types.ObjectId, ref: 'Event' }], default: [] },
     favoriteTrips: { type: [{ type: Schema.Types.ObjectId, ref: 'Trip' }], default: [], select: false },
     maritalStatus: { type: String, default: '' },

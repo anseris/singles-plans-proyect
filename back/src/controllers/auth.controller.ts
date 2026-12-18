@@ -20,7 +20,7 @@ import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
-import { User, type ContactPermission } from '../models/user.model.js';
+import { User, availabilitySlots, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
 import {
   cancelOwnedPlansForDeactivation,
@@ -191,6 +191,8 @@ interface PublicUserData {
   birthDate?: Date | string | null;
   gender?: string;
   interests?: string[];
+  availability?: string[] | null;
+  welcomeDone?: boolean | null;
   maritalStatus?: string;
   occupation?: string;
   contactPermission?: string;
@@ -221,6 +223,8 @@ function publicUser(user: PublicUserData) {
     birthDate: formatBirthDate(user.birthDate),
     gender: user.gender ?? '',
     interests: user.interests ?? [],
+    availability: user.availability ?? [],
+    welcomePending: !user.welcomeDone,
     maritalStatus: user.maritalStatus ?? '',
     occupation: user.occupation ?? '',
     contactPermission: user.contactPermission ?? 'organizadores',
@@ -313,7 +317,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       res.status(400).json({ message: 'Indica un email y una contraseña válidos.' });
       return;
     }
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const user = await User.findOne({ email }).select('+passwordHash +availability +welcomeDone');
     if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
       res.status(401).json({ message: 'Email o contraseña incorrectos.' });
       return;
@@ -399,7 +403,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
     const user = await User.findOne({
       passwordResetTokenHash: createHash('sha256').update(token).digest('hex'),
       passwordResetExpiresAt: { $gt: new Date() }
-    }).select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt');
+    }).select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt +availability +welcomeDone');
     if (!user) {
       res.status(400).json({ message: 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.' });
       return;
@@ -423,7 +427,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 export async function currentUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const user = await User.findById(req.auth?.userId).select(
-      'name email role superusuario location avatarUrl aboutMe showGroups showMaritalStatus showSocialLinks showOccupation showInterests birthDate gender interests maritalStatus occupation contactPermission language timezone facebookUrl instagramUrl twitterUrl linkedinUrl deactivatedAt createdAt'
+      'name email role superusuario location avatarUrl aboutMe showGroups showMaritalStatus showSocialLinks showOccupation showInterests birthDate gender interests maritalStatus occupation contactPermission language timezone facebookUrl instagramUrl twitterUrl linkedinUrl deactivatedAt createdAt availability welcomeDone'
     );
     if (!user) {
       res.status(401).json({ message: 'La cuenta ya no existe.' });
@@ -435,6 +439,53 @@ export async function currentUser(req: AuthenticatedRequest, res: Response, next
   }
 }
 
+// La bienvenida solo modifica los pasos confirmados. No requiere reenviar el perfil completo.
+export async function updatePreferences(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some(key => !['location', 'interests', 'availability'].includes(key))) {
+    res.status(400).json({ message: 'Preferencias no válidas.' });
+    return;
+  }
+  const changes: Record<string, unknown> = { welcomeDone: true };
+  if ('availability' in body) {
+    const slots = body.availability;
+    if (!Array.isArray(slots) || slots.length > availabilitySlots.length ||
+        slots.some(slot => !availabilitySlots.includes(slot))) {
+      res.status(400).json({ message: 'Selecciona días y franjas válidos.' });
+      return;
+    }
+    changes.availability = [...new Set(slots)];
+  }
+  if ('location' in body) {
+    const location = readString(body, 'location');
+    if (location === undefined || location.length === 1 || location.length > 120) {
+      res.status(400).json({ message: 'Introduce una ciudad de 2 a 120 caracteres.' });
+      return;
+    }
+    changes.location = location;
+  }
+  if ('interests' in body) {
+    const items = body.interests;
+    if (!Array.isArray(items) || items.length > MAX_INTERESTS ||
+        items.some(item => typeof item !== 'string' || !canonicalInterest(item))) {
+      res.status(400).json({ message: 'Elige hasta 10 aficiones de 1 a 40 caracteres.' });
+      return;
+    }
+    changes.interests = parseInterests(JSON.stringify(items));
+  }
+  const user = await User.findOneAndUpdate(
+    { _id: req.auth!.userId, deactivatedAt: null },
+    { $set: changes },
+    { returnDocument: 'after', runValidators: true },
+  ).select('+availability +welcomeDone');
+  if (!user) {
+    res.status(403).json({ message: 'Necesitas una cuenta activa para guardar tus preferencias.' });
+    return;
+  }
+  res.json(publicUser(user));
+}
+
 export async function updateProfile(
   req: AuthenticatedRequest & { file?: Express.Multer.File },
   res: Response,
@@ -442,7 +493,7 @@ export async function updateProfile(
 ): Promise<void> {
   try {
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const user = await User.findById(req.auth?.userId);
+    const user = await User.findById(req.auth?.userId).select('+availability +welcomeDone');
     if (!user) {
       res.status(401).json({ message: 'La cuenta ya no existe.' });
       return;
@@ -687,9 +738,9 @@ export async function reactivateAccount(
       { _id: userId, deactivatedAt: { $ne: null } },
       { $set: { deactivatedAt: null } },
       { returnDocument: 'after' },
-    );
+    ).select('+availability +welcomeDone');
     if (!user) {
-      const existing = await User.findById(userId);
+      const existing = await User.findById(userId).select('+availability +welcomeDone');
       if (!existing) {
         res.status(401).json({ message: 'La cuenta ya no existe.' });
         return;

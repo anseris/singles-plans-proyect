@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { availabilitySummary, interestOptions, MAX_INTERESTS } from '../../models/preference-options';
+import { Welcome } from '../../components/welcome/welcome';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AuthService, type ContactPermission } from '../../../../core/auth/auth.service';
+import { AuthService, type ContactPermission, type Preferences } from '../../../../core/auth/auth.service';
 import { UiDialog, UiPassword } from '../../../../shared/design-system';
 import { GroupsService } from '../../../groups/data-access/groups.service';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
@@ -44,7 +46,6 @@ const BILLING_TABS: ReadonlySet<SettingsTab> = new Set([
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 2 * 1024 * 1024;
-const MAX_INTERESTS = 10;
 
 const CONTACT_OPTIONS: { value: ContactPermission; label: string }[] = [
   { value: 'organizadores', label: 'Solo organizadores' },
@@ -60,7 +61,7 @@ function isContactPermission(value: string): value is ContactPermission {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, UserAvatar, UiDialog, UiPassword],
+  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, Welcome],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -70,20 +71,23 @@ export class SettingsPage implements OnInit, OnDestroy {
   private readonly avatarsApi = inject(AvatarsService);
   private readonly subscriptionsApi = inject(SubscriptionsService);
   private readonly router = inject(Router);
-  private initialized = false;
+  private initializedFor = '';
+  private pendingWelcome = false;
   private objectUrl = '';
 
   readonly user = this.auth.user;
   readonly today = new Date().toISOString().slice(0, 10);
   readonly interestCatalog = signal<string[]>([]);
-  readonly availableInterests = computed(() => {
-    const names = new Map<string, string>();
-    for (const name of [...this.interestCatalog(), ...this.interests()]) {
-      const key = name.toLocaleLowerCase('es');
-      if (!names.has(key)) names.set(key, name);
-    }
-    return [...names.values()];
-  });
+  readonly welcomeOpen = signal(false);
+  readonly availability = computed(() => availabilitySummary(this.user()?.availability ?? []));
+
+  closeWelcome(changes: Preferences) {
+    this.welcomeOpen.set(false);
+    if (changes.location !== undefined) this.location.set(this.user()?.location ?? '');
+    if (changes.interests !== undefined) this.interests.set(this.user()?.interests ?? []);
+    if (Object.keys(changes).length) this.notice.set('Preferencias guardadas.');
+  }
+  readonly availableInterests = computed(() => interestOptions(this.interestCatalog(), this.interests()));
   readonly genderOptions = GENDERS;
   readonly maritalStatusOptions = MARITAL_STATUSES;
   readonly occupationOptions = OCCUPATIONS;
@@ -181,7 +185,20 @@ export class SettingsPage implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const current = this.user();
-      if (!current || this.initialized) return;
+      if (!current) {
+        this.initializedFor = '';
+        this.welcomeOpen.set(false);
+        return;
+      }
+      if (current.id === this.initializedFor) {
+        if (this.pendingWelcome && !current.welcomePending) {
+          this.location.set(current.location ?? '');
+          this.interests.set(current.interests ?? []);
+          this.pendingWelcome = false;
+        }
+        return;
+      }
+      this.pendingWelcome = !!current.welcomePending;
       this.email.set(current.email);
       this.language.set(current.language ?? 'es');
       this.timezone.set(current.timezone ?? 'Europe/Madrid');
@@ -205,7 +222,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.linkedinUrl.set(current.linkedinUrl ?? '');
       this.previewUrl.set(current.avatarUrl ?? '');
       this.syncSelectedAvatar();
-      this.initialized = true;
+      this.initializedFor = current.id;
     });
   }
 

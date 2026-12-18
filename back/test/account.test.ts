@@ -70,6 +70,59 @@ function eventData(
   };
 }
 
+describe('Cuenta: preferencias de bienvenida', () => {
+  before(setupTestApi);
+  beforeEach(resetDatabase);
+  after(teardownTestApi);
+
+  test('solo actualiza pasos confirmados de la cuenta autenticada', async () => {
+    const user = await createTestUser({ location: 'Ciudad inicial', interests: ['Cine'], showInterests: false });
+    const token = tokenFor(user);
+    const path = '/api/auth/me/preferences';
+    const patch = (body: object) => api(path, { method: 'PATCH', token, body });
+    const me = async () => (await api('/api/auth/me', { token })).body;
+    assert.equal((await me()).welcomePending, true);
+    assert.deepEqual((await me()).availability, []);
+    assert.equal((await api(path, { method: 'PATCH', body: {} })).status, 401);
+    assert.equal((await api(path, { method: 'PATCH', token: 'caducado', body: {} })).status, 401);
+    for (const body of [
+      { location: 'A' }, { location: 42 }, { location: 'x'.repeat(121) },
+      { interests: [''] }, { interests: ['a'.repeat(41)] }, { interests: Array(11).fill('X') },
+      { interests: 'cine' }, { role: 'admin' }, { userId: user.id },
+      { availability: ['mon-night'] }, { availability: 'mon-morning' }, { availability: [null] },
+    ]) assert.equal((await patch(body)).status, 400);
+    const city = await patch({ location: '  Ciudad de prueba ' });
+    assert.equal(city.body.location, 'Ciudad de prueba');
+    assert.deepEqual(city.body.interests, ['Cine']);
+    const hobbies = await patch({ interests: ['Teatro', 'teatro', '  Ajedrez '] });
+    assert.equal(hobbies.body.location, 'Ciudad de prueba');
+    assert.equal(hobbies.body.showInterests, false);
+    assert.deepEqual(hobbies.body.interests, ['Teatro', 'Ajedrez']);
+    assert.equal(hobbies.body.passwordHash, undefined);
+    const slots = ['mon-afternoon', 'sat-morning'];
+    const saved = await patch({ availability: [...slots, slots[0]] });
+    assert.deepEqual(saved.body.availability, slots);
+    assert.equal(saved.body.welcomePending, false);
+    const skip = await patch({});
+    assert.deepEqual((await me()).availability, slots);
+    assert.equal((await me()).welcomePending, false);
+    const profile = await api('/api/users/' + user.id);
+    assert.equal(profile.status, 200);
+    assert.equal(profile.body.availability, undefined);
+    assert.equal(profile.body.welcomePending, undefined);
+    assert.equal((await User.findById(user.id).lean())?.availability, undefined);
+    assert.deepEqual((await patch({ availability: [] })).body.availability, []);
+    const another = await createTestUser({ location: 'Otra ciudad' });
+    const dismissed = await api(path, { method: 'PATCH', token: tokenFor(another), body: {} });
+    assert.equal(dismissed.body.welcomePending, false);
+    assert.equal(dismissed.body.location, 'Otra ciudad');
+    assert.equal(skip.body.location, 'Ciudad de prueba');
+    assert.deepEqual(skip.body.interests, hobbies.body.interests);
+    await User.updateOne({ _id: user._id }, { $set: { deactivatedAt: new Date() } });
+    assert.equal((await patch({ interests: [] })).status, 403);
+  });
+});
+
 describe('Cuenta: cambio de contraseña', () => {
   before(setupTestApi);
   after(teardownTestApi);

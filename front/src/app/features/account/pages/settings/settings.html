@@ -585,6 +585,13 @@
               <div class="settings-section-heading">
                 <h2>Intereses</h2>
                 <p>Elige los intereses que mejor te representan.</p>
+                <button class="settings-submit" type="button" [disabled]="saving() || isDeactivated()"
+                  (click)="welcomeOpen.set(true)">Editar ciudad, aficiones y disponibilidad</button>
+                <h3>Mi disponibilidad</h3>
+                @for (summary of availability(); track summary) {
+                  <p>{{ summary }}</p>
+                } @empty { <p>Sin indicar</p> }
+                <small>Solo tú puedes verla.</small>
               </div>
               <div class="settings-field full">
                 <span id="settings-interests">Tus intereses</span>
@@ -1074,4 +1081,7 @@
       </div>
     }
   </p-dialog>
+  @if (welcomeOpen() && user()) {
+    <app-welcome [catalog]="interestCatalog()" (closed)="closeWelcome($event)" />
+  }
 </section>

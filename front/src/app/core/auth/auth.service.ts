@@ -22,6 +22,8 @@ export interface AppUser {
   birthDate?: string;
   gender?: string;
   interests?: string[];
+  availability?: string[];
+  welcomePending?: boolean;
   maritalStatus?: string;
   occupation?: string;
   contactPermission?: ContactPermission;
@@ -33,6 +35,8 @@ export interface AppUser {
   linkedinUrl?: string;
   deactivatedAt?: string | null;
 }
+
+export type Preferences = Pick<AppUser, 'location' | 'interests' | 'availability'>;
 
 export interface ProfileInput {
   language: string;
@@ -107,6 +111,15 @@ export class AuthService {
         : (window.SINGLESPLANS_CONFIG?.apiOrigin?.trim() ?? '').replace(/\/+$/, '');
     const origin = configuredOrigin || '';
     return `${origin}/api/auth/oauth/${provider}`;
+  }
+
+  async savePreferences(input: Preferences): Promise<void> {
+    const account = this.user()?.id;
+    if (!account) throw new Error('Inicia sesión para guardar tus preferencias.');
+    const updated = await firstValueFrom(
+      this.http.patch<AppUser>('/api/auth/me/preferences', input),
+    );
+    if (this.user()?.id === account && updated.id === account) this.user.set(updated);
   }
 
   async updateProfile(input: ProfileInput): Promise<void> {

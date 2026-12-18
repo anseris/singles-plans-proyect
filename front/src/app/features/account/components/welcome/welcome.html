@@ -1,0 +1,114 @@
+<p-dialog header="Bienvenido a Plandeando" [visible]="true" (visibleChange)="close()">
+  <div class="welcome">
+    <div class="steps" aria-hidden="true">
+      @for (label of ['Ciudad', 'Aficiones', 'Disponibilidad']; track label; let i = $index) {
+        <span [class.current]="step() === i">{{ label }}</span>
+      }
+    </div>
+    <div aria-live="polite">
+      <small>Paso {{ step() + 1 }} de 3 · Opcional</small>
+      <h3>
+        {{
+          ['¿En qué ciudad buscas planes?', '¿Qué te gusta hacer?', '¿Cuándo tienes tiempo libre?'][
+            step()
+          ]
+        }}
+      </h3>
+    </div>
+    @switch (step()) {
+      @case (0) {
+        <p>Usaremos la ciudad de tu perfil para sugerirte planes cercanos.</p>
+        <label for="welcome-city">Ciudad</label>
+        <input
+          id="welcome-city"
+          maxlength="120"
+          autocomplete="address-level2"
+          placeholder="Escribe tu ciudad"
+          [value]="location()"
+          (input)="location.set($any($event.target).value)"
+          (keydown.enter)="next()"
+        />
+      }
+      @case (1) {
+        <p>
+          Elige hasta {{ limit }} aficiones para personalizar las sugerencias.
+          {{ interests().length }}/{{ limit }}
+        </p>
+        <div class="choices" role="group" aria-label="Aficiones">
+          @for (name of choices(); track name) {
+            <button
+              type="button"
+              [attr.aria-pressed]="interests().includes(name)"
+              (click)="toggle(name)"
+            >
+              {{ name }}
+            </button>
+          }
+        </div>
+        <div class="custom">
+          <input
+            maxlength="40"
+            aria-label="Otra afición"
+            placeholder="Otra afición"
+            [value]="custom()"
+            (input)="custom.set($any($event.target).value)"
+            (keydown.enter)="add()"
+          />
+          <p-button
+            label="Añadir"
+            severity="secondary"
+            [disabled]="!custom().trim()"
+            (onClick)="add()"
+          />
+        </div>
+      }
+      @case (2) {
+        <p>Marca las franjas que te vienen bien. Solo tú puedes verlas.</p>
+        <div class="slots" role="group" aria-label="Disponibilidad semanal">
+          <span></span>
+          @for (period of periods; track period[0]) {
+            <strong>{{ period[1] }}</strong>
+          }
+          @for (day of days; track day[0]) {
+            <span>{{ day[1] }}</span>
+            @for (period of periods; track period[0]) {
+              @let slot = day[0] + '-' + period[0];
+              <button
+                type="button"
+                [attr.aria-label]="day[1] + ', ' + period[1]"
+                [attr.aria-pressed]="availability().includes(slot)"
+                (click)="toggleSlot(slot)"
+              >
+                <i
+                  class="pi"
+                  [class.pi-check]="availability().includes(slot)"
+                  aria-hidden="true"
+                ></i>
+              </button>
+            }
+          }
+        </div>
+      }
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <footer>
+      @if (step() > 0) {
+        <button type="button" [disabled]="saving()" (click)="back()">Atrás</button>
+      }
+      <button type="button" [disabled]="saving()" (click)="next(true)">
+        {{ step() === 2 ? 'Saltar y terminar' : 'Saltar paso' }}
+      </button>
+      <p-button
+        [label]="step() === 2 ? 'Guardar' : 'Continuar'"
+        [loading]="saving()"
+        (onClick)="next()"
+      />
+    </footer>
+    <button class="dismiss" type="button" [disabled]="saving()" (click)="close()">
+      Salir sin guardar
+    </button>
+    <small>Podrás editar tus preferencias en Configuración.</small>
+  </div>
+</p-dialog>

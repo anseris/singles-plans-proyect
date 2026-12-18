@@ -18,6 +18,10 @@
 
 <app-site-footer />
 
+@if (welcomeAccount(); as accountId) {
+  <app-welcome [catalog]="welcomeCatalog()" (closed)="dismissedWelcome.set(accountId)" />
+}
+
 @if (selected(); as notice) {
   <p-dialog [visible]="true" (visibleChange)="!$event && selected.set(null)"
     [header]="notice.message ? notice.title : notice.cancelled ? 'Pago cancelado' : 'Pago recibido'" [modal]="true" styleClass="review-prompt-dialog">

@@ -120,6 +120,7 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 | Prefijo | Operaciones |
 | --- | --- |
 | `/auth` | Registro, login, password/forgot y password/reset, OAuth por proveedor y callback GET o POST. Con sesión, GET/PATCH/DELETE me, desactivación, reactivación y cambio de contraseña. |
+| `/auth/me/preferences` | PATCH con cuenta activa para la bienvenida. Acepta únicamente location, interests y availability, todos opcionales. Un objeto vacío descarta la bienvenida sin cambiar preferencias. |
 | `/users` | GET /:id con sesión opcional. Con sesión, POST o DELETE /:id/block y POST /:id/report. |
 | `/avatars` | GET público con los avatares activos del catálogo. |
 | `/groups`, `/interests` | Listado, planes, detalles y reseñas. Intereses públicos en /interests. Con sesión, /groups/mine, /groups/interests, creación, edición, eliminación y acciones join, leave y cancel. |
@@ -128,6 +129,10 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 | `/subscriptions` | Con sesión, GET resumen, PATCH /:groupId para cambiar de plan y POST /:groupId/cancel para solicitar la baja. |
 | `/messages` | Todo requiere sesión. GET lista, POST /conversations inicia conversación, GET o POST /:id consulta o envía y POST /:id/read marca lectura. |
 | `/admin` | requireAuth y requireAdmin para todo el router. Gestión de grupos, intereses, planes, avatares, eventos con archive y restore, trips, trip-categories, trip-seasons, trip-insurances y reports con dismiss, message o delete-user. |
+
+### Bienvenida y preferencias
+
+App ofrece Welcome a cada cuenta activa con welcomePending, incluidas las antiguas sin welcomeDone. Completar o descartar la bienvenida guarda welcomeDone en la cuenta. Los pasos omitidos conservan sus datos. Configuración → Intereses permite volver a abrir el asistente. La ciudad y las aficiones reutilizan location e interests. La disponibilidad privada se guarda como combinaciones de mon, tue, wed, thu, fri, sat o sun con morning, afternoon o evening, por ejemplo tue-afternoon. User.availability y User.welcomeDone se excluyen por defecto y solo la sesión propia recibe availability y welcomePending.
 
 ### Coorganizadores de eventos
 

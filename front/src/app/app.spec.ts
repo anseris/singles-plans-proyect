@@ -586,6 +586,18 @@ describe('App', () => {
     expect(TestBed.inject(Router).url).toBe('/eventos');
   });
 
+  it('solo ofrece la bienvenida automática mientras la cuenta la tiene pendiente', async () => {
+    const account: AppUser = {
+      id: 'existing', name: 'Demo', email: 'demo@example.test', role: 'user', welcomePending: true,
+    };
+    currentUser.set(account);
+    const fixture = await renderApp('/eventos');
+    expect(fixture.nativeElement.querySelector('app-welcome')).toBeTruthy();
+    currentUser.set({ ...account, welcomePending: false });
+    await settle(fixture);
+    expect(fixture.nativeElement.querySelector('app-welcome')).toBeNull();
+  });
+
   it.each([false, true])('ofrece viajes y seguidores desde Eventos con sesión %s', async (member) => {
     if (member) {
       currentUser.set({ id: 'me', name: 'Ana', email: 'ana@example.test', role: 'user' });

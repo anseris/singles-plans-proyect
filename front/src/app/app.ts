@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { UsersService } from './features/account/data-access/users.service';
+import { Welcome } from './features/account/components/welcome/welcome';
 import { RichText } from './shared/components/rich-text/rich-text';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { TripsService, type PaymentNotice } from './features/trips/data-access/trips.service';
@@ -19,6 +20,7 @@ import type { EventItem } from './features/events/models/event.model';
 @Component({
   selector: 'app-root',
   imports: [
+    Welcome,
     FormsModule,
     RichText,
     DatePipe,
@@ -39,6 +41,14 @@ import type { EventItem } from './features/events/models/event.model';
 })
 export class App implements OnInit {
   readonly vm = inject(SinglesPlansFacade);
+  readonly dismissedWelcome = signal('');
+  readonly welcomeCatalog = computed(() => this.vm.availableGroupInterests().map(item => item.name));
+  readonly welcomeAccount = computed(() => {
+    const user = this.vm.user();
+    return user?.welcomePending && !user.deactivatedAt && user.id !== this.dismissedWelcome()
+      && this.vm.initialized() && !this.vm.dialogOpen() && !this.vm.authSubmitting()
+      && !this.reviewListOpen() && !this.reviewPromptOpen() && !this.selected() ? user.id : '';
+  });
   private readonly eventsApi = inject(EventsService);
   private readonly router = inject(Router);
   private readonly trips = inject(TripsService);

@@ -281,6 +281,20 @@ describe('SettingsPage', () => {
     expect(tags).toEqual(['Senderismo', 'Cine', 'Viajes']);
   });
 
+  it('reabre la bienvenida con las franjas guardadas desde Intereses', async () => {
+    user.set({ ...user()!, availability: ['tue-afternoon'], welcomePending: false });
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.componentInstance.selectTab('interests');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Martes · Tarde');
+    root.querySelector<HTMLButtonElement>('.settings-section-heading .settings-submit')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLInputElement>('#welcome-city')!.value).toBe('Madrid');
+  });
+
   it('carga los valores guardados y permite alternar intereses', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();
