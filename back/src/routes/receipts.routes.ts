@@ -4,6 +4,8 @@ import { promotionMessage } from '../services/event-enrollment.js';
 import { refreshPlan, waitlistNotices } from '../services/plan-availability.js';
 import { Follow } from '../models/follow.model.js';
 import { followNotices } from '../services/follows.js';
+import { Post } from '../models/post.model.js';
+import { postNotices } from '../services/post-notices.js';
 import { User } from '../models/user.model.js';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
@@ -16,7 +18,7 @@ router.use(requireAuth);
 
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
-  const [user, bookings, events, follows, offers, invitations, notices] = await Promise.all([
+  const [user, bookings, events, follows, offers, invitations, posts, notices] = await Promise.all([
     User.findById(receiptRecipient).select('adminNotices').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
       .select('paymentCancelled receiptId receiptRead trip totalPrice busStop insurances personalData.fullName')
@@ -25,6 +27,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
     followNotices(receiptRecipient),
     waitlistNotices(receiptRecipient),
     invitationNotices(receiptRecipient),
+    postNotices(receiptRecipient),
     Enrollment.find({ user: receiptRecipient, status: 'active',
       $or: [{ promotionNoticeId: { $exists: true } }, { 'announcements.0': { $exists: true } }] })
       .select('promotionNoticeId announcements event')
@@ -41,6 +44,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
     }] : []),
     ...invitations,
     ...offers,
+    ...posts,
     ...follows,
     ...(user?.adminNotices ?? []).slice().reverse().map(n => ({
       id: n._id, read: !!n.read, title: 'Administración', message: n.message,
@@ -63,6 +67,14 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     return;
   }
   if (action === 'read') {
+    const post = await Post.updateOne(
+      { _id: id, unreadBy: req.auth!.userId },
+      { $pull: { unreadBy: req.auth!.userId } }, { timestamps: false },
+    );
+    if (post.modifiedCount) {
+      res.json({ ok: true });
+      return;
+    }
     const announcement = await Enrollment.updateOne(
       { user: req.auth!.userId, 'announcements._id': id },
       { $pull: { announcements: { _id: id } } }, { timestamps: false },

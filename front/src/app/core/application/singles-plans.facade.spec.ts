@@ -152,6 +152,33 @@ describe('SinglesPlansFacade event views', () => {
     expect(facade.visibleEvents().map((item) => item._id)).toEqual(['featured']);
   });
 
+  it('selecciona la primera pestaña con eventos cuando la actual queda vacía', () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    user.set({ id: 'user-1', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    facade.savedEvents.set([event('saved', 'published')]);
+    facade.normalizeEventListView();
+    expect(facade.eventListView()).toBe('saved');
+    facade.events.set([{ ...event('waiting', 'published'), isWaitlisted: true }]);
+    facade.savedEvents.set([]);
+    facade.normalizeEventListView();
+    expect(facade.eventListView()).toBe('waiting');
+  });
+
+  it('incluye asistencias antiguas y excluye eventos pendientes de terminar, cancelados o sin registro', () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    const old = { ...event('old', 'published'), checkedIn: true, isEnrolled: true,
+      startsAt: '2020-01-01T10:00Z', endsAt: '2020-01-01T12:00Z' };
+    facade.enrolledEvents.set([
+      old,
+      { ...old, _id: 'missing', checkedIn: false },
+      { ...old, _id: 'cancelled', status: 'cancelled' },
+      { ...event('future', 'published'), checkedIn: true },
+    ]);
+    facade.setEventListView('attended');
+    expect(facade.eventListView()).toBe('attended');
+    expect(facade.visibleEvents()).toEqual([old]);
+  });
+
   it('guarda y elimina eventos favoritos en la pestaña correspondiente', async () => {
     const facade = TestBed.inject(SinglesPlansFacade);
     user.set({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' });
@@ -163,7 +190,7 @@ describe('SinglesPlansFacade event views', () => {
 
     await facade.toggleFavoriteEvent(favorite);
     expect(facade.savedEvents()).toEqual([]);
-    expect(facade.eventListView()).toBe('saved');
+    expect(facade.eventListView()).toBe('groups');
   });
 
   it('sugiere eventos de todos los grupos según el perfil del usuario', () => {

@@ -4,8 +4,9 @@ import type { EventItem } from '../../models/event.model';
 
 @Component({
   selector: 'app-event-card',
+  imports: [],
   templateUrl: './event-card.html',
-  styleUrl: './event-card.scss'
+  styleUrl: './event-card.scss',
 })
 export class EventCard {
   private readonly router = inject(Router);
@@ -14,12 +15,13 @@ export class EventCard {
   readonly isOwner = input(false);
   readonly large = input(false);
   readonly showActions = input(false);
+  readonly showWall = input(false);
   readonly isFavorite = input(false);
   readonly favoriteDisabled = input(false);
   readonly unenrolling = input(false);
   readonly unenrollDisabled = input(false);
   hasEnded(): boolean {
-    return new Date(this.event().endsAt).getTime() < Date.now();
+    return new Date(this.event().endsAt).getTime() <= Date.now();
   }
   readonly favoriteToggleRequested = output<EventItem>();
   readonly shareRequested = output<EventItem>();
@@ -35,7 +37,7 @@ export class EventCard {
       month: 'short',
       year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     }).format(new Date(event.startsAt));
   }
 

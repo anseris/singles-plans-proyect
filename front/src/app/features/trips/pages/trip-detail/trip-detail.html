@@ -84,6 +84,11 @@
             @if (booking()) {
               <a routerLink="/cuenta/reservas"><i class="pi pi-send"></i>Mis reservas</a>
             }
+              @if (canOpenWall()) {
+                <a [routerLink]="['/viajes/detalles', item._id, 'muro']">
+                  <i class="pi pi-image" aria-hidden="true"></i> Muro del viaje
+                </a>
+              }
             @if (item.coordinator) {
               <span class="trip-detail-coordinator">
                 <i class="pi pi-user-plus"></i>Viaje con coordinador

@@ -17,6 +17,9 @@
       <a routerLink="/cuenta/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
         <i class="pi pi-ticket" aria-hidden="true"></i><span class="nav-label">Mis reservas</span>
       </a>
+      <a routerLink="/muro" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <i class="pi pi-image" aria-hidden="true"></i><span class="nav-label">Muro</span>
+      </a>
     }
     <a routerLink="/seguidos" routerLinkActive="active"
       ><i class="pi pi-users" aria-hidden="true"></i>Plandeamigos</a
@@ -75,6 +78,10 @@
               >
                 <i class="pi pi-user"></i>
                 Ver perfil
+              </a>
+              <a class="user-menu-item" role="menuitem" routerLink="/muro" (click)="closeMenu()">
+                <i class="pi pi-users" aria-hidden="true"></i>
+                Muro de experiencias
               </a>
               <a class="user-menu-item" role="menuitem" routerLink="/cuenta/agenda" (click)="closeMenu()">
                 <i class="pi pi-agenda" aria-hidden="true"></i>
@@ -379,6 +386,9 @@
             ariaCurrentWhenActive="page"
             (click)="onEscape()"
           >Mi agenda</a>
+          <a routerLink="/muro" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="onEscape()">
+            <i class="pi pi-image" aria-hidden="true"></i> Muro
+          </a>
           <details
             routerLinkActive="current"
             #following="routerLinkActive"

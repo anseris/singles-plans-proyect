@@ -107,13 +107,12 @@ export class SinglesPlansFacade {
   );
   readonly waitingEvents = computed(() => this.events().filter((event) => event.isWaitlisted));
   readonly myEnrolledEvents = computed(() => this.enrolledEvents().filter(isUpcomingPublished));
-  readonly attendedRecentEvents = computed(() => {
+  readonly attendedEvents = computed(() => {
     const now = Date.now();
-    const since = now - 10 * 24 * 60 * 60 * 1000;
     return this.enrolledEvents()
       .filter((event) => {
         const endsAt = new Date(event.endsAt).getTime();
-        return event.status === 'published' && event.checkedIn && endsAt <= now && endsAt >= since;
+        return event.status === 'published' && event.checkedIn && endsAt <= now;
       })
       .sort((a, b) => new Date(b.endsAt).getTime() - new Date(a.endsAt).getTime());
   });
@@ -131,7 +130,7 @@ export class SinglesPlansFacade {
       case 'joined':
         return this.myEnrolledEvents();
       case 'attended':
-        return this.attendedRecentEvents();
+        return this.attendedEvents();
       case 'waiting':
         return this.waitingEvents();
       case 'saved':
@@ -719,23 +718,9 @@ export class SinglesPlansFacade {
 
   normalizeEventListView(): void {
     if (this.activeSection() !== 'events' || (this.isAdmin && this.adminView())) return;
-    const view = this.eventListView();
-    if (view === 'groups') {
-      if (this.joinedGroupEvents().length === 0 && this.suggestedEvents().length > 0) {
-        this.eventListView.set('suggested');
-      }
-      return;
-    }
-    const hasItems = this.hasEventListViewItems(view);
-    if (!hasItems) {
-      this.eventListView.set(
-        this.joinedGroupEvents().length > 0
-          ? 'groups'
-          : this.suggestedEvents().length > 0
-            ? 'suggested'
-            : 'groups',
-      );
-    }
+    if (this.hasEventListViewItems(this.eventListView())) return;
+    const views: EventListView[] = ['groups', 'suggested', 'saved', 'joined', 'waiting', 'attended'];
+    this.eventListView.set(views.find((view) => this.hasEventListViewItems(view)) ?? 'groups');
   }
 
   private hasEventListViewItems(view: EventListView): boolean {
@@ -751,10 +736,11 @@ export class SinglesPlansFacade {
       case 'joined':
         return this.myEnrolledEvents().length > 0;
       case 'attended':
-        return this.attendedRecentEvents().length > 0;
+        return this.attendedEvents().length > 0;
       case 'waiting':
+        return this.waitingEvents().length > 0;
       case 'saved':
-        return true;
+        return this.savedEvents().length > 0;
     }
   }
 
@@ -882,6 +868,7 @@ export class SinglesPlansFacade {
       if (isSaved) {
         await firstValueFrom(this.eventsApi.removeFavoriteEvent(event._id));
         this.savedEvents.update((events) => events.filter((savedEvent) => savedEvent._id !== event._id));
+        if (this.eventListView() === 'saved') this.normalizeEventListView();
       } else {
         await firstValueFrom(this.eventsApi.addFavoriteEvent(event._id));
         this.savedEvents.update((events) =>

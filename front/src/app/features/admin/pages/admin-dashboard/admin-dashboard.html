@@ -284,7 +284,7 @@
 
     <div class="notification-block">
       <div class="notification-block-head">
-        <h3><i class="pi pi-flag"></i> Denuncias pendientes</h3>
+        <h3><i class="pi pi-flag"></i> Denuncias de usuarios pendientes</h3>
         <p-tag [value]="pendingReports().length + ''" [severity]="pendingReports().length ? 'warn' : 'secondary'" />
       </div>
       @if (reportsLoading()) {
@@ -662,10 +662,15 @@
       }
     }
   </section>
+  @if (page() === 'notifications' || page() === 'reports') {
+    <section class="admin-list group-management">
+      <app-post-reports />
+    </section>
+  }
   <section class="admin-list group-management" [hidden]="page() !== 'reports'">
     <div class="list-heading">
       <div>
-        <h2>Denuncias</h2>
+        <h2>Denuncias de usuarios</h2>
         <span>{{ reports().length }} denuncias</span>
       </div>
     </div>

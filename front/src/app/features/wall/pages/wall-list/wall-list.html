@@ -1,0 +1,53 @@
+<section>
+  <h1>Mis muros</h1>
+  @if (!vm.user()) {
+    <p>Inicia sesión para ver los muros de tus eventos y viajes.</p>
+    <p-button label="Iniciar sesión" (onClick)="vm.openAuth('login')" />
+  } @else if (agenda.isLoading()) {
+    <p role="status">Cargando tus muros…</p>
+  } @else if (agenda.error()) {
+    <p role="alert">No se pudieron cargar tus muros.</p>
+    <p-button label="Reintentar" (onClick)="agenda.reload()" />
+  } @else if (walls().length) {
+    <p>Elige una experiencia para compartir fotos y recuerdos con quienes estuvieron allí.</p>
+    <ul>
+      @for (wall of walls(); track wall.uid) {
+        <li>
+          <a
+            [routerLink]="[
+              wall.kind === 'event' ? '/eventos/detalles' : '/viajes/detalles',
+              wall.id,
+              'muro',
+            ]"
+          >
+            <span class="icon" [class.trip]="wall.kind === 'trip'">
+              <i
+                class="pi"
+                [class.pi-calendar]="wall.kind === 'event'"
+                [class.pi-send]="wall.kind === 'trip'"
+                aria-hidden="true"
+              ></i>
+            </span>
+            <span>
+              <small
+                >{{ wall.kind === 'event' ? 'Evento' : 'Viaje' }} ·
+                {{ wall.startsAt | date: 'dd/MM/yyyy' }}</small
+              >
+              <strong>{{ wall.title }}</strong>
+            </span>
+            <span class="open"
+              >Abrir muro <i class="pi pi-arrow-right" aria-hidden="true"></i
+            ></span>
+          </a>
+        </li>
+      }
+    </ul>
+  } @else {
+    <h2>Todavía no tienes muros</h2>
+    <p>
+      Cuando termine un plan, aquí aparecerán los eventos con asistencia registrada y los viajes con
+      reserva confirmada.
+    </p>
+    <a class="sp-button" routerLink="/cuenta/agenda">Ver mi agenda</a>
+  }
+</section>

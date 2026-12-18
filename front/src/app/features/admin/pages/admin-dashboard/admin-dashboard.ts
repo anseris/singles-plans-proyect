@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { bookingStatuses, type BookingList } from '../../models/admin-booking.model';
 import { FormsModule } from '@angular/forms';
+import { PostReports } from './post-reports';
 import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog, UiInputText, UiTag } from '../../../../shared/design-system';
 import type { EventItem, EventStatus } from '../../../events/models/event.model';
@@ -13,7 +14,7 @@ import { GroupDetailView } from '../../../../shared/components/group-detail-view
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiInputText, UiTag, EventDetailView, GroupDetailView],
+  imports: [FormsModule, RouterLink, UiButton, UiDialog, UiInputText, UiTag, EventDetailView, GroupDetailView, PostReports],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss'
 })

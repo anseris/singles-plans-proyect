@@ -8,6 +8,15 @@ export interface AdminUserRef {
   deactivatedAt?: string | null;
 }
 
+export interface ReportedPost {
+  _id: string;
+  author: AdminUserRef | null;
+  text: string;
+  photos: string[];
+  updatedAt: string;
+  reports: { reporter: AdminUserRef | null; reason: string }[];
+}
+
 export interface AdminReport {
   _id: string;
   reporter: AdminUserRef | null;

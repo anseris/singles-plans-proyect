@@ -195,6 +195,27 @@
   a.active { background: var(--brand-gradient); }
 }
 
+@media (min-width: 901px) and (max-width: 1440px) {
+  .site-header.has-sidebar .main-nav a {
+    padding-inline: 7px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1150px) {
+  .site-header.has-sidebar .main-nav a .pi {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .site-header.has-sidebar .main-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 420px) {
   .site-header.has-sidebar .main-nav a {
     padding-inline: 3px;

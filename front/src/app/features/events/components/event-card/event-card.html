@@ -18,12 +18,16 @@
         </div>
       }
       <span class="event-kind">
-        {{ event().type === 'trip' ? 'Viaje' : event().type === 'excursion' ? 'Excursión' : 'Evento' }}
+        {{
+          event().type === 'trip' ? 'Viaje' : event().type === 'excursion' ? 'Excursión' : 'Evento'
+        }}
       </span>
       @if (event().status === 'cancelled') {
         <span class="cancelled-stamp" aria-label="Evento cancelado">Cancelado</span>
       }
-      @if (event().isEnrolled && event().status === 'published' && (!hasEnded() || event().checkedIn)) {
+      @if (
+        event().isEnrolled && event().status === 'published' && (!hasEnded() || event().checkedIn)
+      ) {
         <div
           class="attendance-overlay"
           [class.attended]="hasEnded()"

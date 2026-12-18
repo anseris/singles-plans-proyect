@@ -90,6 +90,18 @@ describe('EventsPage', () => {
     const summary = fixture.nativeElement.querySelector('.plan-summary') as HTMLElement;
     const favorites = summary.querySelector('.pi-heart-fill')?.closest('button');
     expect(favorites?.textContent).toContain('Favoritos');
+    expect(favorites?.disabled).toBe(true);
+    const tabs = () => fixture.nativeElement.querySelectorAll('.event-view-tabs [role="tab"]');
+    expect(tabs()).toHaveLength(1);
+    expect(tabs()[0].textContent).toContain('Eventos que asistiré');
+    fixture.componentRef.setInput('myJoinedEventsCount', 0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.event-view-tabs')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.all-events-link')).not.toBeNull();
+    fixture.componentRef.setInput('favoriteEvents', [plan]);
+    fixture.componentRef.setInput('waitingEventsCount', 1);
+    fixture.detectChanges();
+    expect(tabs()).toHaveLength(2);
     favorites?.click();
     expect(selectView).toHaveBeenCalledWith('saved');
     expect(scrollToPlans).toHaveBeenCalledOnce();
@@ -99,24 +111,34 @@ describe('EventsPage', () => {
         '.event-view-tabs [role="tab"]',
       ) as NodeListOf<HTMLButtonElement>,
     ).find((tab) => tab.textContent?.includes('Eventos guardados'));
-    expect(savedTab?.textContent).toContain('0');
+    expect(savedTab?.textContent).toContain('1');
 
     const waitingTab = Array.from(summary.ownerDocument.querySelectorAll('button[role="tab"]'))
       .find((tab) => tab.textContent?.includes('En lista de espera')) as HTMLButtonElement;
     waitingTab.click();
     expect(selectView).toHaveBeenCalledWith('waiting');
+    fixture.componentRef.setInput('favoriteEvents', []);
     fixture.componentRef.setInput('filteredEvents', [{ ...plan, isWaitlisted: true, isEnrolled: false }]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.attendance-overlay.waiting')?.textContent)
       .toContain('En lista de espera');
     const past = { ...plan, startsAt: '2020-01-01T10:00Z', endsAt: '2020-01-01T12:00Z', isEnrolled: true };
+    fixture.componentRef.setInput('eventListView', 'attended');
+    fixture.componentRef.setInput('attendedEventsCount', 1);
     fixture.componentRef.setInput('filteredEvents', [past]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.attendance-overlay.attended')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.event-card-attendance a')).toBeNull();
     fixture.componentRef.setInput('filteredEvents', [{ ...past, checkedIn: true }]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.attendance-overlay.attended')?.textContent)
       .toContain('Has asistido');
+    expect(fixture.nativeElement.querySelector('[role="tab"][aria-selected="true"]').textContent)
+      .toContain('Has asistido');
+    expect(fixture.nativeElement.querySelector('.event-card-attendance a')?.getAttribute('href'))
+      .toBe('/eventos/detalles/event-1/muro');
+    expect(fixture.nativeElement.querySelector('.event-day-group h3').textContent).toContain('2020');
+    fixture.componentRef.setInput('eventListView', 'groups');
     fixture.componentRef.setInput('filteredEvents', [plan]);
     fixture.detectChanges();
 

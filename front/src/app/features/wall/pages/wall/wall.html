@@ -1,0 +1,159 @@
+<section class="wall" [class.embedded]="embedded()">
+  @if (!embedded()) {
+    <a routerLink="/muro"><i class="pi pi-arrow-left" aria-hidden="true"></i> Mis muros</a>
+  }
+  <header>
+    @if (embedded()) {
+      <a routerLink="/muro"><i class="pi pi-arrow-left" aria-hidden="true"></i> Mis muros</a>
+    } @else {
+    <div>
+      <h1>{{ kind === 'event' ? 'Muro del evento' : 'Muro del viaje' }}</h1>
+      @if (plan(); as item) {
+        <a
+          class="experience"
+          [routerLink]="[kind === 'event' ? '/eventos/detalles' : '/viajes/detalles', id()]"
+        >
+          {{ item.title }} · {{ item.startsAt | date: 'dd/MM/yyyy' }}
+        </a>
+      }
+    </div>
+    }
+    @if (vm.user() && plan() && editing() === null && !reporting() && !deleting()) {
+      <p-button label="Publicar experiencia" (onClick)="edit()" [disabled]="loading()" />
+    }
+  </header>
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (!vm.user()) {
+    <p>Inicia sesión para ver y compartir experiencias.</p>
+    <p-button label="Iniciar sesión" (onClick)="vm.openAuth('login')" />
+  } @else if (editing() !== null) {
+    <form class="editor" (ngSubmit)="submit()">
+      <h2>{{ editing() ? 'Editar publicación' : 'Nueva publicación' }}</h2>
+      <label
+        >Tu experiencia
+        <textarea
+          name="text"
+          maxlength="20000"
+          rows="5"
+          [(ngModel)]="text"
+          placeholder="¿Qué te llevas de este plan?"
+        ></textarea>
+      </label>
+      <app-photo-picker [(photos)]="photos" [(busy)]="preparing" />
+      <div class="options">
+        <label
+          >Quién puede verla
+          <select name="audience" [(ngModel)]="audience" required>
+            <option value="" disabled>Elige una audiencia</option>
+            @for (option of audiences; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+            @if (legacyFollowers) {
+              <option value="followers">Seguidores que asistieron</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button
+          type="submit"
+          [disabled]="saving() || preparing() || !audience || (!text.trim() && !photos().length)"
+        >
+          {{ editing() ? 'Guardar cambios' : 'Publicar' }}
+        </button>
+        <button type="button" (click)="cancel()" [disabled]="saving()">Cancelar</button>
+      </div>
+    </form>
+  } @else {
+    @if (error() && !deleting() && !reporting()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @for (post of posts(); track post._id) {
+      <article>
+        <div class="byline">
+          <app-user-avatar [name]="post.author.name" [avatarUrl]="post.author.avatarUrl || ''" />
+          <div>
+            <strong>{{ post.author.name }}</strong>
+            <small
+              ><time [attr.datetime]="post.createdAt">{{
+                post.createdAt | date: 'dd/MM/y, HH:mm'
+              }}</time>
+              · {{ audienceLabel(post.audience) }}</small
+            >
+          </div>
+        </div>
+        @if (post.text) {
+          <p class="message">{{ post.text }}</p>
+        }
+        @if (post.photos.length) {
+          <div class="photos">
+            @for (photo of post.photos; track $index) {
+              <img
+                loading="lazy"
+                [src]="photo"
+                [alt]="'Foto ' + ($index + 1) + ' de ' + post.author.name"
+              />
+            }
+          </div>
+        }
+        @if (reporting() === post._id || deleting() === post._id) {
+          <form (ngSubmit)="submit()">
+            @if (reporting()) {
+              <label
+                >Motivo de la denuncia
+                <textarea
+                  rows="3"
+                  name="reason"
+                  [(ngModel)]="reason"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </label>
+            } @else {
+              <p>¿Eliminar esta publicación y sus fotos?</p>
+            }
+            @if (error()) {
+              <p role="alert">{{ error() }}</p>
+            }
+            <div class="actions">
+              <button
+                type="submit"
+                class="danger"
+                [disabled]="saving() || (!!reporting() && !reason.trim())"
+              >
+                {{ reporting() ? 'Enviar denuncia' : 'Confirmar eliminación' }}
+              </button>
+              <button type="button" (click)="cancel()" [disabled]="saving()">Cancelar</button>
+            </div>
+          </form>
+        } @else if (vm.user() && !reporting() && !deleting() && !loading()) {
+          <div class="actions">
+            @if (post.author._id === vm.user()?.id) {
+              <button (click)="edit(post)">Editar</button>
+              <button class="danger" (click)="cancel(); deleting.set(post._id)">Eliminar</button>
+            } @else {
+              <button (click)="cancel(); reporting.set(post._id)">Denunciar</button>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      @if (!loading() && !error() && vm.user()) {
+        <p class="empty">Todavía no hay experiencias para mostrar.</p>
+      }
+    }
+    @if (loading()) {
+      <p role="status">Cargando experiencias…</p>
+    } @else if (!reporting() && !deleting() && vm.user()) {
+      @if (next(); as cursor) {
+        <p-button label="Ver más" (onClick)="load(cursor)" />
+      }
+      <button (click)="load()">Actualizar muro</button>
+    }
+  }
+</section>

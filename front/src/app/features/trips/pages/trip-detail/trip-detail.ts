@@ -50,6 +50,9 @@ export class TripDetailPage {
 
   readonly trip = signal<TripItem | null>(null);
   readonly booking = computed(() => this.tripsApi.bookingFor(this.trip()?._id ?? ''));
+  readonly canOpenWall = computed(() =>
+    this.booking()?.status === 'active' && Date.parse(this.trip()?.endsAt ?? '') <= Date.now(),
+  );
   readonly mine = this.tripsApi.mine;
   readonly cancelOpen = signal(false);
   readonly cancelling = signal(false);

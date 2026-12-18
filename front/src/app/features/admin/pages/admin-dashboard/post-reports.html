@@ -1,0 +1,51 @@
+<h3>Publicaciones denunciadas</h3>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+@if (posts.isLoading()) {
+  <p role="status">Cargando publicaciones…</p>
+} @else if (posts.error()) {
+  <p role="alert">No se pudieron cargar las publicaciones.</p>
+} @else {
+  @for (post of posts.value(); track post._id) {
+    <article>
+      <strong>{{ post.author?.name || 'Usuario eliminado' }}</strong>
+      <p>{{ post.text }}</p>
+      @for (photo of post.photos; track $index) {
+        <img [src]="photo" alt="Foto denunciada" />
+      }
+      @for (report of post.reports; track $index) {
+        <p>
+          <strong>{{ report.reporter?.name || 'Usuario' }}</strong> · {{ report.reason }}
+        </p>
+      }
+      @if (removing() === post._id) {
+        <p>¿Eliminar la publicación y sus fotos de forma permanente?</p>
+        <p-button
+          label="Confirmar eliminación"
+          severity="danger"
+          [disabled]="saving()"
+          (onClick)="review(post, 'remove')"
+        />
+        <p-button label="Cancelar" severity="secondary" (onClick)="removing.set('')" />
+      } @else {
+        <p-button
+          label="Mantener publicación"
+          [disabled]="saving()"
+          (onClick)="review(post, 'keep')"
+        />
+        <p-button
+          label="Eliminar publicación"
+          severity="danger"
+          [disabled]="saving()"
+          (onClick)="removing.set(post._id)"
+        />
+      }
+    </article>
+  } @empty {
+    <p>No hay publicaciones pendientes de revisión.</p>
+  }
+}
+@if (error() || posts.error()) {
+  <p-button label="Actualizar" (onClick)="posts.reload(); error.set(''); removing.set('')" />
+}

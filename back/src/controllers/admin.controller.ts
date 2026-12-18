@@ -2,6 +2,7 @@ import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
+import { Post, removeAccountPosts } from '../models/post.model.js';
 import { pendingPayments } from './admin-payments.controller.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
@@ -799,6 +800,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
   await deleteStoredAvatar(user.avatarUrl ?? '');
   await removeFollows(String(user._id));
+  await removeAccountPosts(user._id);
   await Event.updateMany({ 'coorganizers.user': user._id },
     { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
   await User.deleteOne({ _id: user._id });
@@ -834,13 +836,14 @@ export async function listUsers(req: Request, res: Response): Promise<void> {
 }
 
 export async function countPendingNotifications(_req: Request, res: Response): Promise<void> {
-  const [payments, events, reports, bookings] = await Promise.all([
+  const [payments, events, reports, bookings, posts] = await Promise.all([
     pendingPayments(),
     Event.countDocuments({ status: 'pending' }),
     UserReport.countDocuments({ status: 'pending' }),
     TripBooking.countDocuments({ adminPending: true }),
+    Post.countDocuments({ 'reports.0': { $exists: true } }),
   ]);
-  res.json({ payments, total: events + reports + bookings + payments.trips + payments.events });
+  res.json({ payments, total: events + reports + bookings + posts + payments.trips + payments.events });
 }
 
 export async function listReports(_req: Request, res: Response, next: NextFunction): Promise<void> {

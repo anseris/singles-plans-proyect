@@ -95,7 +95,10 @@ export class EventsPage {
   readonly shareEmailAddress = signal('');
   readonly shareEmailSending = signal(false);
   readonly nativeShareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
+  readonly groupedEvents = computed(() => {
+    const days = groupEventsByDay(this.filteredEvents());
+    return this.eventListView() === 'attended' ? days.reverse() : days;
+  });
 
   readonly tripFiltersOpen = signal(false);
   readonly tripCatalog = computed(() => this.tripView() === 'favorites' ? this.favoriteTrips() : this.trips());
@@ -154,18 +157,23 @@ export class EventsPage {
     });
   });
 
-  readonly showEventViewTabs = computed(
-    () =>
-      this.authenticated() ||
-      this.joinedEventsCount() > 0 ||
-      this.myJoinedEventsCount() > 0 ||
-      this.suggestedEventsCount() > 0,
-  );
+  readonly eventTabs = computed(() => {
+    const signedIn = this.authenticated();
+    const tabs: { view: EventListView; label: string; count: number }[] = [
+      { view: 'groups', label: 'De mis grupos', count: this.joinedEventsCount() },
+      { view: 'suggested', label: 'Eventos sugeridos', count: signedIn ? this.suggestedEventsCount() : 0 },
+      { view: 'saved', label: 'Eventos guardados', count: signedIn ? this.favoriteEvents().length : 0 },
+      { view: 'joined', label: 'Eventos que asistiré', count: this.myJoinedEventsCount() },
+      { view: 'waiting', label: 'En lista de espera', count: signedIn ? this.waitingEventsCount() : 0 },
+      { view: 'attended', label: 'Has asistido', count: this.attendedEventsCount() },
+    ];
+    return tabs.filter((tab) => tab.count > 0);
+  });
   readonly emptyTitle = computed(() => {
     if (this.eventListView() === 'waiting') return 'No estás en ninguna lista de espera';
     if (this.eventListView() === 'saved') return 'No tienes eventos guardados';
     if (this.eventListView() === 'suggested') return 'No hay eventos sugeridos para tu perfil';
-    if (this.eventListView() === 'attended') return 'No tienes eventos asistidos recientes';
+    if (this.eventListView() === 'attended') return 'Todavía no tienes asistencias registradas';
     return this.activeSection() === 'events' ? 'No hay eventos en esta vista' : 'Estamos preparando nuevos viajes';
   });
   readonly emptyMessage = computed(() => {

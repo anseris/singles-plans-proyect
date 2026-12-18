@@ -19,7 +19,7 @@
       (authenticationRequested)="requestGuestAuthentication()"
       (organizerSelected)="openUserInfo($event)"
     >
-      <section class="detail-attendance">
+      <section class="detail-attendance" [class.finished]="hasEnded() && item.status === 'published'">
         @if (item.status !== 'cancelled' && !canManageEvent() && item.isEnrolled && !hasEnded()) {
           <p class="detail-owner-note detail-attendance-status">
             @if (isCoorganizer()) {
@@ -44,7 +44,9 @@
               </p>
             } @else if (item.isEnrolled && hasEnded()) {
               @if (item.checkedIn && item.status === 'published') {
-                <p class="detail-owner-note">Has asistido a este evento.</p>
+                <p class="detail-owner-note attended">
+                  <i class="pi pi-check-circle" aria-hidden="true"></i> Has asistido a este evento
+                </p>
               }
               @if (!attendanceConfirmed()) {
                 <label class="attended-check">
@@ -52,12 +54,6 @@
                   ¿Has asistido a este evento?
                 </label>
               }
-              <p-button
-                label="Valorar"
-                icon="pi pi-star"
-                [disabled]="!attendanceConfirmed()"
-                (onClick)="scrollToReviews()"
-              />
             } @else if (item.isEnrolled) {
               <p-button
                 label="Desapuntarme"
@@ -88,14 +84,21 @@
             </a>
           }
           @if (canContactOrganizer()) {
-            <div class="detail-attendance-contact">
+            @if (hasEnded() && item.status === 'published') {
+              <button type="button" class="organizer-link" (click)="contactOrganizer()"
+                aria-label="Contactar con el organizador">
+                <i class="pi pi-envelope" aria-hidden="true"></i> Contactar con el organizador
+              </button>
+            } @else {
+              <div class="detail-attendance-contact">
               <p-button
                 label="Contactar con el organizador"
                 icon="pi pi-envelope"
                 severity="secondary"
                 (onClick)="contactOrganizer()"
               />
-            </div>
+              </div>
+            }
           }
         </div>
         @if (attendanceError()) {
@@ -137,12 +140,22 @@
       </section>
     </app-event-detail-view>
     @if (showReviews()) {
-      <section class="event-reviews" id="event-reviews">
-        <div class="event-reviews-header">
-          <div>
-            <p class="eyebrow">VALORACIONES</p>
-            <h2>Reseñas del evento</h2>
-          </div>
+      <details class="event-panel" id="event-reviews" #reviewPanel
+        [open]="reviewsOpen()" (toggle)="reviewsOpen.set(reviewPanel.open)">
+        <summary>
+          <span class="panel-icon"><i class="pi pi-star" aria-hidden="true"></i></span>
+          <span class="panel-copy">
+            <strong>Valoraciones</strong>
+            <span>{{ reviews()?.canReview ? 'Puntúa el evento y comparte tu opinión para ayudar a otras personas.' : 'Lee las opiniones y puntuaciones de quienes asistieron al evento.' }}</span>
+          </span>
+          @if (reviews(); as summary) {
+            @if (summary.reviewCount > 0) {
+              <span class="panel-score">{{ summary.averageRating.toLocaleString('es-ES', { maximumFractionDigits: 1 }) }} / 5 · {{ summary.reviewCount }} {{ summary.reviewCount === 1 ? 'reseña' : 'reseñas' }}</span>
+            }
+          }
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </summary>
+        <div class="panel-body">
           @if (item.group?._id || item.groupId) {
             <a
               class="group-reviews-link"
@@ -151,8 +164,6 @@
               Ver todas las reseñas del grupo <i class="pi pi-arrow-right"></i>
             </a>
           }
-        </div>
-
         @if (reviewsLoading()) {
           <p class="reviews-muted"><i class="pi pi-spin pi-spinner"></i> Cargando reseñas...</p>
         } @else if (reviews(); as rv) {
@@ -224,7 +235,7 @@
                 />
               </div>
             </div>
-          } @else if (item.isEnrolled && !rv.canReview) {
+          } @else if (item.isEnrolled && !hasEnded()) {
             <p class="reviews-muted">Podrás valorar este evento cuando haya finalizado.</p>
           }
 
@@ -294,10 +305,39 @@
               }
             </div>
           }
+        } @else {
+          <p role="alert">No se pudieron cargar las valoraciones.</p>
+          <button type="button" class="sp-button" (click)="loadReviews(item._id)">Reintentar</button>
         }
-      </section>
+        </div>
+      </details>
     }
 
+    @if (canOpenWall()) {
+      <details class="event-panel" id="event-wall" #wallPanel
+        [open]="wallOpen()" (toggle)="wallOpen.set(wallPanel.open)">
+        <summary>
+          <span class="panel-icon"><i class="pi pi-image" aria-hidden="true"></i></span>
+          <span class="panel-copy">
+            <strong>Muro de experiencias</strong>
+            <span>Comparte fotos y recuerdos con los demás asistentes o guárdalos solo para ti.</span>
+          </span>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </summary>
+        <div class="panel-body">
+          @defer (when wallOpen()) {
+            <app-wall [embedded]="true" />
+          } @loading {
+            <p role="status">Cargando el muro…</p>
+          } @error {
+            <p role="alert">No se pudo cargar el muro. Recarga la página para volver a intentarlo.</p>
+          }
+        </div>
+      </details>
+    } @else if (directWall) {
+      <p class="alert info" id="event-wall">El muro está disponible para quienes tengan la asistencia registrada al finalizar el evento.</p>
+    }
+  } @else {
     <div class="detail-empty">
       <h1>Evento no encontrado</h1>
       <a routerLink="/eventos">Volver a eventos</a>

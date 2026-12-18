@@ -1,0 +1,29 @@
+<label>
+  Añadir fotos
+  <input
+    type="file"
+    multiple
+    accept="image/jpeg,image/png,image/webp"
+    [disabled]="busy()"
+    (change)="attach($any($event.target))"
+  />
+</label>
+@if (busy()) {
+  <p role="status">Preparando fotos…</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+<div>
+  @for (photo of photos(); track $index) {
+    <button
+      type="button"
+      [disabled]="busy()"
+      (click)="remove($index)"
+      [attr.aria-label]="'Quitar foto ' + ($index + 1)"
+    >
+      <img [src]="photo" alt="" />
+      Quitar
+    </button>
+  }
+</div>

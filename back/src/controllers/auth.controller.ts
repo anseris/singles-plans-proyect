@@ -1,6 +1,7 @@
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats } from '../services/plan-availability.js';
 import { removeFollows } from '../services/follows.js';
+import { removeAccountPosts } from '../models/post.model.js';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
@@ -810,6 +811,7 @@ export async function deleteAccount(
     await TripBooking.deleteMany({ user: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
     await removeFollows(String(user._id));
+    await removeAccountPosts(user._id);
     await Event.updateMany({ 'coorganizers.user': user._id },
       { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
     await User.deleteOne({ _id: user._id });

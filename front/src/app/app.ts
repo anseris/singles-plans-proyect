@@ -103,6 +103,14 @@ export class App implements OnInit {
     }
   }
 
+  openWall(notice: PaymentNotice): void {
+    const id = notice.eventId ?? notice.tripId;
+    if (!notice.wallPost || !id) return;
+    this.closeNotice();
+    const path = notice.eventId ? '/eventos/detalles' : '/viajes/detalles';
+    void this.router.navigate([path, id, 'muro'], { queryParams: { aviso: notice.id } });
+  }
+
   viewFollowedTrip(id: string): void {
     this.closeNotice();
     void this.router.navigate(['/viajes/detalles', id]);

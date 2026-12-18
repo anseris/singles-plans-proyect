@@ -33,6 +33,23 @@ export const routes: Routes = [
       return vm.isAdmin ? '/administracion' : '/eventos';
     },
   },
+  {
+    path: 'muro',
+    loadComponent: () => import('./features/wall/pages/wall-list/wall-list').then((m) => m.WallListPage),
+    title: 'Plandeando | Mis muros',
+  },
+  {
+    path: 'eventos/detalles/:id/muro',
+    component: EventDetailPage,
+    data: { openWall: true },
+    title: 'Plandeando | Muro del evento',
+  },
+  {
+    path: 'viajes/detalles/:id/muro',
+    loadComponent: () => import('./features/wall/pages/wall/wall').then((m) => m.WallPage),
+    data: { kind: 'trip' },
+    title: 'Plandeando | Muro del viaje',
+  },
   { path: 'seguidos', pathMatch: 'full', redirectTo: 'seguidos/recibidas' },
   ...followViews.map(view => ({
     path: 'seguidos/' + view.path,

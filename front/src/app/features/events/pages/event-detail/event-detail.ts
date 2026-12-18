@@ -13,13 +13,14 @@ import { UserAvatar } from '../../../../shared/components/user-avatar/user-avata
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
 import { EventsService } from '../../data-access/events.service';
 import { AttendanceConfirmationService } from '../../data-access/attendance-confirmation.service';
+import { WallPage } from '../../../wall/pages/wall/wall';
 import type { EventDetails } from '../../models/event.model';
 import type { EventReviewItem, EventReviewsResponse } from '../../../groups/models/group.model';
 
 @Component({
   selector: 'app-event-detail',
   providers: [WaitlistService],
-  imports: [Waitlist, FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo],
+  imports: [Waitlist, FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo, WallPage],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -71,8 +72,16 @@ export class EventDetailPage {
   private loadSequence = 0;
   readonly hasEnded = computed(() => {
     const endsAt = this.event()?.endsAt;
-    return !!endsAt && new Date(endsAt).getTime() < Date.now();
+    return !!endsAt && new Date(endsAt).getTime() <= Date.now();
   });
+  readonly canOpenWall = computed(() => {
+    const item = this.event();
+    return !!this.vm.user() && this.hasEnded() && item?.status === 'published' &&
+      !!item.isEnrolled && !!item.checkedIn;
+  });
+  readonly reviewsOpen = signal(false);
+  readonly wallOpen = signal(false);
+  readonly directWall = this.route.snapshot.data['openWall'] === true;
   readonly attendanceConfirmed = computed(() => {
     const event = this.event();
     return !!event && (event.checkedIn === true || this.attendance.isConfirmed(event._id));
@@ -87,8 +96,10 @@ export class EventDetailPage {
     if (event) this.attendance.confirm(event._id);
   }
 
-  scrollToReviews(): void {
-    setTimeout(() => document.getElementById('event-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  private openSection(section: 'event-reviews' | 'event-wall'): void {
+    if (section === 'event-reviews') this.reviewsOpen.set(true);
+    else this.wallOpen.set(true);
+    setTimeout(() => document.getElementById(section)?.scrollIntoView?.({ block: 'start' }));
   }
 
   async ngOnInit(): Promise<void> {
@@ -105,11 +116,18 @@ export class EventDetailPage {
         return;
       }
       void this.showEvent(id);
-      if (this.route.snapshot.fragment === 'event-reviews') this.scrollToReviews();
+    });
+    this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(fragment => {
+      if (fragment === 'event-reviews' && !this.loading()) this.openSection('event-reviews');
+    });
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(query => {
+      if (this.directWall && query.has('aviso') && !this.loading()) this.openSection('event-wall');
     });
   }
 
   private async showEvent(id: string): Promise<void> {
+    this.reviewsOpen.set(false);
+    this.wallOpen.set(false);
     this.event.set(null);
     this.reviews.set(null);
     this.reviewNotice.set('');
@@ -119,6 +137,9 @@ export class EventDetailPage {
     this.replyingId.set('');
     this.replyError.set('');
     await this.loadEvent(id);
+    if (this.event()?._id !== id) return;
+    if (this.directWall) this.openSection('event-wall');
+    else if (this.route.snapshot.fragment === 'event-reviews') this.openSection('event-reviews');
   }
 
   async loadEvent(id: string): Promise<void> {

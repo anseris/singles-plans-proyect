@@ -77,7 +77,8 @@
         [disabled]="!joinedEventsCount()">
         <span><i class="pi pi-communities"></i></span>De mis grupos<strong>{{ joinedEventsCount() }}</strong>
       </button>
-      <button type="button" (click)="eventListViewSelected.emit('saved'); plansRequested.emit()">
+      <button type="button" (click)="eventListViewSelected.emit('saved'); plansRequested.emit()"
+        [disabled]="!favoriteEvents().length">
         <span><i class="pi pi-heart-fill"></i></span>Favoritos<strong>{{ favoriteEvents().length }}</strong>
       </button>
       <button type="button" (click)="eventListViewSelected.emit('attended'); plansRequested.emit()"
@@ -177,73 +178,17 @@
     </div>
     @if (activeSection() === 'events' && !adminView()) {
       <div class="event-list-navigation">
-        @if (showEventViewTabs()) {
+        @if (eventTabs().length) {
           <div class="event-view-tabs" role="tablist" aria-label="Vistas de eventos">
-            @if (joinedEventsCount() > 0) {
+            @for (tab of eventTabs(); track tab.view) {
               <button
                 type="button"
                 role="tab"
-                [attr.aria-selected]="eventListView() === 'groups'"
-                [class.active]="eventListView() === 'groups'"
-                (click)="eventListViewSelected.emit('groups')"
+                [attr.aria-selected]="eventListView() === tab.view"
+                [class.active]="eventListView() === tab.view"
+                (click)="eventListViewSelected.emit(tab.view)"
               >
-                De mis grupos <span>{{ joinedEventsCount() }}</span>
-              </button>
-            }
-            @if (authenticated() && suggestedEventsCount() > 0) {
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="eventListView() === 'suggested'"
-                [class.active]="eventListView() === 'suggested'"
-                (click)="eventListViewSelected.emit('suggested')"
-              >
-                Eventos sugeridos <span>{{ suggestedEventsCount() }}</span>
-              </button>
-            }
-            @if (authenticated()) {
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="eventListView() === 'saved'"
-                [class.active]="eventListView() === 'saved'"
-                (click)="eventListViewSelected.emit('saved')"
-              >
-                Eventos guardados <span>{{ favoriteEvents().length }}</span>
-              </button>
-            }
-            @if (myJoinedEventsCount() > 0) {
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="eventListView() === 'joined'"
-                [class.active]="eventListView() === 'joined'"
-                (click)="eventListViewSelected.emit('joined')"
-              >
-                Eventos que asistiré <span>{{ myJoinedEventsCount() }}</span>
-              </button>
-            }
-
-            @if (authenticated()) {
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="eventListView() === 'waiting'"
-                [class.active]="eventListView() === 'waiting'"
-                (click)="eventListViewSelected.emit('waiting')"
-              >
-                En lista de espera <span>{{ waitingEventsCount() }}</span>
-              </button>
-            }
-            @if (attendedEventsCount() > 0) {
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="eventListView() === 'attended'"
-                [class.active]="eventListView() === 'attended'"
-                (click)="eventListViewSelected.emit('attended')"
-              >
-                Eventos asistidos <span>{{ attendedEventsCount() }}</span>
+                {{ tab.label }} <span>{{ tab.count }}</span>
               </button>
             }
           </div>
@@ -363,12 +308,13 @@
     } @else if (activeSection() === 'events' && !adminView()) {
       @for (day of groupedEvents(); track day.key) {
         <section class="event-day-group">
-          <h3>{{ day.date | date: "EEEE d 'de' MMM" : '' : 'es-ES' }}</h3>
+          <h3>{{ day.date | date: (eventListView() === 'attended' ? "EEEE d 'de' MMM y" : "EEEE d 'de' MMM") : '' : 'es-ES' }}</h3>
           <div class="plan-grid">
             @for (event of day.events; track event._id) {
               <app-event-card
                 [event]="event"
                 [large]="true"
+                [showWall]="authenticated() && eventListView() === 'attended'"
                 [showActions]="authenticated()"
                 [isFavorite]="isFavorite(event)"
                 [favoriteDisabled]="savingFavoriteEventId() !== null"

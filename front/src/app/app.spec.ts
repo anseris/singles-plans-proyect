@@ -18,6 +18,7 @@ import { GroupsService } from './features/groups/data-access/groups.service';
 import type { GroupDetails } from './features/groups/models/group.model';
 import { AdminService } from './features/admin/data-access/admin.service';
 import { TripsService } from './features/trips/data-access/trips.service';
+import { PostsService } from './features/wall/data-access/posts.service';
 import type { TripItem } from './features/trips/models/trip.model';
 
 registerLocaleData(localeEs, 'es-ES');
@@ -134,6 +135,7 @@ describe('App', () => {
       addFavoriteEvent: () => of(undefined),
       removeFavoriteEvent: () => of(undefined),
       eventDetails: () => of(eventDetailsResponse),
+      eventReviews: () => of({ reviews: [], reviewCount: 0, averageRating: 0, canReview: true }),
       eventAttendees: () => of([]),
       eventTeam: () => of(null),
       invitationAccepted: new Subject<string>(),
@@ -151,6 +153,9 @@ describe('App', () => {
         { provide: WaitlistApi, useValue: { request: () => of({ available: true, full: false }) } },
         { provide: LOCALE_ID, useValue: 'es-ES' },
         { provide: AuthService, useValue: auth },
+        { provide: PostsService, useValue: { list: vi.fn(() => of({
+          plan: { title: 'Encuentro', startsAt: '2020-01-01' }, items: [], next: null,
+        })) } },
         { provide: UsersService, useValue: {
           followChanges: new Subject<void>(),
           follows: vi.fn(() => of([])),
@@ -441,6 +446,39 @@ describe('App', () => {
     expect(root.textContent).toContain('Confirmar baja');
   });
 
+  it('pliega valoraciones y muro, y abre este último dentro de la ficha desde su enlace', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    eventDetailsResponse = {
+      ...eventDetailsResponse, startsAt: '2020-01-01T10:00Z', endsAt: '2020-01-01T12:00Z',
+      isEnrolled: true, checkedIn: true,
+    };
+    const path = '/eventos/detalles/event-1';
+    const fixture = await renderApp(path);
+    const root = fixture.nativeElement as HTMLElement;
+    const panels = Array.from(root.querySelectorAll<HTMLDetailsElement>('details.event-panel'));
+    expect(panels.map(panel => panel.id)).toEqual(['event-reviews', 'event-wall']);
+    expect(panels.every(panel => !panel.open)).toBe(true);
+    expect(panels[0].querySelector('summary')?.textContent).toContain('Puntúa el evento');
+    expect(panels[1].querySelector('summary')?.textContent).toContain('Comparte fotos');
+    expect(TestBed.inject(PostsService).list).not.toHaveBeenCalled();
+    expect(root.textContent).not.toContain('Evento no encontrado');
+    panels[0].querySelector('summary')!.click();
+    expect(panels[0].open).toBe(true);
+    expect(panels[1].open).toBe(false);
+    await TestBed.inject(Router).navigateByUrl(path + '/muro');
+    await settle(fixture);
+    expect(root.querySelector<HTMLDetailsElement>('#event-wall')?.open).toBe(true);
+    expect(root.querySelector<HTMLDetailsElement>('#event-reviews')?.open).toBe(false);
+    expect(root.querySelector('app-event-detail-view')).not.toBeNull();
+  });
+
+  it('respeta el enlace directo a valoraciones sin dar acceso al muro a visitantes', async () => {
+    const fixture = await renderApp('/eventos/detalles/event-1#event-reviews');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector<HTMLDetailsElement>('#event-reviews')?.open).toBe(true);
+    expect(root.querySelector('#event-wall')).toBeNull();
+  });
+
   it('distingue ausencias confirmadas de inscripciones sin registrar', async () => {
     currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
     eventDetailsResponse = { ...eventDetailsResponse, endsAt: '2020-01-01T12:00Z' };
@@ -558,6 +596,32 @@ describe('App', () => {
     expect(actions.querySelector('a[href="/seguidos/recibidas/aceptadas"]').textContent).toContain(
       'Ver seguidores',
     );
+  });
+
+  it.each(['event', 'trip'])('abre la notificación de muro de %s y marca su lectura', async (kind) => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const trips = TestBed.inject(TripsService);
+    const notice = {
+      id: 'post1', title: 'Muro · Excursión', read: false, wallPost: true,
+      message: 'Leo ha publicado en el muro.',
+      ...(kind === 'event' ? { eventId: 'plan' } : { tripId: 'plan' }),
+    };
+    vi.mocked(trips.receipts).mockReturnValue(of([notice]));
+    const fixture = await renderApp('/eventos');
+    const app = fixture.componentInstance;
+    expect(app.unread()).toBe(1);
+    app.openNotice(notice);
+    await settle(fixture);
+    expect(trips.receiptAction).toHaveBeenCalledWith('post1', 'read');
+    expect(app.unread()).toBe(0);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    buttons.find(button => button.textContent.trim() === 'Abrir muro')!.click();
+    expect(navigate).toHaveBeenCalledWith(
+      [kind === 'event' ? '/eventos/detalles' : '/viajes/detalles', 'plan', 'muro'],
+      { queryParams: { aviso: 'post1' } },
+    );
+    expect(app.selected()).toBeNull();
   });
 
   it('mantiene la solicitud al cerrarla y permite aceptar o denegar desde la campana', async () => {
@@ -1391,6 +1455,10 @@ describe('App', () => {
     expect(root.querySelector('.plan-summary a[href="/seguidos"]')?.textContent).toContain(
       'Plandeamigos',
     );
+    const wall = root.querySelector('.main-nav a[href="/muro"]');
+    expect(wall?.textContent?.trim()).toBe('Muro');
+    expect(wall?.nextElementSibling?.getAttribute('href')).toBe('/seguidos');
+    expect(root.querySelector('#member-nav a[href="/muro"]')?.textContent?.trim()).toBe('Muro');
     for (const menu of ['.main-nav', '.rail', '#member-nav']) {
       const agenda = root.querySelector(menu + ' a[href="/cuenta/agenda"]');
       expect(agenda?.getAttribute('aria-label') ?? agenda?.textContent?.trim()).toBe('Mi agenda');
@@ -1410,6 +1478,7 @@ describe('App', () => {
     currentUser.set(null);
     fixture.detectChanges();
     expect(root.querySelector('.main-nav a[href="/cuenta/reservas"]')).toBeNull();
+    expect(root.querySelector('.main-nav a[href="/muro"]')).toBeNull();
     expect(root.querySelector('.rail')).toBeNull();
     expect(root.querySelector('#member-nav')).toBeNull();
   });

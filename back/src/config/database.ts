@@ -1,6 +1,7 @@
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { Follow } from '../models/follow.model.js';
+import { Post } from '../models/post.model.js';
 import mongoose from 'mongoose';
 import { AvatarOption } from '../models/avatar-option.model.js';
 import { ChatConversation } from '../models/chat-conversation.model.js';
@@ -38,6 +39,7 @@ export async function connectDatabase(): Promise<void> {
   for (const collectionName of [
     'users',
     'follows',
+    'posts',
     'waitlists',
     'groups',
     'groupmemberships',
@@ -64,6 +66,7 @@ export async function connectDatabase(): Promise<void> {
   await Promise.all([
     User.createIndexes(),
     Follow.createIndexes(),
+    Post.createIndexes(),
     Waitlist.createIndexes(),
     Group.createIndexes(),
     GroupInterest.createIndexes(),

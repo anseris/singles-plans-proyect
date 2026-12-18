@@ -27,6 +27,7 @@ export interface PaymentNotice {
   coorganizerInvite?: boolean;
   followRequest?: boolean;
   waitlist?: boolean;
+  wallPost?: boolean;
   tripId?: string;
   cancelled?: boolean;
   eventId?: string;
