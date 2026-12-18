@@ -17,6 +17,15 @@ export interface ReportedPost {
   reports: { reporter: AdminUserRef | null; reason: string }[];
 }
 
+export interface ReportedComment {
+  _id: string;
+  postId: string;
+  author: AdminUserRef | null;
+  text: string;
+  revision: number;
+  reports: { reporter: AdminUserRef | null; reason: string }[];
+}
+
 export interface AdminReport {
   _id: string;
   reporter: AdminUserRef | null;

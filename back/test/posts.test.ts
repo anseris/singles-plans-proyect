@@ -36,6 +36,89 @@ describe('Muro de experiencias', () => {
   beforeEach(resetDatabase);
   after(teardownTestApi);
 
+  test('comentarios y reacciones respetan acceso, bloqueos, reintentos y moderación', async () => {
+    const [author, reader, third, outsider, admin] = await Promise.all([
+      createTestUser(), createTestUser(), createTestUser(), createTestUser(), createTestUser({ role: 'admin' }),
+    ]);
+    const { experience } = await attended(author._id, reader._id, third._id);
+    const created = await api(path, { method: 'POST', token: tokenFor(author), body: { ...draft, experience } });
+    const url = path + '/' + created.body.id;
+    const token = tokenFor(reader);
+    const comment = (requestId: string, text = 'Una buena experiencia') => api(url + '/comments', {
+      method: 'POST', token, body: { text, requestId },
+    });
+
+    const key = 'f7f10d1c-4a46-41b6-9588-e7cb81f644b0';
+    assert.deepEqual((await Promise.all([comment(key), comment(key)])).map(result => result.status).sort(), [200, 201]);
+    assert.equal((await comment(key, 'Otro texto')).status, 409);
+    assert.equal((await comment('a9d51730-ef40-4f4c-9e2b-6e129ab97887')).status, 201);
+    assert.equal((await api(url + '/comments', { method: 'POST', token: tokenFor(outsider),
+      body: { requestId: key, text: 'No asistí' } })).status, 404);
+    const react = (access: string, kind: string | null) => api(url + '/reaction', {
+      method: 'PUT', token: access, body: { kind },
+    });
+    assert.equal((await react(token, 'like')).status, 204);
+    assert.equal((await react(token, 'love')).status, 204);
+    assert.equal((await react(tokenFor(third), 'funny')).status, 204);
+    const interactions = (access: string) => api(url + '/interactions', { token: access });
+    let data = (await interactions(tokenFor(author))).body;
+    assert.equal(data.comments.length, 2);
+    assert.deepEqual(data.counts, { like: 0, love: 1, funny: 1 });
+    const commentId = data.comments[0]._id;
+    await UserBlock.create({ blocker: third._id, blocked: reader._id });
+    data = (await interactions(tokenFor(third))).body;
+    assert.equal(data.comments.length, 0);
+    assert.equal(data.counts.love, 0);
+    assert.equal((await api(url + '/comments/' + commentId + '/report', {
+      method: 'POST', token: tokenFor(third), body: { reason: 'Prueba' },
+    })).status, 404);
+    const reportUrl = url + '/comments/' + commentId + '/report';
+    const report = () => api(reportUrl, { method: 'POST', token: tokenFor(author), body: { reason: 'Prueba' } });
+    assert.deepEqual((await Promise.all([report(), report()])).map(result => result.status).sort(), [201, 404]);
+    assert.equal((await interactions(tokenFor(author))).body.comments.length, 1);
+    const adminToken = tokenFor(admin);
+    assert.equal((await api('/api/admin/post-comments/reports', { token })).status, 403);
+    const [reported] = (await api('/api/admin/post-comments/reports', { token: adminToken })).body;
+    assert.equal(reported._id, commentId);
+    const reviewUrl = '/api/admin/posts/' + created.body.id + '/comments/' + commentId + '/review';
+    assert.equal((await api(reviewUrl, { method: 'POST', token: adminToken, body: { action: 'remove', reports: 2, revision: reported.revision } })).status, 409);
+    assert.equal((await api(reviewUrl, { method: 'POST', token: adminToken, body: { action: 'remove', reports: 1, revision: reported.revision } })).status, 204);
+    assert.equal((await comment(key)).status, 200);
+    assert.equal((await interactions(token)).body.comments.length, 1);
+    assert.equal((await api(url + '/comments/' + (await interactions(token)).body.comments[0]._id, {
+      method: 'DELETE', token: tokenFor(author),
+    })).status, 404);
+    assert.equal((await react(token, null)).status, 204);
+    assert.equal((await interactions(token)).body.mine, null);
+    await api(url, { method: 'PATCH', token: tokenFor(author), body: { ...draft, experience, audience: 'private' } });
+    assert.equal((await interactions(token)).status, 404);
+    assert.equal((await react(token, 'like')).status, 404);
+  });
+
+  test('el borrado de cuenta retira sus interacciones y denuncias sin eliminar las ajenas', async () => {
+    const [author, commenter, reporter] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
+    const { experience } = await attended(author._id, commenter._id, reporter._id);
+    const created = await api(path, { method: 'POST', token: tokenFor(author), body: { ...draft, experience } });
+    const url = path + '/' + created.body.id;
+    const submit = (user: typeof author, requestId: string) => api(url + '/comments', {
+      method: 'POST', token: tokenFor(user), body: { text: 'Comentario de prueba', requestId },
+    });
+    await submit(author, 'f7f10d1c-4a46-41b6-9588-e7cb81f644b0');
+    await submit(commenter, 'a9d51730-ef40-4f4c-9e2b-6e129ab97887');
+    await api(url + '/reaction', { method: 'PUT', token: tokenFor(commenter), body: { kind: 'like' } });
+    const data = (await api(url + '/interactions', { token: tokenFor(author) })).body;
+    await api(url + '/comments/' + data.comments[0]._id + '/report', {
+      method: 'POST', token: tokenFor(reporter), body: { reason: 'Prueba' },
+    });
+    assert.equal((await api('/api/auth/me', { method: 'DELETE', token: tokenFor(reporter) })).status, 204);
+    assert.equal((await api('/api/auth/me', { method: 'DELETE', token: tokenFor(commenter) })).status, 204);
+    const post = await Post.findById(created.body.id).lean();
+    assert.equal(post?.comments.length, 1);
+    assert.equal(post?.comments[0].reports.length, 0);
+    assert.equal(post?.reactions.length, 0);
+    assert.equal(post?.commentRequests.length, 1);
+  });
+
   test('la campana avisa solo a los demás asistentes y la lectura es individual', async () => {
     const [author, first, second, absent] = await Promise.all(
       Array.from({ length: 4 }, () => createTestUser()),

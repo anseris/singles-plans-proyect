@@ -10,7 +10,15 @@ import { UserAvatar } from '../../../../shared/components/user-avatar/user-avata
 import { UiButton } from '../../../../shared/design-system';
 import { PhotoPicker } from '../../components/photo-picker/photo-picker';
 import { PostsService } from '../../data-access/posts.service';
-import type { Post, PostPage } from '../../models/post.model';
+import type { Post, PostInteractions, PostPage, ReactionKind } from '../../models/post.model';
+
+function newRequestId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 @Component({
   selector: 'app-wall',
@@ -57,6 +65,20 @@ export class WallPage {
   audience = '';
   reason = '';
   private generation = 0;
+  readonly interactions = signal<Record<string, PostInteractions>>({});
+  readonly interactionLoading = signal<Record<string, boolean>>({});
+  readonly interactionLoadErrors = signal<Record<string, string>>({});
+  readonly interactionBusy = signal(false);
+  readonly interactionError = signal('');
+  readonly commentReport = signal('');
+  readonly reactionOptions: { kind: ReactionKind; label: string; emoji: string }[] = [
+    { kind: 'like', label: 'Me gusta', emoji: '👍' },
+    { kind: 'love', label: 'Me encanta', emoji: '❤️' },
+    { kind: 'funny', label: 'Me divierte', emoji: '😄' },
+  ];
+  commentText: Record<string, string> = {};
+  commentReason = '';
+  private requests: Record<string, { text: string; id: string }> = {};
 
   constructor() {
     effect(() => {
@@ -67,6 +89,14 @@ export class WallPage {
         this.generation++;
         this.plan.set(null);
         this.posts.set([]);
+        this.interactions.set({});
+        this.interactionLoading.set({});
+        this.interactionLoadErrors.set({});
+        this.interactionBusy.set(false);
+        this.interactionError.set('');
+        this.commentText = {};
+        this.requests = {};
+        this.commentReport.set('');
         this.next.set(null);
         this.loading.set(false);
         this.saving.set(false);
@@ -76,8 +106,69 @@ export class WallPage {
     });
   }
 
+  async loadInteractions(id: string) {
+    const generation = this.generation;
+    if (this.interactionLoading()[id]) return;
+    this.interactionLoading.update(items => ({ ...items, [id]: true }));
+    this.interactionLoadErrors.update(items => ({ ...items, [id]: '' }));
+    try {
+      const data = await firstValueFrom(this.api.interactions(id));
+      if (generation === this.generation) this.interactions.update(items => ({ ...items, [id]: data }));
+    } catch (error) {
+      if (generation === this.generation) {
+        const message = error instanceof HttpErrorResponse ? error.error?.message : '';
+        this.interactionLoadErrors.update(items => ({
+          ...items, [id]: message || 'No se pudieron cargar los comentarios y reacciones.',
+        }));
+      }
+    } finally {
+      if (generation === this.generation) {
+        this.interactionLoading.update(items => ({ ...items, [id]: false }));
+      }
+    }
+  }
+
+  async interact(id: string, action: 'comment' | 'delete' | 'report' | 'react', value?: string) {
+    if (this.interactionBusy()) return;
+    const generation = this.generation;
+    this.interactionBusy.set(true);
+    this.interactionError.set('');
+    try {
+      if (action === 'comment') {
+        const text = this.commentText[id]?.trim();
+        if (!text) return;
+        if (this.requests[id]?.text !== text) this.requests[id] = { text, id: newRequestId() };
+        await firstValueFrom(this.api.comment(id, text, this.requests[id].id));
+        if (generation !== this.generation) return;
+        delete this.requests[id];
+        this.commentText[id] = '';
+      } else if (action === 'delete' && value) {
+        await firstValueFrom(this.api.deleteComment(id, value));
+      } else if (action === 'report' && value) {
+        await firstValueFrom(this.api.reportComment(id, value, this.commentReason.trim()));
+        this.commentReport.set('');
+        this.commentReason = '';
+      } else if (action === 'react') {
+        const kind = this.reactionOptions.find(option => option.kind === value)?.kind;
+        if (!kind) return;
+        await firstValueFrom(this.api.react(id, this.interactions()[id]?.mine === kind ? null : kind));
+      }
+      if (generation === this.generation) await this.loadInteractions(id);
+    } catch (error) {
+      if (generation === this.generation) this.interactionError.set(
+        error instanceof HttpErrorResponse && error.error?.message || 'No se pudo completar la operación.',
+      );
+    } finally {
+      if (generation === this.generation) this.interactionBusy.set(false);
+    }
+  }
+
   async load(before?: string) {
     const generation = ++this.generation;
+    this.interactionBusy.set(false);
+    this.interactionLoading.set({});
+    this.interactionLoadErrors.set({});
+    if (!before) this.interactions.set({});
     this.loading.set(true);
     this.error.set('');
     try {
@@ -86,6 +177,9 @@ export class WallPage {
       this.plan.set(page.plan);
       this.posts.update((items) => (before ? [...items, ...page.items] : page.items));
       this.next.set(page.next);
+      for (const post of this.posts()) {
+        if (!this.interactions()[post._id]) void this.loadInteractions(post._id);
+      }
     } catch (error) {
       if (this.generation !== generation) return;
       if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status)) {

@@ -1,10 +1,20 @@
-label {
-  display: grid;
-  gap: 6px;
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--sea);
+  font: inherit;
   font-weight: 600;
 }
-input {
-  max-width: 100%;
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 div {
   display: flex;

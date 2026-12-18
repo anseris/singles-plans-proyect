@@ -123,6 +123,47 @@ button:disabled {
 .actions {
   margin-top: 12px;
 }
+.interactions {
+  border-top: 1px solid #dce8e5;
+  margin-top: 16px;
+}
+.reaction {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.reaction[aria-pressed='true'] {
+  background: var(--mist);
+}
+.reaction::after {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  z-index: 1;
+  width: max-content;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--night);
+  color: white;
+  content: attr(data-tooltip);
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+.reaction:hover::after,
+.reaction:focus-visible::after {
+  opacity: 1;
+}
+.comment {
+  border-bottom: 1px solid #dce8e5;
+  padding: 8px 0;
+}
 .danger,
 [role='alert'] {
   color: #9c2537;

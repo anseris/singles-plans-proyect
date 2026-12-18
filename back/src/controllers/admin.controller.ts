@@ -836,14 +836,19 @@ export async function listUsers(req: Request, res: Response): Promise<void> {
 }
 
 export async function countPendingNotifications(_req: Request, res: Response): Promise<void> {
-  const [payments, events, reports, bookings, posts] = await Promise.all([
+  const [payments, events, reports, bookings, posts, comments] = await Promise.all([
     pendingPayments(),
     Event.countDocuments({ status: 'pending' }),
     UserReport.countDocuments({ status: 'pending' }),
     TripBooking.countDocuments({ adminPending: true }),
     Post.countDocuments({ 'reports.0': { $exists: true } }),
+    Post.aggregate<{ count: number }>([
+      { $unwind: '$comments' },
+      { $match: { 'comments.reports.0': { $exists: true } } },
+      { $count: 'count' },
+    ]),
   ]);
-  res.json({ payments, total: events + reports + bookings + posts + payments.trips + payments.events });
+  res.json({ payments, total: events + reports + bookings + posts + (comments[0]?.count ?? 0) + payments.trips + payments.events });
 }
 
 export async function listReports(_req: Request, res: Response, next: NextFunction): Promise<void> {

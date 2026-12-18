@@ -73,6 +73,9 @@
     @if (error() && !deleting() && !reporting()) {
       <p role="alert">{{ error() }}</p>
     }
+    @if (interactionError()) {
+      <p role="alert">{{ interactionError() }}</p>
+    }
     @for (post of posts(); track post._id) {
       <article>
         <div class="byline">
@@ -140,6 +143,62 @@
               <button (click)="cancel(); reporting.set(post._id)">Denunciar</button>
             }
           </div>
+        }
+        @if (vm.user() && !reporting() && !deleting()) {
+          <section class="interactions" aria-label="Comentarios y reacciones">
+            @if (interactions()[post._id]; as social) {
+              <div class="actions reactions">
+                @for (option of reactionOptions; track option.kind) {
+                  <button type="button" class="reaction" [disabled]="interactionBusy() || interactionLoading()[post._id]"
+                    [attr.aria-pressed]="social.mine === option.kind"
+                    [attr.aria-label]="option.label + ': ' + social.counts[option.kind]"
+                    [attr.data-tooltip]="option.label"
+                    (click)="interact(post._id, 'react', option.kind)">
+                    <span aria-hidden="true">{{ option.emoji }}</span>
+                    <span aria-hidden="true">{{ social.counts[option.kind] }}</span>
+                  </button>
+                }
+              </div>
+              <h3>Comentarios</h3>
+              @for (comment of social.comments; track comment._id) {
+                <div class="comment">
+                  <strong>{{ comment.author.name }}</strong>
+                  <small> · <time [attr.datetime]="comment.createdAt">{{ comment.createdAt | date: 'dd/MM/y, HH:mm' }}</time></small>
+                  <p class="message">{{ comment.text }}</p>
+                  @if (comment.author._id === vm.user()?.id) {
+                    <button type="button" [disabled]="interactionBusy()" (click)="interact(post._id, 'delete', comment._id)">Eliminar comentario</button>
+                  } @else if (commentReport() === comment._id) {
+                    <form (ngSubmit)="interact(post._id, 'report', comment._id)">
+                      <label>Motivo de la denuncia
+                        <textarea name="commentReason" [(ngModel)]="commentReason" maxlength="2000" required></textarea>
+                      </label>
+                      <div class="actions">
+                        <button type="submit" [disabled]="interactionBusy() || !commentReason.trim()">Enviar denuncia</button>
+                        <button type="button" (click)="commentReport.set(''); commentReason = ''">Cancelar</button>
+                      </div>
+                    </form>
+                  } @else {
+                    <button type="button" (click)="commentReport.set(comment._id); commentReason = ''">Denunciar comentario</button>
+                  }
+                </div>
+              } @empty {
+                <p>No hay comentarios visibles.</p>
+              }
+              <form (ngSubmit)="interact(post._id, 'comment')">
+                <label>Escribe un comentario
+                  <textarea name="comment" [(ngModel)]="commentText[post._id]" maxlength="2000" required></textarea>
+                </label>
+                <button type="submit" [disabled]="interactionBusy() || !commentText[post._id]?.trim()">Publicar comentario</button>
+              </form>
+            }
+            @if (interactionLoading()[post._id]) {
+              <p role="status">Cargando comentarios y reacciones…</p>
+            }
+            @if (interactionLoadErrors()[post._id]; as loadError) {
+              <p role="alert">{{ loadError }}</p>
+              <button type="button" (click)="loadInteractions(post._id)">Reintentar</button>
+            }
+          </section>
         }
       </article>
     } @empty {

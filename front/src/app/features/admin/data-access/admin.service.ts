@@ -6,7 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type { AvatarOption } from '../../account/models/avatar-option.model';
-import type { AdminReport, ReportedPost } from '../models/admin-report.model';
+import type { AdminReport, ReportedComment, ReportedPost } from '../models/admin-report.model';
 import type {
   AdminTrip,
   AdminTripCategory,
@@ -120,6 +120,17 @@ export class AdminService {
     return this.http.post<void>('/api/admin/posts/' + post._id + '/review', {
       action, updatedAt: post.updatedAt, reports: post.reports.length,
     });
+  }
+
+  reportedComments() {
+    return this.http.get<ReportedComment[]>('/api/admin/post-comments/reports');
+  }
+
+  reviewComment(comment: ReportedComment, action: 'keep' | 'remove') {
+    return this.http.post<void>(
+      '/api/admin/posts/' + comment.postId + '/comments/' + comment._id + '/review',
+      { action, reports: comment.reports.length, revision: comment.revision },
+    );
   }
 
   listReports(): Observable<AdminReport[]> {

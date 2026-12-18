@@ -1,13 +1,15 @@
-<label>
-  Añadir fotos
-  <input
-    type="file"
-    multiple
-    accept="image/jpeg,image/png,image/webp"
-    [disabled]="busy()"
-    (change)="attach($any($event.target))"
-  />
-</label>
+<input
+  #fileInput
+  type="file"
+  multiple
+  accept="image/jpeg,image/png,image/webp"
+  [disabled]="busy()"
+  hidden
+  (change)="attach(fileInput)"
+/>
+<button type="button" class="attach" [disabled]="busy()" (click)="fileInput.click()">
+  <i class="pi pi-paperclip" aria-hidden="true"></i> Adjuntar imagen
+</button>
 @if (busy()) {
   <p role="status">Preparando fotos…</p>
 }

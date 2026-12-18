@@ -46,6 +46,32 @@
     <p>No hay publicaciones pendientes de revisión.</p>
   }
 }
-@if (error() || posts.error()) {
-  <p-button label="Actualizar" (onClick)="posts.reload(); error.set(''); removing.set('')" />
+<h3>Comentarios denunciados</h3>
+@if (comments.isLoading()) {
+  <p role="status">Cargando comentarios…</p>
+} @else if (comments.error()) {
+  <p role="alert">No se pudieron cargar los comentarios.</p>
+} @else {
+  @for (comment of comments.value(); track comment._id) {
+    <article>
+      <strong>{{ comment.author?.name || 'Usuario eliminado' }}</strong>
+      <p>{{ comment.text }}</p>
+      @for (report of comment.reports; track $index) {
+        <p><strong>{{ report.reporter?.name || 'Usuario' }}</strong> · {{ report.reason }}</p>
+      }
+      @if (removingComment() === comment._id) {
+        <p>¿Eliminar el comentario de forma permanente?</p>
+        <p-button label="Confirmar eliminación" severity="danger" [disabled]="saving()" (onClick)="reviewComment(comment, 'remove')" />
+        <p-button label="Cancelar" severity="secondary" (onClick)="removingComment.set('')" />
+      } @else {
+        <p-button label="Mantener comentario" [disabled]="saving()" (onClick)="reviewComment(comment, 'keep')" />
+        <p-button label="Eliminar comentario" severity="danger" [disabled]="saving()" (onClick)="removingComment.set(comment._id)" />
+      }
+    </article>
+  } @empty {
+    <p>No hay comentarios pendientes de revisión.</p>
+  }
+}
+@if (error() || posts.error() || comments.error()) {
+  <p-button label="Actualizar" (onClick)="posts.reload(); comments.reload(); error.set(''); removing.set(''); removingComment.set('')" />
 }

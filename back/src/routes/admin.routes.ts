@@ -1,7 +1,7 @@
 import { listBookings, bookingDetails, updateBooking, contactBooking, addBookingDocument, removeBookingDocument, downloadBookingDocument } from '../controllers/admin-bookings.controller.js';
 import { listPayments, paymentAction } from '../controllers/admin-payments.controller.js';
 import { Router } from 'express';
-import { reportedPosts, reviewPost } from '../controllers/posts.controller.js';
+import { reportedComments, reportedPosts, reviewComment, reviewPost } from '../controllers/posts.controller.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 import { uploadAvatar } from '../middleware/upload.middleware.js';
 import { uploadTripDocument } from '../services/trip-documents.js';
@@ -52,6 +52,8 @@ const router = Router();
 router.use(requireAuth, requireAdmin);
 router.get('/posts/reports', reportedPosts);
 router.post('/posts/:id/review', reviewPost);
+router.get('/post-comments/reports', reportedComments);
+router.post('/posts/:id/comments/:commentId/review', reviewComment);
 router.get('/users', listUsers);
 router.post('/users/:id/contact', contactUser);
 router.get('/payments/:kind', listPayments);

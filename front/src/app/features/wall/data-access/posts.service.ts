@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { PostDraft, PostPage } from '../models/post.model';
+import type { PostDraft, PostInteractions, PostPage, ReactionKind } from '../models/post.model';
 
 @Injectable({ providedIn: 'root' })
 export class PostsService {
@@ -23,5 +23,25 @@ export class PostsService {
 
   report(id: string, reason: string) {
     return this.http.post(this.url + '/' + id + '/report', { reason });
+  }
+
+  interactions(id: string) {
+    return this.http.get<PostInteractions>(this.url + '/' + id + '/interactions');
+  }
+
+  comment(id: string, text: string, requestId: string) {
+    return this.http.post(this.url + '/' + id + '/comments', { text, requestId });
+  }
+
+  deleteComment(id: string, commentId: string) {
+    return this.http.delete(this.url + '/' + id + '/comments/' + commentId);
+  }
+
+  reportComment(id: string, commentId: string, reason: string) {
+    return this.http.post(this.url + '/' + id + '/comments/' + commentId + '/report', { reason });
+  }
+
+  react(id: string, kind: ReactionKind | null) {
+    return this.http.put(this.url + '/' + id + '/reaction', { kind });
   }
 }

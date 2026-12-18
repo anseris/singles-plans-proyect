@@ -18,3 +18,16 @@ export interface PostPage {
   items: Post[];
   next: string | null;
 }
+
+export type ReactionKind = 'like' | 'love' | 'funny';
+
+export interface PostInteractions {
+  comments: {
+    _id: string;
+    author: { _id: string; name: string; avatarUrl?: string };
+    text: string;
+    createdAt: string;
+  }[];
+  counts: Record<ReactionKind, number>;
+  mine: ReactionKind | null;
+}

@@ -6,8 +6,24 @@ describe('PhotoPicker', () => {
     const fixture = TestBed.createComponent(PhotoPicker);
     fixture.componentRef.setInput('photos', ['primera', 'segunda']);
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('button').click();
+    fixture.nativeElement.querySelector('button[aria-label="Quitar foto 1"]').click();
     expect(fixture.componentInstance.photos()).toEqual(['segunda']);
+  });
+
+  it('abre el selector múltiple desde el botón Adjuntar imagen', () => {
+    const fixture = TestBed.createComponent(PhotoPicker);
+    fixture.componentRef.setInput('photos', []);
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    const open = vi.spyOn(input, 'click');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button.attach');
+    expect(button.textContent).toContain('Adjuntar imagen');
+    expect(input.multiple).toBe(true);
+    button.click();
+    expect(open).toHaveBeenCalledOnce();
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
   });
 
   it('conserva las fotos anteriores si falla una nueva selección', async () => {

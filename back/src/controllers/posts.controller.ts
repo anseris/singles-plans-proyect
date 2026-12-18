@@ -1,5 +1,6 @@
 import type { Response, NextFunction } from 'express';
-import type { Types } from 'mongoose';
+import { Types } from 'mongoose';
+import { createHash } from 'node:crypto';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { Post } from '../models/post.model.js';
 import { User } from '../models/user.model.js';
@@ -52,7 +53,7 @@ export async function listPosts(req: AuthenticatedRequest, res: Response) {
     ...link.filter,
     ...await visibleTo(req.auth!.userId),
     ...(before ? { _id: { $lt: before } } : {}),
-  }).sort({ _id: -1 }).limit(limit + 1).select('-reports')
+  }).sort({ _id: -1 }).limit(limit + 1).select('-reports -comments -reactions -commentRequests')
     .populate<{ author: { _id: Types.ObjectId; name: string; avatarUrl?: string } | null }>({
       path: 'author', select: 'name avatarUrl', match: { deactivatedAt: null },
     })
@@ -63,6 +64,115 @@ export async function listPosts(req: AuthenticatedRequest, res: Response) {
     experience: req.query['experience'], experienceTitle: link.plan.title,
   }));
   res.json({ plan: link.plan, items, next: rows.length > limit ? rows[limit - 1]._id : null });
+}
+
+async function accessiblePost(id: unknown, user: string) {
+  if (!validId(id)) return null;
+  const post = await Post.findById(id).select('event trip').lean();
+  if (!post) return null;
+  const link = await linkedPlan(post.event ? 'event:' + post.event : 'trip:' + post.trip, user);
+  if (!link) return null;
+  return { _id: id, ...link.filter, ...await visibleTo(user) };
+}
+
+export async function postInteractions(req: AuthenticatedRequest, res: Response) {
+  const user = req.auth!.userId;
+  const filter = await accessiblePost(req.params['id'], user);
+  if (!filter) return notFound(res);
+  const [blocked, inactive, post] = await Promise.all([
+    getBlockedUserIdsForViewer(user),
+    User.distinct('_id', { deactivatedAt: { $ne: null } }),
+    Post.findOne(filter).select('comments reactions')
+      .populate<{ comments: { _id: Types.ObjectId; author: { _id: Types.ObjectId; name: string; avatarUrl?: string } | null; text: string; createdAt: Date; reports: { reporter: Types.ObjectId }[] }[] }>({
+        path: 'comments.author', select: 'name avatarUrl', match: { deactivatedAt: null },
+      }).lean(),
+  ]);
+  if (!post) return notFound(res);
+  for (const id of inactive) blocked.add(String(id));
+  const comments = post.comments.filter(comment => comment.author &&
+    !blocked.has(String(comment.author._id)) &&
+    !comment.reports.some(report => String(report.reporter) === user))
+    .map(comment => ({ _id: comment._id, author: comment.author, text: comment.text, createdAt: comment.createdAt }));
+  const reactions = post.reactions.filter(reaction => !blocked.has(String(reaction.user)));
+  res.json({
+    comments,
+    counts: {
+      like: reactions.filter(reaction => reaction.kind === 'like').length,
+      love: reactions.filter(reaction => reaction.kind === 'love').length,
+      funny: reactions.filter(reaction => reaction.kind === 'funny').length,
+    },
+    mine: reactions.find(reaction => String(reaction.user) === user)?.kind ?? null,
+  });
+}
+
+export async function addComment(req: AuthenticatedRequest, res: Response) {
+  const user = req.auth!.userId;
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  const requestId = req.body?.requestId;
+  if (!text || text.length > 2000 || typeof requestId !== 'string' ||
+      !/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(requestId)) {
+    return res.status(400).json({ message: 'Revisa el comentario y el identificador de envío.' });
+  }
+  const filter = await accessiblePost(req.params['id'], user);
+  if (!filter) return notFound(res);
+  const hash = createHash('sha256').update(text).digest('hex');
+  const result = await Post.updateOne({
+    ...filter, commentRequests: { $not: { $elemMatch: { author: user, requestId } } },
+  }, { $push: { comments: { author: user, requestId, text }, commentRequests: { author: user, requestId, hash } } }, { timestamps: false, runValidators: true });
+  if (result.modifiedCount) return res.status(201).json({ message: 'Comentario publicado.' });
+  const existing = await Post.findOne({ ...filter, commentRequests: { $elemMatch: { author: user, requestId } } })
+    .select('commentRequests').lean();
+  if (!existing) return notFound(res);
+  const request = existing.commentRequests.find(item => String(item.author) === user && item.requestId === requestId);
+  if (request?.hash !== hash) return res.status(409).json({ message: 'El identificador ya corresponde a otro comentario.' });
+  return res.status(200).json({ message: 'Comentario ya publicado.' });
+}
+
+export async function deleteComment(req: AuthenticatedRequest, res: Response) {
+  const user = req.auth!.userId;
+  const id = req.params['commentId'];
+  const filter = await accessiblePost(req.params['id'], user);
+  if (!filter || !validId(id)) return notFound(res);
+  const result = await Post.updateOne({ ...filter, comments: { $elemMatch: { _id: id, author: user } } },
+    { $pull: { comments: { _id: id, author: user } } }, { timestamps: false });
+  if (!result.modifiedCount) return notFound(res);
+  return res.status(204).end();
+}
+
+export async function reportComment(req: AuthenticatedRequest, res: Response) {
+  const user = req.auth!.userId;
+  const id = req.params['commentId'];
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (!reason || reason.length > 2000) return res.status(400).json({ message: 'Indica el motivo de la denuncia en un máximo de 2000 caracteres.' });
+  const filter = await accessiblePost(req.params['id'], user);
+  if (!filter || !validId(id)) return notFound(res);
+  const blocked = await getBlockedUserIdsForViewer(user);
+  const inactive = await User.distinct('_id', { deactivatedAt: { $ne: null } });
+  const result = await Post.updateOne({
+    ...filter,
+    comments: { $elemMatch: { _id: id, author: { $nin: [user, ...blocked, ...inactive] }, 'reports.reporter': { $ne: user } } },
+  }, { $push: { 'comments.$.reports': { reporter: user, reason } }, $inc: { 'comments.$.revision': 1 } }, { timestamps: false });
+  if (!result.modifiedCount) return notFound(res);
+  return res.status(201).json({ message: 'Denuncia enviada.' });
+}
+
+export async function setReaction(req: AuthenticatedRequest, res: Response) {
+  const user = req.auth!.userId;
+  const kind = req.body?.kind;
+  if (kind !== null && !['like', 'love', 'funny'].includes(kind)) {
+    return res.status(400).json({ message: 'Reacción no válida.' });
+  }
+  const filter = await accessiblePost(req.params['id'], user);
+  if (!filter) return notFound(res);
+  const userId = new Types.ObjectId(user);
+  const result = await Post.updateOne(filter, [{
+    $set: { reactions: { $concatArrays: [
+      { $filter: { input: { $ifNull: ['$reactions', []] }, as: 'reaction', cond: { $ne: ['$$reaction.user', userId] } } },
+      kind === null ? [] : [{ user: userId, kind }],
+    ] } },
+  }], { timestamps: false, updatePipeline: true });
+  if (!result.matchedCount) return notFound(res);
+  return res.status(204).end();
 }
 
 export async function deletePost(req: AuthenticatedRequest, res: Response) {
@@ -157,4 +267,34 @@ export async function reviewPost(req: AuthenticatedRequest, res: Response) {
     : (await Post.updateOne(filter, { $set: { reports: [] } }, { timestamps: false })).matchedCount;
   if (!changed) return res.status(409).json({ message: 'La publicación ha cambiado. Actualiza la lista.' });
   res.status(204).end();
+}
+
+export async function reportedComments(_req: AuthenticatedRequest, res: Response) {
+  const posts = await Post.find({ 'comments.reports.0': { $exists: true } })
+    .select('comments audience').populate('comments.author', 'name')
+    .populate('comments.reports.reporter', 'name').sort({ _id: 1 }).lean();
+  const comments = posts.flatMap(post => post.comments.filter(comment => comment.reports.length)
+    .map(comment => ({
+      postId: post._id, _id: comment._id, author: comment.author,
+      text: post.audience === 'private' ? 'La publicación ahora es privada.' : comment.text,
+      reports: comment.reports, revision: comment.revision,
+    })));
+  res.json(comments.slice(0, 5));
+}
+
+export async function reviewComment(req: AuthenticatedRequest, res: Response) {
+  const id = req.params['id'];
+  const commentId = req.params['commentId'];
+  const { action, reports, revision } = req.body ?? {};
+  if (!validId(id) || !validId(commentId) || !['keep', 'remove'].includes(action) ||
+      !Number.isInteger(reports) || reports < 1 || !Number.isInteger(revision) || revision < 1) {
+    return res.status(400).json({ message: 'Revisión no válida.' });
+  }
+  const filter = { _id: id, comments: { $elemMatch: { _id: commentId, revision, reports: { $size: reports } } } };
+  const update = action === 'remove'
+    ? { $pull: { comments: { _id: new Types.ObjectId(commentId) } } }
+    : { $set: { 'comments.$.reports': [] }, $inc: { 'comments.$.revision': 1 } };
+  const result = await Post.updateOne(filter, update, { timestamps: false });
+  if (!result.modifiedCount) return res.status(409).json({ message: 'El comentario ha cambiado. Actualiza la lista.' });
+  return res.status(204).end();
 }

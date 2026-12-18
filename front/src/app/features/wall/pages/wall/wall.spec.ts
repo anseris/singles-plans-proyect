@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { PostsService } from '../../data-access/posts.service';
 import type { PostPage } from '../../models/post.model';
@@ -31,6 +31,11 @@ describe('Muro de experiencias', () => {
       ),
       save: vi.fn(() => of({})),
       report: vi.fn(() => of({})),
+      interactions: vi.fn(() => of({
+        comments: [], counts: { like: 0, love: 0, funny: 0 }, mine: null,
+      })),
+      comment: vi.fn((_id: string, _text: string, _requestId: string) => of({})),
+      react: vi.fn(() => of({})),
     };
     TestBed.configureTestingModule({
       imports: [WallPage],
@@ -93,5 +98,56 @@ describe('Muro de experiencias', () => {
     await pending;
     expect(wall.posts()).toEqual([]);
     expect(fixture.nativeElement.textContent).toContain('Inicia sesión');
+  });
+
+  it('reutiliza el identificador al reintentar un comentario y permite reaccionar', async () => {
+    const { fixture, wall, api } = render();
+    await fixture.whenStable();
+    await wall.loadInteractions('p');
+    wall.commentText['p'] = 'Comentario';
+    api.comment.mockReturnValueOnce(throwError(() => new Error('red')));
+    await wall.interact('p', 'comment');
+    expect(wall.interactionError()).toBeTruthy();
+    await wall.interact('p', 'comment');
+    expect(api.comment.mock.calls[0][2]).toBe(api.comment.mock.calls[1][2]);
+    expect(wall.commentText['p']).toBe('');
+    await wall.interact('p', 'react', 'love');
+    expect(api.react).toHaveBeenCalledWith('p', 'love');
+  });
+
+  it('carga las interacciones directamente y muestra emoticonos accesibles', async () => {
+    const { fixture, api } = render();
+    await fixture.whenStable();
+    expect(api.interactions).toHaveBeenCalledWith('p');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.reaction').length).toBe(3);
+    });
+    expect(fixture.nativeElement.textContent).not.toContain('Ver comentarios y reacciones');
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.reaction'));
+    expect(buttons.map(button => button.dataset['tooltip'])).toEqual([
+      'Me gusta', 'Me encanta', 'Me divierte',
+    ]);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Me gusta: 0');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(buttons[0].textContent).toContain('👍');
+    buttons[1].click();
+    await fixture.whenStable();
+    expect(api.react).toHaveBeenCalledWith('p', 'love');
+  });
+
+  it('permite reintentar la carga automática si falla', async () => {
+    const { fixture, wall, api } = render();
+    await fixture.whenStable();
+    api.interactions.mockReturnValueOnce(throwError(() => new Error('red')));
+    await wall.load();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.interactions [role=alert]').textContent)
+      .toContain('No se pudieron cargar');
+    fixture.nativeElement.querySelector('.interactions button').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.reaction').length).toBe(3);
   });
 });

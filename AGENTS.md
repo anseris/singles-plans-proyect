@@ -140,6 +140,9 @@ Los prefijos de la tabla van detrás de `/api`. Para parámetros, cuerpos de pet
 
 ### Muro de experiencias
 
+- Las publicaciones admiten comentarios de hasta 2000 caracteres y una reacción por cuenta (Me gusta, Me encanta o Me divierte). El acceso y las operaciones comprueban la audiencia, la asistencia y los bloqueos; los comentarios y reacciones de cuentas bloqueadas o inactivas no se muestran. GET /api/posts/:id/interactions obtiene las interacciones; POST /:id/comments exige text y requestId UUID v4, reutilizado en reintentos para evitar duplicados, y DELETE /:id/comments/:commentId solo permite al autor retirarlo. PUT /:id/reaction recibe kind (like, love, funny o null).
+- POST /api/posts/:id/comments/:commentId/report denuncia un comentario visible y lo oculta al denunciante. Administración consulta GET /api/admin/post-comments/reports y resuelve con POST /api/admin/posts/:id/comments/:commentId/review (action, reports y revision); puede mantenerlo o eliminarlo. La campana incluye los comentarios denunciados.
+
 - Al crear una publicación para asistentes, Post.unreadBy registra a los demás asistentes con acceso. GET /api/receipts devuelve wallPost con el identificador de la publicación y eventId o tripId tras comprobar permisos. POST /api/receipts/:id/read retira solo el aviso propio. La campana abre el muro y se actualiza cada 30 segundos. Las publicaciones privadas y las ediciones no generan avisos.
 
 - La ruta Angular `/muro` lista los muros de la agenda propia, incluso sin publicaciones. Las fichas y el listado enlazan a `/eventos/detalles/:id/muro` o `/viajes/detalles/:id/muro`. Solo entran planes finalizados. Los eventos deben estar publicados y requieren inscripción activa con checkedIn. Los viajes requieren reserva active.
