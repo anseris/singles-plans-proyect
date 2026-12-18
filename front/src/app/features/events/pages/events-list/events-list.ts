@@ -1,9 +1,13 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { EventsPage } from '../events-page/events-page';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { IpGeolocationService } from '../../data-access/ip-geolocation.service';
 import { selectFeaturedEvents, selectNearbyEvents } from '../../utils/guest-home-events';
+import { TripsService } from '../../../trips/data-access/trips.service';
+import type { TripItem } from '../../../trips/models/trip.model';
 
 @Component({
   selector: 'app-events-list',
@@ -12,6 +16,13 @@ import { selectFeaturedEvents, selectNearbyEvents } from '../../utils/guest-home
 })
 export class EventsList {
   readonly vm = inject(SinglesPlansFacade);
+  readonly tripsApi = inject(TripsService);
+  readonly favoriteTrips = rxResource({
+    params: () => this.vm.activeSection() === 'trips' ? this.vm.user()?.id : undefined,
+    stream: () => this.tripsApi.favoriteTrips(),
+  });
+  readonly savingFavoriteTripId = signal<string | null>(null);
+  readonly favoriteTripError = signal('');
   readonly ipLocation = inject(IpGeolocationService);
   readonly locationName = computed(() => {
     const location = this.ipLocation.location();
@@ -52,5 +63,38 @@ export class EventsList {
 
   retryLocation(): void {
     void this.ipLocation.retry();
+  }
+
+  retryFavoriteTrips(): void {
+    this.favoriteTripError.set('');
+    this.favoriteTrips.reload();
+  }
+
+  async toggleFavoriteTrip(trip: TripItem): Promise<void> {
+    if (!this.vm.user()) {
+      this.vm.openAuth('login');
+      return;
+    }
+    if (this.savingFavoriteTripId() || !this.favoriteTrips.hasValue()) return;
+    const userId = this.vm.user()?.id;
+    const isSaved = this.favoriteTrips.value().some((item) => item._id === trip._id);
+    this.savingFavoriteTripId.set(trip._id);
+    this.favoriteTripError.set('');
+    try {
+      await firstValueFrom(
+        isSaved ? this.tripsApi.removeFavoriteTrip(trip._id) : this.tripsApi.addFavoriteTrip(trip._id),
+      );
+      if (this.vm.user()?.id === userId && this.favoriteTrips.hasValue()) {
+        this.favoriteTrips.update((items) =>
+          isSaved
+            ? items.filter((item) => item._id !== trip._id)
+            : [...items.filter((item) => item._id !== trip._id), trip].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+        );
+      }
+    } catch {
+      this.favoriteTripError.set('No se pudo actualizar el viaje favorito. Inténtalo de nuevo.');
+    } finally {
+      this.savingFavoriteTripId.set(null);
+    }
   }
 }

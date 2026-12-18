@@ -89,6 +89,18 @@ export class TripsService {
     return this.http.get<TravelerReservationSummary[]>('/api/trips/mine/reservations');
   }
 
+  favoriteTrips(): Observable<TripItem[]> {
+    return this.http.get<TripItem[]>('/api/trips/favorites');
+  }
+
+  addFavoriteTrip(id: string): Observable<void> {
+    return this.http.post<void>(`/api/trips/${encodeURIComponent(id)}/favorite`, {});
+  }
+
+  removeFavoriteTrip(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/trips/${encodeURIComponent(id)}/favorite`);
+  }
+
   reservation(id: string): Observable<TravelerReservation> {
     return this.http.get<TravelerReservation>(
       '/api/trips/mine/reservations/' + encodeURIComponent(id),

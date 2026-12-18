@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, HostListener, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
@@ -41,6 +41,15 @@ export class EventsPage {
   readonly filteredEvents = input.required<EventItem[]>();
   readonly trips = input<TripItem[]>([]);
   readonly filteredTrips = input<TripItem[]>([]);
+  readonly favoriteTrips = input<TripItem[]>([]);
+  readonly favoriteTripsLoading = input(false);
+  readonly favoriteTripsError = input('');
+  readonly savingFavoriteTripId = input<string | null>(null);
+  readonly reservationCount = input(0);
+  readonly reservationCountLoading = input(false);
+  readonly reservationCountError = input(false);
+  readonly tripView = signal<'all' | 'favorites'>('all');
+  readonly favoriteTripIds = computed(() => new Set(this.favoriteTrips().map((trip) => trip._id)));
   readonly loading = input.required<boolean>();
   readonly error = input.required<string>();
   readonly notice = input.required<string>();
@@ -78,6 +87,8 @@ export class EventsPage {
   readonly locationError = input('');
   readonly eventsLoading = input(false);
   readonly shareEventItem = signal<EventItem | null>(null);
+  readonly shareTripItem = signal<TripItem | null>(null);
+  readonly shareItem = computed(() => this.shareEventItem() ?? this.shareTripItem());
   readonly shareNotice = signal('');
   readonly shareError = signal('');
   readonly shareEmailOpen = signal(false);
@@ -87,7 +98,8 @@ export class EventsPage {
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
 
   readonly tripFiltersOpen = signal(false);
-  readonly tripLimits = computed(() => tripRangeLimits(this.trips()));
+  readonly tripCatalog = computed(() => this.tripView() === 'favorites' ? this.favoriteTrips() : this.trips());
+  readonly tripLimits = computed(() => tripRangeLimits(this.tripCatalog()));
   private rangeFilters() {
     return linkedSignal<ReturnType<typeof tripRangeLimits>, TripFilters>({
       source: this.tripLimits,
@@ -99,19 +111,26 @@ export class EventsPage {
   readonly tripDraftFilters = this.rangeFilters();
   readonly activeTripFilterCount = computed(() => countActiveTripFilters(this.tripFilters()));
   readonly draftTripFilterCount = computed(() => countActiveTripFilters(this.tripDraftFilters()));
-  readonly visibleTrips = computed(() => filterTrips(this.filteredTrips(), this.tripFilters()));
+  readonly searchedTrips = computed(() => {
+    if (this.tripView() === 'all') return this.filteredTrips();
+    const query = this.searchTerm().trim().toLocaleLowerCase('es');
+    return this.favoriteTrips().filter((trip) =>
+      `${trip.title} ${trip.description} ${trip.destination}`.toLocaleLowerCase('es').includes(query),
+    );
+  });
+  readonly visibleTrips = computed(() => filterTrips(this.searchedTrips(), this.tripFilters()));
   readonly draftTripResultCount = computed(() =>
-    filterTrips(this.filteredTrips(), this.tripDraftFilters()).length,
+    filterTrips(this.searchedTrips(), this.tripDraftFilters()).length,
   );
 
   readonly tripCategories = computed(() =>
-    this.uniqueTripValues(this.trips().map((trip) => trip.category)),
+    this.uniqueTripValues(this.tripCatalog().map((trip) => trip.category)),
   );
   readonly tripSeasons = computed(() =>
-    this.uniqueTripValues(this.trips().map((trip) => trip.season)),
+    this.uniqueTripValues(this.tripCatalog().map((trip) => trip.season)),
   );
   readonly tripDestinations = computed(() =>
-    this.uniqueTripValues(this.trips().map((trip) => trip.destination)),
+    this.uniqueTripValues(this.tripCatalog().map((trip) => trip.destination)),
   );
   readonly tripRanges = computed(() => {
     const limits = this.tripLimits();
@@ -177,8 +196,16 @@ export class EventsPage {
   readonly plansRequested = output<void>();
   readonly eventListViewSelected = output<EventListView>();
   readonly favoriteToggleRequested = output<EventItem>();
+  readonly favoriteTripToggleRequested = output<TripItem>();
+  readonly favoriteTripsRetryRequested = output<void>();
   readonly unenrollRequested = output<EventItem>();
   readonly locationRetryRequested = output<void>();
+
+  constructor() {
+    effect(() => {
+      if (!this.authenticated()) this.tripView.set('all');
+    });
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -257,24 +284,36 @@ export class EventsPage {
     this.shareEmailAddress.set('');
     this.shareEmailSending.set(false);
     this.shareEventItem.set(event);
+    this.shareTripItem.set(null);
+  }
+
+  openTripShareDialog(trip: TripItem): void {
+    this.shareNotice.set('');
+    this.shareError.set('');
+    this.shareEmailOpen.set(false);
+    this.shareEmailAddress.set('');
+    this.shareEmailSending.set(false);
+    this.shareEventItem.set(null);
+    this.shareTripItem.set(trip);
   }
 
   closeShareDialog(): void {
     this.shareEventItem.set(null);
+    this.shareTripItem.set(null);
     this.shareEmailOpen.set(false);
     this.shareEmailAddress.set('');
     this.shareEmailSending.set(false);
   }
 
   shareUrl(): string {
-    const event = this.shareEventItem();
-    if (!event) return '';
-    const path = `/eventos/detalles/${encodeURIComponent(event._id)}`;
+    const item = this.shareItem();
+    if (!item) return '';
+    const path = `/${this.shareTripItem() ? 'viajes' : 'eventos'}/detalles/${encodeURIComponent(item._id)}`;
     return typeof window === 'undefined' ? path : new URL(path, window.location.origin).toString();
   }
 
   shareTarget(target: 'whatsapp' | 'telegram' | 'email'): string {
-    const title = this.shareEventItem()?.title ?? 'Evento de Plandeando';
+    const title = this.shareItem()?.title ?? 'Plan de Plandeando';
     const url = this.shareUrl();
     if (target === 'whatsapp') {
       return `https://wa.me/?text=${encodeURIComponent(`${title} - ${url}`)}`;
@@ -293,8 +332,8 @@ export class EventsPage {
 
   async sendShareEmail(submitEvent: Event): Promise<void> {
     submitEvent.preventDefault();
-    const event = this.shareEventItem();
-    if (!event || this.shareEmailSending()) return;
+    const item = this.shareItem();
+    if (!item || this.shareEmailSending()) return;
 
     const email = this.shareEmailAddress().trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -306,7 +345,8 @@ export class EventsPage {
     this.shareError.set('');
     this.shareNotice.set('');
     try {
-      const response = await fetch(`/api/events/${encodeURIComponent(event._id)}/share`, {
+      const kind = this.shareTripItem() ? 'trips' : 'events';
+      const response = await fetch(`/api/${kind}/${encodeURIComponent(item._id)}/share`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -343,12 +383,12 @@ export class EventsPage {
   }
 
   async shareWithDevice(): Promise<void> {
-    const event = this.shareEventItem();
-    if (!event || !this.nativeShareSupported) return;
+    const item = this.shareItem();
+    if (!item || !this.nativeShareSupported) return;
     try {
       await navigator.share({
-        title: event.title,
-        text: `Descubre este evento en Plandeando: ${event.title}`,
+        title: item.title,
+        text: `Descubre este ${this.shareTripItem() ? 'viaje' : 'evento'} en Plandeando: ${item.title}`,
         url: this.shareUrl(),
       });
     } catch (error) {

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Event } from '../src/models/event.model.js';
 import { Group } from '../src/models/group.model.js';
+import { Trip } from '../src/models/trip.model.js';
+import { User } from '../src/models/user.model.js';
 import {
   api,
   createTestUser,
@@ -43,6 +45,49 @@ describe('Eventos favoritos', () => {
 
     assert.equal((await api('/api/events/favorites')).status, 401);
     assert.equal((await api(`/api/events/${String(event._id)}/favorite`, { method: 'POST' })).status, 401);
+  });
+
+  describe('Viajes favoritos', () => {
+    test('protege, guarda sin duplicados y elimina favoritos por cuenta', async () => {
+      const user = await createTestUser();
+      const other = await createTestUser();
+      const admin = await createTestUser({ role: 'admin' });
+      const trip = await Trip.create({
+        title: 'Viaje de prueba', description: 'Prueba', destination: 'Destino', days: 2,
+        startsAt: new Date(Date.now() + 864e5), endsAt: new Date(Date.now() + 1728e5),
+        capacity: 5, price: 100, coordinator: true, createdBy: admin._id,
+        coordinatorContact: { name: 'Contacto', email: 'contacto@example.test' },
+      });
+      const token = tokenFor(user);
+      const path = `/api/trips/${trip._id}/favorite`;
+      assert.equal((await api('/api/trips/favorites')).status, 401);
+      assert.equal((await api(path, { method: 'POST' })).status, 401);
+      assert.equal((await api('/api/trips/invalido/favorite', { method: 'POST', token })).status, 404);
+      assert.equal((await api(path, { method: 'POST', token })).status, 204);
+      assert.equal((await api(path, { method: 'POST', token })).status, 204);
+      const favorites = await api('/api/trips/favorites', { token });
+      assert.equal(favorites.body.length, 1);
+      assert.equal(favorites.body[0]._id, String(trip._id));
+      assert.equal(favorites.body[0].bookedCount, 0);
+      assert.equal(favorites.body[0].coordinatorContact, undefined);
+      assert.deepEqual((await api('/api/trips/favorites', { token: tokenFor(other) })).body, []);
+      assert.equal((await api(path, { method: 'DELETE', token })).status, 204);
+      assert.deepEqual((await api('/api/trips/favorites', { token })).body, []);
+      await api(path, { method: 'POST', token });
+      assert.equal((await api(`/api/admin/trips/${trip._id}`, { method: 'DELETE', token: tokenFor(admin) })).status, 204);
+      assert.deepEqual((await User.findById(user._id).select('+favoriteTrips').lean())?.favoriteTrips, []);
+    });
+
+    test('valida las solicitudes para compartir un viaje', async () => {
+      assert.equal((await api('/api/trips/no-valido/share', { method: 'POST', body: { email: 'demo@example.test' } })).status, 404);
+      const admin = await createTestUser({ role: 'admin' });
+      const trip = await Trip.create({
+        title: 'Viaje de prueba', description: 'Prueba', destination: 'Destino', days: 1,
+        startsAt: new Date(Date.now() + 864e5), endsAt: new Date(Date.now() + 1728e5),
+        capacity: 5, price: 100, createdBy: admin._id,
+      });
+      assert.equal((await api(`/api/trips/${trip._id}/share`, { method: 'POST', body: { email: 'incorrecto' } })).status, 400);
+    });
   });
 
   test('guarda y elimina favoritos de forma idempotente y aislada por cuenta', async () => {

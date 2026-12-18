@@ -8,12 +8,6 @@
 .event-card .event-card-group,.event-card .event-card-meeting { gap:6px; margin-top:9px; font-size:13px; overflow-wrap:anywhere; }
 .event-card .event-card-footer { gap:7px; margin-top:12px; align-items:center; font-size:12px; }
 .event-card .event-card-status { margin-top:9px; font-size:12px; }
-.event-card-actions { position:absolute; z-index:2; top:10px; right:10px; display:flex; gap:8px; }
-.event-card-action { display:grid; width: 40px; height: 40px; place-items:center; border:1px solid rgb(255 255 255 / 70%); border-radius:50%; background:rgb(10 28 45 / 62%); color:white; cursor:pointer; box-shadow:0 2px 8px rgb(16 53 56 / 18%); }
-.event-card-action:hover,.event-card-action.active { background:white; color:#b52f45; }
-.event-card-action:disabled { cursor:wait; opacity:.65; }
-.event-card-action i { font-size:15px; }
-.event-card-action:focus-visible { outline:2px solid var(--sea); outline-offset:3px; }
 .event-card .card-art { position: relative; }
 .attendance-overlay { position:absolute; right:0; bottom:0; left:0; display:flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:7px 12px; background:linear-gradient(90deg, #247a58, #006e68); color:#fff; font-size:11px; font-weight:900; letter-spacing:.01em; }
 .attendance-overlay.attended { background:linear-gradient(90deg, #2456aa, #075e9c); }

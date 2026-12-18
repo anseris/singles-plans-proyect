@@ -19,6 +19,7 @@ export interface EventShareEmailInput {
   eventLocation: string;
   startsAt: Date;
   eventUrl: string;
+  kind?: 'evento' | 'viaje';
 }
 
 export async function sendEventShareEmail(input: EventShareEmailInput): Promise<void> {
@@ -46,6 +47,6 @@ export async function sendEventShareEmail(input: EventShareEmailInput): Promise<
     to: input.to,
     subject: `${subjectTitle}: te comparto este plan`,
     text: `Te comparto este plan de Plandeando:\n\n${input.eventTitle}${locationLine}\n${dateLabel}\n\nMás información: ${input.eventUrl}`,
-    html: `<p>Te comparto este plan de Plandeando:</p><p><strong>${safeTitle}</strong>${safeLocation}<br>${safeDate}</p><p><a href="${safeUrl}">Ver el evento</a></p>`,
+    html: `<p>Te comparto este plan de Plandeando:</p><p><strong>${safeTitle}</strong>${safeLocation}<br>${safeDate}</p><p><a href="${safeUrl}">Ver el ${input.kind ?? 'evento'}</a></p>`,
   });
 }

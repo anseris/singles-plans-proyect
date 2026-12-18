@@ -99,6 +99,7 @@ $sp-icon-end: "%3C/svg%3E";
 .pi-italic { @include icon("%3Cpath d='M10 4h8M6 20h8M14 4l-4 16'/%3E"); }
 .pi-underline { @include icon("%3Cpath d='M7 4v7a5 5 0 0 0 10 0V4M5 21h14'/%3E"); }
 .pi-list { @include icon("%3Cpath d='M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01'/%3E"); }
+.pi-bars { @include icon("%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E"); }
 .pi-sort-numeric-up { @include icon("%3Cpath d='M4 17V7l-2 2m2-2 2 2M10 9h2l-2 3h2v5M16 8h3v11m-3 0h3'/%3E"); }
 .pi-link { @include icon("%3Cpath d='M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1m3 6a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1'/%3E"); }
 .pi-face-smile { @include icon("%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9h.01M15 9h.01'/%3E"); }

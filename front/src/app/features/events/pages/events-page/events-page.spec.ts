@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import type { EventItem } from '../../models/event.model';
+import { TripsService } from '../../../trips/data-access/trips.service';
+import type { TripItem } from '../../../trips/models/trip.model';
 import { EventsPage } from './events-page';
 
 registerLocaleData(localeEs, 'es-ES');
@@ -28,7 +30,7 @@ describe('EventsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EventsPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), { provide: TripsService, useValue: { bookingFor: () => undefined } }],
     }).compileComponents();
   });
 
@@ -147,5 +149,48 @@ describe('EventsPage', () => {
     emailOption?.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.event-share-email input')).not.toBeNull();
+  });
+
+  it('muestra reservas y favoritos de viajes, filtra y comparte el viaje seleccionado', () => {
+    const trip: TripItem = {
+      _id: 'trip-1', title: 'Viaje de prueba', description: 'Prueba', category: 'Naturaleza',
+      destination: 'Destino', startsAt: '2030-01-01T10:00:00Z', endsAt: '2030-01-02T10:00:00Z',
+      days: 2, price: 100, capacity: 10, imageUrl: '', detailImageUrl: '', itinerary: [],
+      moreInfo: { offers: '', includes: '', excludes: '' },
+      hotel: { name: '', description: '', imageUrl: '', location: '', latitude: null, longitude: null, website: '' },
+      insurances: [], ageRange: null, cancellationPolicy: '', bus: { enabled: false, stops: [] },
+      coordinator: false, createdAt: '2029-01-01T00:00:00Z',
+    };
+    const fixture = TestBed.createComponent(EventsPage);
+    for (const [name, value] of Object.entries({
+      activeSection: 'trips', myGroups: [], allGroups: [], authenticated: true,
+      events: [], filteredEvents: [], trips: [trip], filteredTrips: [trip], favoriteTrips: [trip],
+      reservationCount: 2, loading: false, error: '', notice: '', searchTerm: '', adminView: false,
+    })) fixture.componentRef.setInput(name, value);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.trip-summary-cards a')?.getAttribute('href')).toBe('/cuenta/reservas');
+    expect(root.querySelector('.trip-summary-cards a')?.textContent).toContain('2');
+    const favoriteCard = root.querySelector<HTMLButtonElement>('.trip-summary-cards button')!;
+    expect(favoriteCard.textContent).toContain('1');
+    favoriteCard.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.tripView()).toBe('favorites');
+    expect(root.querySelector('.trip-card-category')?.textContent).toContain('Naturaleza');
+    expect(root.querySelector('.trip-card .event-card-action[aria-pressed="true"]')).not.toBeNull();
+    const toggle = vi.fn();
+    fixture.componentInstance.favoriteTripToggleRequested.subscribe(toggle);
+    root.querySelector<HTMLButtonElement>('.trip-card .event-card-action[aria-pressed]')!.click();
+    expect(toggle).toHaveBeenCalledWith(trip);
+
+    root.querySelector<HTMLButtonElement>('button[title="Compartir viaje"]')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[role="dialog"]')?.textContent).toContain('Compartir viaje');
+    expect((root.querySelector('.event-share-link input') as HTMLInputElement).value)
+      .toBe(`${window.location.origin}/viajes/detalles/trip-1`);
+    fixture.componentRef.setInput('favoriteTrips', []);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('No tienes viajes favoritos');
   });
 });

@@ -159,6 +159,8 @@ describe('App', () => {
         { provide: EventsService, useValue: events },
         { provide: TripsService, useValue: {
           bookingFor: () => undefined,
+          mine: { hasValue: () => true, value: () => [], isLoading: () => false, error: () => undefined },
+          favoriteTrips: () => of([]),
           changes: new Subject<void>(),
           receipts: vi.fn(() => of([])),
           receiptAction: vi.fn(() => of({})),
@@ -774,10 +776,10 @@ describe('App', () => {
       item.matches('hr') ? 'divisor' : item.matches('.user-menu') ? 'usuario'
         : item.querySelector('.pi')?.classList.item(1),
     )).toEqual([
-      'pi-list', 'pi-home', 'divisor', 'usuario', 'pi-comments', 'pi-bell', 'pi-cog',
-      'divisor', 'pi-calendar', 'pi-send', 'pi-agenda', 'pi-users', 'pi-communities',
+      'pi-bars', 'divisor', 'usuario', 'pi-comments', 'pi-bell', 'pi-cog',
+      'divisor', 'pi-calendar', 'pi-communities', 'pi-agenda', 'divisor', 'pi-send', 'pi-ticket',
     ]);
-    expect(rail.querySelector('a[href="/eventos"] .pi-home')).toBeTruthy();
+    expect(rail.querySelector('a[href="/eventos"] .pi-calendar')).toBeTruthy();
     expect(rail.querySelector('a[href="/administracion/notificaciones"] .pi-bell')).toBeTruthy();
     rail.querySelector<HTMLButtonElement>('.user-menu-trigger')!.click();
     fixture.detectChanges();
@@ -785,6 +787,7 @@ describe('App', () => {
     expect(nav.querySelector('a')?.textContent?.trim()).toBe('Administrador');
     expect(nav.querySelector('a[href="/administracion/usuarios/listado"]')).toBeTruthy();
     expect(nav.querySelector('a[href="/administracion/viajes/seguros/anadir"]')).toBeTruthy();
+    expect(nav.querySelector('details details a[href="/cuenta/reservas"]')?.textContent).toContain('Mis reservas');
     expect(nav.querySelector('a[href="/organizador"]')).toBeNull();
 
     expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(4);
@@ -1391,6 +1394,8 @@ describe('App', () => {
     for (const menu of ['.main-nav', '.rail', '#member-nav']) {
       const agenda = root.querySelector(menu + ' a[href="/cuenta/agenda"]');
       expect(agenda?.getAttribute('aria-label') ?? agenda?.textContent?.trim()).toBe('Mi agenda');
+      const reservations = root.querySelector(menu + ' a[href="/cuenta/reservas"]');
+      expect(reservations?.getAttribute('aria-label') ?? reservations?.textContent?.trim()).toBe('Mis reservas');
     }
     expect(root.querySelectorAll('.site-header .pi-bell')).toHaveLength(2);
     for (const selector of ['.rail', '.header-actions']) {
@@ -1402,6 +1407,11 @@ describe('App', () => {
       expect(root.querySelectorAll('.user-menu-panel')).toHaveLength(1);
       expect(root.querySelector(selector + ' > .user-menu .user-menu-panel')).toBeTruthy();
     }
+    currentUser.set(null);
+    fixture.detectChanges();
+    expect(root.querySelector('.main-nav a[href="/cuenta/reservas"]')).toBeNull();
+    expect(root.querySelector('.rail')).toBeNull();
+    expect(root.querySelector('#member-nav')).toBeNull();
   });
 
   it('defaults to personal groups, supports suggested groups, and links to the catalog', async () => {

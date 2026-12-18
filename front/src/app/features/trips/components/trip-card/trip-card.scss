@@ -10,6 +10,10 @@
 .trip-card .card-art {
   height: 190px;
 }
+.trip-card .date-badge {
+  top: auto;
+  bottom: 12px;
+}
 
 .trip-card-photo {
   position: absolute;
@@ -35,17 +39,8 @@
 }
 
 .trip-card-category {
-  display: inline-flex;
-  width: fit-content;
-  margin-bottom: 7px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--mist);
-  color: var(--night);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  max-width: calc(100% - 112px);
+  overflow-wrap: anywhere;
 }
 
 .trip-card-location,

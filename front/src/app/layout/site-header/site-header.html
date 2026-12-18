@@ -14,6 +14,9 @@
       <a routerLink="/cuenta/agenda" routerLinkActive="active" ariaCurrentWhenActive="page">
         <i class="pi pi-agenda" aria-hidden="true"></i><span class="nav-label">Mi agenda</span>
       </a>
+      <a routerLink="/cuenta/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <i class="pi pi-ticket" aria-hidden="true"></i><span class="nav-label">Mis reservas</span>
+      </a>
     }
     <a routerLink="/seguidos" routerLinkActive="active"
       ><i class="pi pi-users" aria-hidden="true"></i>Plandeamigos</a
@@ -78,7 +81,7 @@
                 Mi agenda
               </a>
               <a class="user-menu-item" role="menuitem" routerLink="/cuenta/reservas" (click)="closeMenu()">
-                <i class="pi pi-send" aria-hidden="true"></i>
+                <i class="pi pi-ticket" aria-hidden="true"></i>
                 Mis reservas
               </a>
               <a
@@ -256,16 +259,8 @@
           [attr.aria-expanded]="navigationOpen()"
           (click)="closeMenu(); closeMessages(); navigationOpen.set(!navigationOpen())"
         >
-          <i class="pi pi-list"></i><span class="sp-visually-hidden">Menú</span>
+          <i class="pi pi-bars"></i><span class="sp-visually-hidden">Menú</span>
         </button>
-        <a
-          routerLink="/eventos"
-          title="Home"
-          aria-label="Home"
-          routerLinkActive="active"
-          (click)="onEscape()"
-          ><i class="pi pi-home" aria-hidden="true"></i
-        ></a>
         <hr />
         <ng-container *ngTemplateOutlet="account; context: { $implicit: 'rail' }" />
         <a
@@ -288,7 +283,19 @@
           <i class="pi pi-cog" aria-hidden="true"></i>
         </a>
         <hr />
-        @for (link of shortcuts; track link.url) {
+        @for (link of eventShortcuts; track link.url) {
+          <a
+            [routerLink]="link.url"
+            routerLinkActive="active"
+            [title]="link.label"
+            [attr.aria-label]="link.label"
+            (click)="onEscape()"
+          >
+            <i [class]="'pi pi-' + link.icon"></i>
+          </a>
+        }
+        <hr />
+        @for (link of tripShortcuts; track link.url) {
           <a
             [routerLink]="link.url"
             routerLinkActive="active"
@@ -358,24 +365,20 @@
             (click)="onEscape(); sectionSelected.emit('events')"
             >Eventos</a
           >
-          <a
-            routerLink="/viajes"
-            routerLinkActive="active"
-            (click)="onEscape(); sectionSelected.emit('trips')"
-            >Viajes</a
-          >
+          <details routerLinkActive="current" #tripNavigation="routerLinkActive" [open]="tripNavigation.isActive">
+            <summary>
+              <a routerLink="/viajes" (click)="onEscape(); sectionSelected.emit('trips')">Viajes</a>
+            </summary>
+            <a routerLink="/cuenta/reservas" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="onEscape()">
+              <i class="pi pi-ticket" aria-hidden="true"></i> Mis reservas
+            </a>
+          </details>
           <a
             routerLink="/cuenta/agenda"
             routerLinkActive="active"
             ariaCurrentWhenActive="page"
             (click)="onEscape()"
           >Mi agenda</a>
-          <a
-            routerLink="/cuenta/reservas"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            (click)="onEscape()"
-          >Mis reservas</a>
           <details
             routerLinkActive="current"
             #following="routerLinkActive"

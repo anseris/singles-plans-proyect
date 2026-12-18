@@ -34,12 +34,14 @@ export class SiteHeader {
   readonly adminSections = adminSections;
   readonly followViews = followViews;
   readonly notificationsRequested = output<void>();
-  readonly shortcuts = [
+  readonly eventShortcuts = [
     { url: '/eventos', icon: 'calendar', label: 'Eventos' },
-    { url: '/viajes', icon: 'send', label: 'Viajes' },
-    { url: '/cuenta/agenda', icon: 'agenda', label: 'Mi agenda' },
-    { url: '/seguidos', icon: 'users', label: 'Plandeamigos' },
     { url: '/grupos/todos', icon: 'communities', label: 'Grupos' },
+    { url: '/cuenta/agenda', icon: 'agenda', label: 'Mi agenda' },
+  ];
+  readonly tripShortcuts = [
+    { url: '/viajes', icon: 'send', label: 'Viajes' },
+    { url: '/cuenta/reservas', icon: 'ticket', label: 'Mis reservas' },
   ];
   readonly navigationOpen = signal(false);
   readonly loginRequested = output<void>();

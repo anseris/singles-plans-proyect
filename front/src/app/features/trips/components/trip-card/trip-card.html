@@ -5,19 +5,31 @@
     } @else {
       <div class="trip-card-placeholder" aria-hidden="true"><i class="pi pi-send"></i></div>
     }
-    <span class="type-badge"><i class="pi pi-send"></i> Viaje</span>
+    @if (trip().category) {
+      <span class="type-badge trip-card-category">{{ trip().category }}</span>
+    }
     @if (trip().days > 0) {
       <span class="date-badge">
         <strong>{{ trip().days }}</strong>
         {{ trip().days === 1 ? 'día' : 'días' }}
       </span>
     }
+    <div class="event-card-actions">
+      <button class="event-card-action" type="button" [disabled]="favoriteDisabled()"
+        [class.active]="isFavorite()" [attr.aria-pressed]="isFavorite()"
+        [attr.aria-label]="isFavorite() ? 'Quitar de viajes favoritos' : 'Guardar en viajes favoritos'"
+        [title]="isFavorite() ? 'Quitar de viajes favoritos' : 'Guardar en viajes favoritos'"
+        (click)="favoriteToggleRequested.emit(trip())">
+        <i class="pi" [class.pi-heart-fill]="isFavorite()" [class.pi-heart]="!isFavorite()" aria-hidden="true"></i>
+      </button>
+      <button class="event-card-action" type="button" [attr.aria-label]="'Compartir ' + trip().title"
+        title="Compartir viaje" (click)="shareRequested.emit(trip())">
+        <i class="pi pi-share-alt" aria-hidden="true"></i>
+      </button>
+    </div>
   </div>
 
   <div class="card-content">
-    @if (trip().category) {
-      <span class="trip-card-category">{{ trip().category }}</span>
-    }
     @if (booking(); as reservation) {
       <app-booking-badge [pending]="reservation.status === 'pre_reserved'" />
     }

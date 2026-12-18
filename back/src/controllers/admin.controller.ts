@@ -655,6 +655,7 @@ export async function deleteTrip(req: Request, res: Response, next: NextFunction
       return;
     }
     await TripBooking.deleteMany({ trip: trip._id });
+    await User.updateMany({ favoriteTrips: trip._id }, { $pull: { favoriteTrips: trip._id } });
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -722,6 +723,9 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
     ],
   });
   await Trip.deleteMany({ createdBy: user._id });
+  if (ownedTripIds.length) {
+    await User.updateMany({ favoriteTrips: { $in: ownedTripIds } }, { $pull: { favoriteTrips: { $in: ownedTripIds } } });
+  }
 
   const groups = await Group.find({ createdBy: user._id }).select('_id').lean();
   const groupIds = groups.map((group) => group._id);

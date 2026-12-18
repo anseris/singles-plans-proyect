@@ -83,6 +83,13 @@
   }
 }
 
+.plan-summary.trip-summary-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.plan-summary.trip-summary-cards .summary-link strong {
+  font-size: 24px;
+}
+
 .plan-summary .summary-link {
   &.agenda-card span { color: #984810; background: #fff0dc; }
   span { color: #7453ac; background: #efeaff; }

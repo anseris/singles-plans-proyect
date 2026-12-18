@@ -116,6 +116,24 @@
     }
   }
 
+  @if (authenticated() && activeSection() === 'trips') {
+    <nav class="plan-summary trip-summary-cards" aria-label="Resumen de viajes">
+      <a routerLink="/cuenta/reservas" class="summary-link">
+        <span><i class="pi pi-ticket" aria-hidden="true"></i></span>
+        Mis reservas
+        <strong>{{ reservationCountError() || reservationCountLoading() ? '—' : reservationCount() }}</strong>
+      </a>
+      <button type="button" (click)="tripView.set('favorites'); plansRequested.emit()">
+        <span><i class="pi pi-heart-fill" aria-hidden="true"></i></span>
+        Favoritos
+        <strong>{{ favoriteTripsLoading() || favoriteTripsError() ? '—' : favoriteTrips().length }}</strong>
+      </button>
+    </nav>
+    @if (reservationCountError()) {
+      <p class="alert error" role="alert">No se pudo cargar el número de reservas.</p>
+    }
+  }
+
   @if (activeSection() === 'events') {
     <app-group-collection
       [myGroups]="myGroups()"
@@ -241,11 +259,25 @@
         de tus grupos, incluso de grupos a los que no perteneces.
       </div>
     }
+    @if (activeSection() === 'trips' && authenticated()) {
+      <div class="event-view-tabs" role="tablist" aria-label="Vistas de viajes">
+        <button type="button" role="tab" [attr.aria-selected]="tripView() === 'all'" [class.active]="tripView() === 'all'" (click)="tripView.set('all')">Todos los viajes</button>
+        <button type="button" role="tab" [attr.aria-selected]="tripView() === 'favorites'" [class.active]="tripView() === 'favorites'" (click)="tripView.set('favorites')">Viajes favoritos <span>{{ favoriteTrips().length }}</span></button>
+      </div>
+    }
+    @if (activeSection() === 'trips' && favoriteTripsError()) {
+      <div class="alert error" role="alert">
+        {{ favoriteTripsError() }}
+        <button type="button" (click)="favoriteTripsRetryRequested.emit()">Reintentar</button>
+      </div>
+    }
     <div class="discovery-toolbar">
       <span class="result-context"
         >{{ activeSection() === 'trips' && !adminView() ? visibleTrips().length : filteredEvents().length }}
         {{
-          eventListView() === 'suggested'
+          activeSection() === 'trips'
+            ? (tripView() === 'favorites' ? 'viajes favoritos' : 'viajes disponibles')
+            : eventListView() === 'suggested'
             ? 'sugerencias para ti'
             : eventListView() === 'saved'
               ? 'eventos guardados'
@@ -283,14 +315,16 @@
     @if (notice()) {
       <div class="alert success"><i class="pi pi-check-circle"></i>{{ notice() }}</div>
     }
-    @if (loading()) {
+    @if (loading() || (activeSection() === 'trips' && tripView() === 'favorites' && favoriteTripsLoading())) {
       <div class="plan-grid">
         <div class="empty-state">
           <i class="pi pi-spin pi-spinner"></i>
           <p>{{ activeSection() === 'events' ? 'Buscando eventos...' : 'Buscando viajes...' }}</p>
         </div>
       </div>
-    } @else if ((activeSection() === 'trips' && !adminView() ? trips().length : events().length) === 0) {
+    } @else if (activeSection() === 'trips' && tripView() === 'favorites' && !favoriteTrips().length && !favoriteTripsError()) {
+      <div class="plan-grid"><div class="empty-state"><i class="pi pi-heart"></i><h3>No tienes viajes favoritos</h3><p>Pulsa el corazón de un viaje para guardarlo aquí.</p></div></div>
+    } @else if ((activeSection() === 'trips' && !adminView() ? tripCatalog().length : events().length) === 0) {
       <div class="plan-grid">
         <div class="empty-state">
           <i
@@ -317,7 +351,13 @@
     } @else if (activeSection() === 'trips' && !adminView()) {
       <div class="plan-grid">
         @for (trip of visibleTrips(); track trip._id) {
-          <app-trip-card [trip]="trip" />
+          <app-trip-card
+            [trip]="trip"
+            [isFavorite]="favoriteTripIds().has(trip._id)"
+            [favoriteDisabled]="savingFavoriteTripId() !== null || (authenticated() && (favoriteTripsLoading() || !!favoriteTripsError()))"
+            (favoriteToggleRequested)="favoriteTripToggleRequested.emit($event)"
+            (shareRequested)="openTripShareDialog($event)"
+          />
         }
       </div>
     } @else if (activeSection() === 'events' && !adminView()) {
@@ -557,16 +597,16 @@
 }
 
 <p-dialog
-  [visible]="shareEventItem() !== null"
+  [visible]="shareItem() !== null"
   (visibleChange)="closeShareDialog()"
-  header="Compartir evento"
+  [header]="shareTripItem() ? 'Compartir viaje' : 'Compartir evento'"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
   [dismissableMask]="true"
   styleClass="event-share-dialog"
 >
-  @if (shareEventItem(); as event) {
+  @if (shareItem(); as event) {
     <div class="event-share-content">
       <p>Comparte <strong>{{ event.title }}</strong> con tus amistades.</p>
       @if (nativeShareSupported) {
@@ -613,8 +653,8 @@
         </form>
       }
       <label class="event-share-link">
-        Enlace del evento
-        <input type="text" readonly [value]="shareUrl()" aria-label="Enlace del evento" />
+        Enlace del {{ shareTripItem() ? 'viaje' : 'evento' }}
+        <input type="text" readonly [value]="shareUrl()" [attr.aria-label]="shareTripItem() ? 'Enlace del viaje' : 'Enlace del evento'" />
       </label>
       <button class="event-share-copy" type="button" (click)="copyShareLink()">
         <i class="pi pi-copy" aria-hidden="true"></i> Copiar enlace
