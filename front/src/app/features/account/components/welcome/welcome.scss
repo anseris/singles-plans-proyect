@@ -96,23 +96,7 @@ footer {
 .error {
   color: #a42b24;
 }
-.slots {
-  display: grid;
-  grid-template-columns: auto repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  strong {
-    text-align: center;
-    font-size: 12px;
-  }
-  button {
-    border-radius: 9px;
-    background: var(--brand-soft);
-    min-height: 36px;
-    &[aria-pressed='true'] {
-      color: white;
-      background: var(--sea);
-    }
-  }
+.radius,
+h4 {
+  margin: 16px 0 6px;
 }

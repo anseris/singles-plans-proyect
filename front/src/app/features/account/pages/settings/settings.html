@@ -587,6 +587,9 @@
                 <p>Elige los intereses que mejor te representan.</p>
                 <button class="settings-submit" type="button" [disabled]="saving() || isDeactivated()"
                   (click)="welcomeOpen.set(true)">Editar ciudad, aficiones y disponibilidad</button>
+                @if (user()?.radiusKm; as radius) {
+                  <p>Radio alrededor de tu ciudad · {{ radius }} km</p>
+                }
                 <h3>Mi disponibilidad</h3>
                 @for (summary of availability(); track summary) {
                   <p>{{ summary }}</p>

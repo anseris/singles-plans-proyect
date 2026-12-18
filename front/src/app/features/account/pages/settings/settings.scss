@@ -1,5 +1,6 @@
-.settings-page { display: grid; place-items: start center; padding: 42px 20px 72px; }
-.settings-card { width: min(900px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 16px 48px rgb(16 53 56 / 7%); }
+.settings-page { display: grid; grid-template-columns: minmax(0, 1fr); place-items: start center; padding: 42px 20px 72px; }
+.settings-card { min-width: 0; overflow-wrap: anywhere; width: min(900px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--paper); box-shadow: var(--card-shadow); }
+.settings-identity { min-width: 0; }
 .settings-header { display: flex; align-items: center; gap: 18px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .avatar-edit { position: relative; display: inline-flex; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .avatar-edit:focus-visible { outline: 2px solid var(--sea); outline-offset: 3px; }
@@ -22,7 +23,7 @@
 .settings-field.full { grid-column: 1/-1; }
 .settings-field > span { font-size: 12px; font-weight: 700; }
 .settings-field > .field-label { display: inline-flex; align-items: center; gap: 7px; }
-.settings-field input, .settings-field select, .settings-field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+.settings-field input, .settings-field select, .settings-field textarea { width: 100%; min-height: var(--control-height); padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; }
 .settings-field textarea { resize: vertical; }
 .settings-field input:focus, .settings-field select:focus, .settings-field textarea:focus { border-color: var(--sea); outline: 2px solid rgb(70 129 137 / 16%); }
 .settings-field input:disabled { background: #f3f4f2; color: var(--muted); cursor: not-allowed; }
@@ -74,7 +75,7 @@
 .info-icon::after { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 5; width: max-content; max-width: 220px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #fff; content: attr(data-tooltip); font-size: 11px; opacity: 0; transform: translateX(-50%); }
 .info-icon:hover::after, .info-icon:focus-visible::after { opacity: 1; }
 .settings-footer { display: flex; justify-content: flex-end; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
-.settings-submit { padding: 12px 22px; border: 0; border-radius: 999px; background: var(--sea); color: #fff; font-weight: 700; cursor: pointer; }
+.settings-submit { max-width: 100%; min-height: var(--control-height); padding: 12px 22px; border: 0; border-radius: var(--control-radius); background: var(--sea); color: var(--paper); font-weight: 700; cursor: pointer; }
 .settings-submit:hover:not(:disabled) { background: var(--ink); }
 .settings-submit:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 620px) {
@@ -82,7 +83,7 @@
   .settings-card { padding: 20px 16px; }
   .settings-header { flex-wrap: wrap; gap: 14px; }
   .remove-avatar { margin-left: 0; }
-  .settings-grid { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-footer { justify-content: stretch; }
   .settings-submit { width: 100%; }
 }

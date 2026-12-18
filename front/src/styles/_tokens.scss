@@ -35,6 +35,17 @@
   --shadow-lg: 0 24px 60px -12px rgb(16 53 56 / 32%);
   --header-height: 68px;
   --sidebar-width: 74px;
+  --sidebar-bg: #073f35;
+  --sidebar-ink: #e1f7ed;
+  --sidebar-active: #69e8b6;
+  --control-height: 44px;
+  --control-radius: var(--radius-sm);
+  --card-radius: var(--radius-md);
+  --card-shadow: var(--shadow-sm);
+  --dialog-radius: var(--radius-lg);
+  --focus-ring: 3px solid var(--sea);
+  --page-gutter: clamp(14px, 2.4vw, 32px);
+  --shell-height: var(--header-height);
 }
 
 *,
@@ -45,6 +56,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--shell-height) + 10px);
 }
 
 body {
@@ -103,7 +115,7 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid var(--sea);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -134,5 +146,5 @@ img {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { transition-duration: 0s !important; }
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

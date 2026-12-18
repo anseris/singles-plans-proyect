@@ -25,6 +25,7 @@
   }
 }
 
+.profile-heading { min-width: 0; overflow-wrap: anywhere; }
 .profile-heading h1 {
   margin: 4px 0;
   font: 800 clamp(24px, 4vw, 34px) Inter, sans-serif;

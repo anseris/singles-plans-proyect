@@ -160,6 +160,7 @@
 
 .wizard-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
@@ -443,9 +444,9 @@
 @media (max-width: 760px) {
   .wizard-page { padding: 40px 16px 70px; }
   .wizard-heading h1 { font-size: 34px; }
-  .wizard-layout { grid-template-columns: 1fr; }
-  .wizard-progress { grid-template-columns: repeat(7, 1fr); }
-  .wizard-progress li { justify-content: center; }
+  .wizard-layout { grid-template-columns: minmax(0, 1fr); }
+  .wizard-progress { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 8px; }
+  .wizard-progress li { justify-content: center; padding: 4px 0; }
   .wizard-progress small { display: none; }
   .wizard-card { min-height: 360px; padding: 24px 18px; }
   .custom-interest-create { grid-template-columns: 1fr; }

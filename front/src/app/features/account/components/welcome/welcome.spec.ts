@@ -39,25 +39,47 @@ describe('Bienvenida', () => {
     const { fixture, root, auth, user, http, click } = setup();
     const city = root.querySelector<HTMLInputElement>('#welcome-city')!;
     expect(city.value).toBe(user.location);
+    const radius = root.querySelector<HTMLInputElement>('#welcome-radius')!;
+    radius.value = '35';
+    radius.dispatchEvent(new Event('input'));
     city.value = ' Otra ciudad ';
     city.dispatchEvent(new Event('input'));
     click('footer .sp-button');
     click('.choices button:nth-child(2)');
     click('footer .sp-button');
-    expect(root.querySelectorAll('.slots button')).toHaveLength(21);
-    click('[aria-label="Martes, Tarde"]');
+    const options = root.querySelectorAll<HTMLButtonElement>('.choices button');
+    expect(options).toHaveLength(5);
+    options.forEach((button) => button.click());
+    fixture.detectChanges();
+    expect(root.querySelectorAll('[aria-pressed="true"]')).toHaveLength(5);
+    options[0].click();
     click('footer .sp-button');
     const req = http.expectOne({ method: 'PATCH', url });
     expect(req.request.body).toEqual({
       location: 'Otra ciudad',
       interests: ['Cine', 'Viajes'],
-      availability: ['sat-morning', 'tue-afternoon'],
+      radiusKm: 35,
+      availability: ['weekends', 'morning', 'afternoon', 'evening'],
     });
     req.flush({ ...user, ...req.request.body, welcomePending: false });
     await fixture.whenStable();
     expect(auth.user()?.welcomePending).toBe(false);
     expect(auth.user()?.location).toBe('Otra ciudad');
     http.verify();
+  });
+
+  it('valida el radio y conserva horarios anteriores sin editar', async () => {
+    const { page, http, user } = setup();
+    page.radius.set('-2');
+    await page.next();
+    expect(page.step()).toBe(0);
+    await page.next(true);
+    await page.next(true);
+    const done = page.next();
+    const req = http.expectOne(url);
+    expect(req.request.body).toEqual({ availability: user.availability });
+    req.flush(user);
+    await done;
   });
 
   it('al volver y saltar descarta los cambios de ese paso, incluso con ciudad inválida', async () => {

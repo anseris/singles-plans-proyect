@@ -22,6 +22,7 @@ export interface AppUser {
   birthDate?: string;
   gender?: string;
   interests?: string[];
+  radiusKm?: number | null;
   availability?: string[];
   welcomePending?: boolean;
   maritalStatus?: string;
@@ -36,7 +37,7 @@ export interface AppUser {
   deactivatedAt?: string | null;
 }
 
-export type Preferences = Pick<AppUser, 'location' | 'interests' | 'availability'>;
+export type Preferences = Pick<AppUser, 'location' | 'radiusKm' | 'interests' | 'availability'>;
 
 export interface ProfileInput {
   language: string;

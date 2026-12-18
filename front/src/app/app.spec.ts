@@ -843,9 +843,17 @@ describe('App', () => {
     toggle.click();
     fixture.detectChanges();
     expect(nav.classList.contains('open')).toBe(true);
+    expect(document.activeElement).toBe(nav.querySelector('.close-nav'));
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    toggle.click();
+    fixture.detectChanges();
     nav.querySelector<HTMLButtonElement>('.close-nav')!.click();
     fixture.detectChanges();
     expect(nav.classList.contains('open')).toBe(false);
+    expect(document.activeElement).toBe(toggle);
     expect(fixture.nativeElement.querySelectorAll('.overview a strong')).toHaveLength(4);
     const rail = fixture.nativeElement.querySelector('.rail') as HTMLElement;
     expect(Array.from(rail.children, (item) =>

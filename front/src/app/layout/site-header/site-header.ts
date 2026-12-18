@@ -1,5 +1,5 @@
 import { UsersService } from '../../features/account/data-access/users.service';
-import { Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 import { AdminNotifications } from '../../features/admin/data-access/admin-notifications.service';
 import { adminSections } from '../../features/admin/models/admin-navigation';
 import { followViews } from '../../features/account/models/follow.model';
@@ -66,6 +66,23 @@ export class SiteHeader {
   readonly unreadCount = computed(() => this.inbox().reduce((total, item) => total + item.unreadCount, 0));
 
   constructor() {
+    afterRenderEffect((onCleanup) => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const root = document.documentElement;
+      const observer = new ResizeObserver(() => {
+        root.style.setProperty('--shell-height', this.host.nativeElement.offsetHeight + 'px');
+      });
+      observer.observe(this.host.nativeElement);
+      onCleanup(() => {
+        observer.disconnect();
+        root.style.removeProperty('--shell-height');
+      });
+    });
+    afterRenderEffect(() => {
+      if (this.navigationOpen()) {
+        this.host.nativeElement.querySelector<HTMLElement>('.close-nav')?.focus({ preventScroll: true });
+      }
+    });
     effect((onCleanup) => {
       if (this.user()?.role === 'admin') onCleanup(this.notifications.watch());
     });
@@ -140,6 +157,24 @@ export class SiteHeader {
   }
 
   @HostListener('document:keydown.escape')
+  dismissPanel(): void {
+    const trigger = this.host.nativeElement.querySelector<HTMLElement>(
+      'button[aria-expanded="true"]',
+    );
+    this.onEscape();
+    trigger?.focus({ preventScroll: true });
+  }
+
+  @HostListener('document:focusin', ['$event.target'])
+  onFocusChange(target: EventTarget | null): void {
+    if (!(target instanceof Element)) return;
+    if (this.navigationOpen() && !target.closest('#member-nav, .nav-toggle')) {
+      this.navigationOpen.set(false);
+    }
+    if (!target.closest('.messages-inbox')) this.closeMessages();
+    if (!target.closest('.user-menu')) this.closeMenu();
+  }
+
   onEscape(): void {
     this.navigationOpen.set(false);
     this.closeMenu();

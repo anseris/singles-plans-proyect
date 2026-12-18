@@ -28,6 +28,10 @@
           (input)="location.set($any($event.target).value)"
           (keydown.enter)="next()"
         />
+        <label class="radius" for="welcome-radius">Radio alrededor de la ciudad (km)</label>
+        <input id="welcome-radius" type="text" inputmode="numeric" placeholder="Ej. 25"
+          [value]="radius()" (input)="radius.set($any($event.target).value.trim())"
+          (keydown.enter)="next()" />
       }
       @case (1) {
         <p>
@@ -63,31 +67,19 @@
         </div>
       }
       @case (2) {
-        <p>Marca las franjas que te vienen bien. Solo tú puedes verlas.</p>
-        <div class="slots" role="group" aria-label="Disponibilidad semanal">
-          <span></span>
-          @for (period of periods; track period[0]) {
-            <strong>{{ period[1] }}</strong>
-          }
-          @for (day of days; track day[0]) {
-            <span>{{ day[1] }}</span>
-            @for (period of periods; track period[0]) {
-              @let slot = day[0] + '-' + period[0];
-              <button
-                type="button"
-                [attr.aria-label]="day[1] + ', ' + period[1]"
-                [attr.aria-pressed]="availability().includes(slot)"
-                (click)="toggleSlot(slot)"
-              >
-                <i
-                  class="pi"
-                  [class.pi-check]="availability().includes(slot)"
-                  aria-hidden="true"
-                ></i>
-              </button>
+        <p>Puedes elegir varias opciones. Solo tú puedes verlas.</p>
+        @if (legacy()) {
+          <p>Conservas tu horario anterior. Si marcas una opción, sustituirás ese horario.</p>
+        }
+        @for (group of groups; track group.label) {
+          <h4>{{ group.label }}</h4>
+          <div class="choices" role="group" [attr.aria-label]="group.label">
+            @for (option of group.options; track option[0]) {
+              <button type="button" [attr.aria-pressed]="availability().includes(option[0])"
+                (click)="toggleSlot(option[0])">{{ option[1] }}</button>
             }
-          }
-        </div>
+          </div>
+        }
       }
     }
     @if (error()) {

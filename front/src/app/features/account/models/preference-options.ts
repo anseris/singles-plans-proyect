@@ -1,6 +1,11 @@
 export const MAX_INTERESTS = 10;
 
-export const days = [
+export const dayOptions = [
+  ['any-day', 'Cualquier día'],
+  ['weekends', 'Solo fines de semana'],
+] as const;
+
+const days = [
   ['mon', 'Lunes'],
   ['tue', 'Martes'],
   ['wed', 'Miércoles'],
@@ -16,6 +21,10 @@ export const periods = [
 ] as const;
 
 export function availabilitySummary(slots: string[]) {
+  const selected = [...dayOptions, ...periods]
+    .filter(([key]) => slots.includes(key))
+    .map(([, label]) => label);
+  if (selected.length) return [selected.join(' · ')];
   return days.flatMap(([day, label]) => {
     const times = periods.filter(([period]) => slots.includes(day + '-' + period));
     return times.length ? [label + ' · ' + times.map(([, time]) => time).join(', ')] : [];

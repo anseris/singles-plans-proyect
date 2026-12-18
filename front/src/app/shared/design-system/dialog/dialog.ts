@@ -1,18 +1,18 @@
 import { NgClass } from '@angular/common';
-import { Component, HostListener, input, output } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 @Component({
   selector: 'p-dialog',
   imports: [NgClass],
   template: `
     @if (visible()) {
-      <div class="sp-dialog-backdrop" (click)="onBackdropClick()">
+      <dialog #panel class="sp-dialog-backdrop" role="dialog" [attr.aria-modal]="modal()"
+        [attr.aria-label]="header() || 'Diálogo'"
+        (click)="onBackdropClick()" (keydown.escape)="$event.stopPropagation(); $event.preventDefault(); onEscape()"
+        (cancel)="$event.preventDefault(); onEscape()">
         <section
           class="sp-dialog"
           [ngClass]="styleClass()"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="header() || 'Diálogo'"
           (click)="$event.stopPropagation()"
         >
           <header class="sp-dialog-header">
@@ -30,7 +30,7 @@ import { Component, HostListener, input, output } from '@angular/core';
             <ng-content />
           </div>
         </section>
-      </div>
+      </dialog>
     }
   `,
 })
@@ -45,6 +45,27 @@ export class UiDialog {
   readonly resizable = input(false);
 
   readonly visibleChange = output<boolean>();
+  private readonly panel = viewChild<ElementRef<HTMLDialogElement>>('panel');
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const dialog = this.panel()?.nativeElement;
+      if (!dialog) return;
+      const previous = document.activeElement;
+      if (typeof dialog.showModal !== 'function') {
+        dialog.setAttribute('open', '');
+        dialog.querySelector<HTMLElement>('.sp-dialog-close')?.focus();
+      } else if (this.modal()) dialog.showModal();
+      else dialog.show();
+      onCleanup(() => {
+        dialog.close?.();
+        if (previous instanceof HTMLElement && previous.isConnected &&
+            document.activeElement === document.body) {
+          previous.focus({ preventScroll: true });
+        }
+      });
+    });
+  }
 
   close(): void {
     this.visibleChange.emit(false);
@@ -54,7 +75,6 @@ export class UiDialog {
     if (this.dismissableMask()) this.close();
   }
 
-  @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.visible() && this.closeOnEscape()) this.close();
   }

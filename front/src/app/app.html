@@ -1,3 +1,4 @@
+<button type="button" class="skip-main" (click)="content.focus()">Saltar al contenido</button>
 <app-site-header
   [pendingReviews]="pendingReviewEvents().length + unread()"
   [user]="vm.user()"
@@ -12,7 +13,7 @@
   (logoutRequested)="vm.logout()"
 />
 
-<main>
+<main #content tabindex="-1">
   <router-outlet />
 </main>
 

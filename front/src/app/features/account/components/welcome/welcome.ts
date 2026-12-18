@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { AuthService, type Preferences } from '../../../../core/auth/auth.service';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
-import { days, periods, interestOptions, MAX_INTERESTS } from '../../models/preference-options';
+import { dayOptions, periods, interestOptions, MAX_INTERESTS } from '../../models/preference-options';
 
 @Component({
   selector: 'app-welcome',
@@ -16,8 +16,14 @@ export class Welcome {
   readonly catalog = input.required<string[]>();
   readonly closed = output<Preferences>();
   readonly step = signal(0);
-  readonly days = days;
-  readonly periods = periods;
+  readonly groups = [
+    { label: 'Días', options: dayOptions },
+    { label: 'Franjas horarias', options: periods },
+  ];
+  readonly radius = signal(this.original.radiusKm?.toString() ?? '');
+  readonly legacy = computed(() =>
+    this.availability().some((slot) => /^(mon|tue|wed|thu|fri|sat|sun)-/.test(slot)),
+  );
   readonly availability = signal(this.original.availability ?? []);
   readonly location = signal(this.original.location ?? '');
   readonly interests = signal(this.original.interests ?? []);
@@ -36,6 +42,7 @@ export class Welcome {
   }
 
   toggleSlot(slot: string) {
+    if (this.legacy()) this.availability.set([]);
     this.availability.update((slots) =>
       slots.includes(slot) ? slots.filter((item) => item !== slot) : [...slots, slot],
     );
@@ -75,6 +82,10 @@ export class Welcome {
         this.error.set('Escribe al menos dos caracteres o salta este paso.');
         return;
       }
+      if (current === 0 && this.radius() && (!Number.isSafeInteger(+this.radius()) || +this.radius() < 1)) {
+        this.error.set('Introduce un radio en kilómetros enteros mayor que cero.');
+        return;
+      }
       if (current === 1 && this.custom().trim()) {
         this.add();
         if (this.error()) return;
@@ -86,7 +97,10 @@ export class Welcome {
       return;
     }
     const patch: Preferences = {};
-    if (this.confirmed.has(0)) patch.location = this.location().trim();
+    if (this.confirmed.has(0)) {
+      patch.location = this.location().trim();
+      patch.radiusKm = this.radius() ? Number(this.radius()) : null;
+    }
     if (this.confirmed.has(1)) patch.interests = this.interests();
     if (this.confirmed.has(2)) patch.availability = this.availability();
     await this.finish(patch);

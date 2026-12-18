@@ -6,9 +6,13 @@ app-site-header {
   z-index: 55;
 }
 .site-header {
+  height: auto;
+  min-height: var(--header-height);
+  flex-wrap: wrap;
+  row-gap: 4px;
   background: white;
   backdrop-filter: none;
-  padding-inline: clamp(16px, 2.4vw, 44px);
+  padding-inline: var(--page-gutter);
   .brand {
     font-size: 22px;
   }
@@ -56,9 +60,9 @@ app-site-header {
 .rail {
   position: fixed;
   left: 0;
-  top: var(--header-height);
+  top: var(--shell-height);
   bottom: 0;
-  background: #073f35;
+  background: var(--sidebar-bg);
   width: var(--sidebar-width);
   display: flex;
   align-items: center;
@@ -70,12 +74,12 @@ app-site-header {
   > button {
     display: grid;
     place-items: center;
-    min-height: 44px;
+    min-height: var(--control-height);
     width: 44px;
     border: 0;
     border-radius: 13px;
     background: transparent;
-    color: #cff1e7;
+    color: var(--sidebar-ink);
     font-size: 20px;
   }
   > a:hover,
@@ -84,8 +88,8 @@ app-site-header {
     background: #ffffff24;
   }
   a.active {
-    background: #69e8b6;
-    color: #073f35;
+    background: var(--sidebar-active);
+    color: var(--sidebar-bg);
   }
   :focus-visible {
     outline-color: white;
@@ -94,10 +98,10 @@ app-site-header {
 .site-header #member-nav {
   display: none;
   position: fixed;
-  inset: var(--header-height) auto 0 var(--sidebar-width);
-  width: min(var(--drawer-width), 100vw);
+  inset: var(--shell-height) auto 0 var(--sidebar-width);
+  width: min(var(--drawer-width), 100%);
   padding: 16px;
-  background: #073f35;
+  background: var(--sidebar-bg);
   overflow: auto;
   box-shadow: var(--shadow-lg);
   &.open {
@@ -136,6 +140,15 @@ app-site-header {
     margin-left: calc(-1 * var(--nav-width));
   }
 }
+@media (min-width: 1251px) and (max-width: 1699px) {
+  .site-header .role-links a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+}
 @media (max-width: 1250px) {
   .site-header .role-links {
     display: none;
@@ -157,7 +170,7 @@ app-site-header {
     width: 34px;
   }
   .site-header #member-nav {
-    inset: var(--header-height) 0 0 auto;
+    inset: var(--shell-height) 0 0 auto;
   }
 }
 @media (max-width: 900px) {
@@ -178,9 +191,6 @@ app-site-header {
     font-size: 13px;
     padding: 7px;
     min-height: 36px;
-  }
-  .site-header #member-nav {
-    top: 108px;
   }
   .site-header .messages-panel {
     position: fixed;
@@ -225,9 +235,6 @@ app-site-header {
     right: 10px;
     top: 49px;
   }
-  .site-header #member-nav {
-    top: 102px;
-  }
 }
 @media (max-width: 390px) {
   .site-header .brand-mark {
@@ -243,16 +250,11 @@ h3 {
   letter-spacing: -0.034em;
 }
 .sp-button {
-  border-radius: 11px;
   box-shadow: none;
 }
 .sp-dialog-backdrop {
   background: #062c2480;
   backdrop-filter: blur(5px);
-}
-.sp-dialog {
-  border-radius: 22px;
-  box-shadow: 0 28px 84px #002e2338;
 }
 .sp-dialog-header {
   border-bottom: 1px solid var(--line);
@@ -263,7 +265,7 @@ h3 {
 }
 body
   :is(input.sp-input, textarea.sp-input, select.sp-input, .search-box, .all-events-filter-button) {
-  border-radius: 11px;
+  border-radius: var(--control-radius);
   border-color: #ccddd6;
 }
 body :is(input, textarea, select):focus-visible {
@@ -272,12 +274,25 @@ body :is(input, textarea, select):focus-visible {
 }
 body :is(.plan-card, .group-card, .admin-navigation-card, .all-events-filter-drawer) {
   border: 1px solid var(--line);
-  border-radius: 19px;
-  box-shadow: 0 5px 18px #0f43350a;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
 }
-body :is(.plan-card, .group-card, .admin-navigation-card):hover {
+body :is(.plan-card, .group-card, .admin-navigation-card):is(:hover, :focus-within) {
   border-color: #97ccb8;
-  box-shadow: 0 12px 30px #144d4017;
+  box-shadow: var(--shadow-md);
+}
+body :is(.plan-card, .group-card, .admin-navigation-card) :focus-visible,
+.settings-tabs button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+@media (max-width: 620px) {
+  body :is(.sp-dialog, .settings-field, .wizard-card, .event-wizard-card)
+    :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    font-size: 16px;
+  }
 }
 body .event-kind {
   background: #064d3e;
@@ -538,13 +553,18 @@ body .admin-shell .admin-navigation-panel {
 body .admin-shell .admin-menu-backdrop {
   background: #032c2566;
 }
-@media (min-width: 901px) and (max-width: 1023px) {
+@media (min-width: 901px) and (max-width: 1535px) {
   .site-header .user-menu-name {
     display: none;
   }
+  .site-header .user-menu-chevron { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
   .site-header .main-nav a {
     padding-inline: 7px;
   }
+  .site-header { gap: 8px; padding-inline: 12px; }
+  .site-header .brand { font-size: 19px; gap: 6px; }
 }
 
 app-root {
@@ -583,20 +603,21 @@ app-root:has(app-trip-detail) {
   }
   .user-menu-panel {
     position: fixed;
-    inset: min(calc(var(--header-height) + 144px), 30dvh) auto auto calc(var(--sidebar-width) + 8px);
+    inset: min(calc(var(--shell-height) + 144px), 30dvh) auto auto calc(var(--sidebar-width) + 8px);
+    max-height: calc(70dvh - 8px);
     margin: 0;
   }
   > .inbox-trigger {
     position: relative;
     background: transparent;
-    color: #cff1e7;
+    color: var(--sidebar-ink);
   }
   > .inbox-trigger:hover {
     background: #ffffff24;
   }
   > .inbox-trigger.active {
-    background: #69e8b6;
-    color: #073f35;
+    background: var(--sidebar-active);
+    color: var(--sidebar-bg);
   }
   .messages-badge {
     right: 0;

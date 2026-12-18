@@ -89,9 +89,11 @@ describe('Cuenta: preferencias de bienvenida', () => {
       { location: 'A' }, { location: 42 }, { location: 'x'.repeat(121) },
       { interests: [''] }, { interests: ['a'.repeat(41)] }, { interests: Array(11).fill('X') },
       { interests: 'cine' }, { role: 'admin' }, { userId: user.id },
+      { radiusKm: 0 }, { radiusKm: 1.5 }, { radiusKm: '5' },
+      { availability: ['weekends', 'sat-morning'] },
       { availability: ['mon-night'] }, { availability: 'mon-morning' }, { availability: [null] },
     ]) assert.equal((await patch(body)).status, 400);
-    const city = await patch({ location: '  Ciudad de prueba ' });
+    const city = await patch({ location: '  Ciudad de prueba ', radiusKm: 35 });
     assert.equal(city.body.location, 'Ciudad de prueba');
     assert.deepEqual(city.body.interests, ['Cine']);
     const hobbies = await patch({ interests: ['Teatro', 'teatro', '  Ajedrez '] });
@@ -108,6 +110,12 @@ describe('Cuenta: preferencias de bienvenida', () => {
     assert.equal((await me()).welcomePending, false);
     const profile = await api('/api/users/' + user.id);
     assert.equal(profile.status, 200);
+    assert.equal(profile.body.radiusKm, undefined);
+    assert.equal((await me()).radiusKm, 35);
+    const options = ['any-day', 'weekends', 'morning', 'afternoon', 'evening'];
+    assert.deepEqual((await patch({ availability: options })).body.availability, options);
+    assert.deepEqual((await me()).availability, options);
+    assert.equal((await patch({ radiusKm: null })).body.radiusKm, null);
     assert.equal(profile.body.availability, undefined);
     assert.equal(profile.body.welcomePending, undefined);
     assert.equal((await User.findById(user.id).lean())?.availability, undefined);

@@ -2,6 +2,19 @@
   display: block;
 }
 
+.skip-main {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 1100;
+  transform: translateY(-160%);
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--control-radius);
+  color: var(--paper);
+  background: var(--sea);
+  &:focus { transform: none; }
+}
+
 .back-to-top {
   position: fixed;
   right: max(20px, calc((100vw - 1280px) / 2));

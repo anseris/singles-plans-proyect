@@ -20,7 +20,7 @@ import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
-import { User, availabilitySlots, type ContactPermission } from '../models/user.model.js';
+import { User, availabilityOptions, availabilitySlots, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
 import {
   cancelOwnedPlansForDeactivation,
@@ -191,6 +191,7 @@ interface PublicUserData {
   birthDate?: Date | string | null;
   gender?: string;
   interests?: string[];
+  radiusKm?: number | null;
   availability?: string[] | null;
   welcomeDone?: boolean | null;
   maritalStatus?: string;
@@ -223,6 +224,7 @@ function publicUser(user: PublicUserData) {
     birthDate: formatBirthDate(user.birthDate),
     gender: user.gender ?? '',
     interests: user.interests ?? [],
+    radiusKm: user.radiusKm ?? null,
     availability: user.availability ?? [],
     welcomePending: !user.welcomeDone,
     maritalStatus: user.maritalStatus ?? '',
@@ -317,7 +319,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       res.status(400).json({ message: 'Indica un email y una contraseña válidos.' });
       return;
     }
-    const user = await User.findOne({ email }).select('+passwordHash +availability +welcomeDone');
+    const user = await User.findOne({ email }).select('+passwordHash +radiusKm +availability +welcomeDone');
     if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
       res.status(401).json({ message: 'Email o contraseña incorrectos.' });
       return;
@@ -403,7 +405,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
     const user = await User.findOne({
       passwordResetTokenHash: createHash('sha256').update(token).digest('hex'),
       passwordResetExpiresAt: { $gt: new Date() }
-    }).select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt +availability +welcomeDone');
+    }).select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt +radiusKm +availability +welcomeDone');
     if (!user) {
       res.status(400).json({ message: 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.' });
       return;
@@ -427,7 +429,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 export async function currentUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const user = await User.findById(req.auth?.userId).select(
-      'name email role superusuario location avatarUrl aboutMe showGroups showMaritalStatus showSocialLinks showOccupation showInterests birthDate gender interests maritalStatus occupation contactPermission language timezone facebookUrl instagramUrl twitterUrl linkedinUrl deactivatedAt createdAt availability welcomeDone'
+      'name email role superusuario location avatarUrl aboutMe showGroups showMaritalStatus showSocialLinks showOccupation showInterests birthDate gender interests maritalStatus occupation contactPermission language timezone facebookUrl instagramUrl twitterUrl linkedinUrl deactivatedAt createdAt radiusKm availability welcomeDone'
     );
     if (!user) {
       res.status(401).json({ message: 'La cuenta ya no existe.' });
@@ -443,15 +445,24 @@ export async function currentUser(req: AuthenticatedRequest, res: Response, next
 export async function updatePreferences(req: AuthenticatedRequest, res: Response): Promise<void> {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
-      Object.keys(body).some(key => !['location', 'interests', 'availability'].includes(key))) {
+      Object.keys(body).some(key => !['location', 'radiusKm', 'interests', 'availability'].includes(key))) {
     res.status(400).json({ message: 'Preferencias no válidas.' });
     return;
   }
   const changes: Record<string, unknown> = { welcomeDone: true };
+  if ('radiusKm' in body) {
+    const radius = body.radiusKm;
+    if (radius !== null && (!Number.isSafeInteger(radius) || radius < 1)) {
+      res.status(400).json({ message: 'Introduce un radio en kilómetros enteros mayor que cero.' });
+      return;
+    }
+    changes.radiusKm = radius;
+  }
   if ('availability' in body) {
     const slots = body.availability;
     if (!Array.isArray(slots) || slots.length > availabilitySlots.length ||
-        slots.some(slot => !availabilitySlots.includes(slot))) {
+        (!slots.every(slot => availabilitySlots.includes(slot)) &&
+         !slots.every(slot => availabilityOptions.includes(slot)))) {
       res.status(400).json({ message: 'Selecciona días y franjas válidos.' });
       return;
     }
@@ -478,7 +489,7 @@ export async function updatePreferences(req: AuthenticatedRequest, res: Response
     { _id: req.auth!.userId, deactivatedAt: null },
     { $set: changes },
     { returnDocument: 'after', runValidators: true },
-  ).select('+availability +welcomeDone');
+  ).select('+radiusKm +availability +welcomeDone');
   if (!user) {
     res.status(403).json({ message: 'Necesitas una cuenta activa para guardar tus preferencias.' });
     return;
@@ -493,7 +504,7 @@ export async function updateProfile(
 ): Promise<void> {
   try {
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const user = await User.findById(req.auth?.userId).select('+availability +welcomeDone');
+    const user = await User.findById(req.auth?.userId).select('+radiusKm +availability +welcomeDone');
     if (!user) {
       res.status(401).json({ message: 'La cuenta ya no existe.' });
       return;
@@ -738,9 +749,9 @@ export async function reactivateAccount(
       { _id: userId, deactivatedAt: { $ne: null } },
       { $set: { deactivatedAt: null } },
       { returnDocument: 'after' },
-    ).select('+availability +welcomeDone');
+    ).select('+radiusKm +availability +welcomeDone');
     if (!user) {
-      const existing = await User.findById(userId).select('+availability +welcomeDone');
+      const existing = await User.findById(userId).select('+radiusKm +availability +welcomeDone');
       if (!existing) {
         res.status(401).json({ message: 'La cuenta ya no existe.' });
         return;

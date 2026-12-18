@@ -45,7 +45,9 @@
   right: -46px;
   z-index: 22;
   width: min(340px, calc(100vw - 28px));
-  overflow: hidden;
+  max-height: calc(100dvh - var(--shell-height) - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: 17px;
   background: #fff;
@@ -165,7 +167,9 @@
 }
 
 #member-nav {
-  color: #e1f7ed;
+  color: var(--sidebar-ink);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
   font-size: 14px;
   font-weight: 600;
   a, button, summary {
@@ -209,10 +213,12 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 680px) {
   .site-header.has-sidebar .main-nav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    a { padding-inline: 2px; min-width: 0; }
+    a .pi { display: none; }
   }
 }
 
