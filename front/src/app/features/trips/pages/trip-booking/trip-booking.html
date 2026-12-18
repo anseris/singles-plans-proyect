@@ -56,6 +56,13 @@
             <dd>{{ stop.locality }} · {{ formatPrice(stop.price) }}</dd>
           </div>
         }
+
+        @if (roomingEnabled() && roomType()) {
+          <div>
+            <dt>Habitación</dt>
+            <dd>{{ roomType() === 'single' ? 'Individual' : 'Compartida' }} · {{ formatPrice(roomTotal()) }}</dd>
+          </div>
+        }
         <div class="booking-success-total">
           <dt>Total por persona</dt>
           <dd>{{ totalLabel() }}</dd>
@@ -351,13 +358,88 @@
               [ngModel]="personalData().notes"
               (ngModelChange)="setField('notes', $event)"
               (blur)="markTouched('notes')"
-              placeholder="Alergias, movilidad, preferencias de habitación..."
+              placeholder="Alergias, movilidad u otras indicaciones..."
             ></textarea>
             @if (fieldError('notes')) {
               <small class="field-error">{{ fieldError('notes') }}</small>
             }
           </label>
         </section>
+
+        @if (roomingEnabled()) {
+          <section class="booking-section">
+            <header>
+              <h2>Habitación</h2>
+              <p>Elige el tipo de habitación. Las preferencias son opcionales y solo se tendrán en cuenta cuando sea posible; no garantizan emparejamiento.</p>
+            </header>
+
+            <fieldset class="room-options" aria-label="Tipo de habitación">
+              <label class="room-option" [class.unavailable]="!sharedRoomAvailable()">
+                <input
+                  type="radio"
+                  name="roomType"
+                  value="shared"
+                  [checked]="roomType() === 'shared'"
+                  [disabled]="!sharedRoomAvailable()"
+                  (change)="setRoomType('shared')"
+                />
+                <span class="room-option-body">
+                  <strong>Compartida</strong>
+                  <small>
+                    @if (sharedRoom().supplement > 0) {
+                      Suplemento {{ formatPrice(sharedRoom().supplement) }} por persona
+                    } @else {
+                      Sin suplemento
+                    }
+                    · {{ sharedRoom().remaining ?? sharedRoom().available }} disponible(s)
+                  </small>
+                </span>
+              </label>
+
+              <label class="room-option" [class.unavailable]="!singleRoomAvailable()">
+                <input
+                  type="radio"
+                  name="roomType"
+                  value="single"
+                  [checked]="roomType() === 'single'"
+                  [disabled]="!singleRoomAvailable()"
+                  (change)="setRoomType('single')"
+                />
+                <span class="room-option-body">
+                  <strong>Individual</strong>
+                  <small>
+                    @if (singleRoom().supplement > 0) {
+                      Suplemento {{ formatPrice(singleRoom().supplement) }} por persona
+                    } @else {
+                      Sin suplemento
+                    }
+                    · {{ singleRoom().remaining ?? singleRoom().available }} disponible(s)
+                  </small>
+                </span>
+              </label>
+            </fieldset>
+            @if (roomTypeError()) {
+              <small class="field-error">{{ roomTypeError() }}</small>
+            }
+
+            <label class="booking-field" for="booking-room-preference">
+              <span>Preferencias de habitación (opcional)</span>
+              <textarea
+                id="booking-room-preference"
+                name="roomPreference"
+                rows="3"
+                [class.invalid]="!!roomPreferenceError()"
+                [ngModel]="roomPreference()"
+                (ngModelChange)="setRoomPreference($event)"
+                placeholder="Ej.: horario similar, persona tranquila..."
+              ></textarea>
+              <small class="field-hint">No incluyas datos personales sensibles. La preferencia es orientativa y no garantiza asignación.</small>
+              @if (roomPreferenceError()) {
+                <small class="field-error">{{ roomPreferenceError() }}</small>
+              }
+            </label>
+          </section>
+        }
 
         <section class="booking-section">
           <h2 id="payment-heading">Forma de pago *</h2>
@@ -435,7 +517,7 @@
           <strong>{{ basePriceLabel() }}</strong>
         </div>
 
-        @if (selectedInsurances().length || selectedBusStop()) {
+        @if (selectedInsurances().length || selectedBusStop() || selectedRoomOption()) {
           <ul class="booking-summary-extras">
             @for (insurance of selectedInsurances(); track insurance.id) {
               <li>
@@ -449,10 +531,16 @@
                 <strong>{{ formatPrice(stop.price) }}</strong>
               </li>
             }
+            @if (roomingEnabled() && roomType()) {
+              <li>
+                <span><i class="pi pi-home"></i>Habitación {{ roomType() === 'single' ? 'individual' : 'compartida' }}</span>
+                <strong>{{ formatPrice(roomTotal()) }}</strong>
+              </li>
+            }
           </ul>
         } @else {
           <p class="booking-summary-hint">
-            No has añadido seguros ni autobús. Puedes volver al viaje para cambiar las opciones.
+            No has añadido extras. Puedes volver al viaje para cambiar las opciones.
           </p>
         }
 

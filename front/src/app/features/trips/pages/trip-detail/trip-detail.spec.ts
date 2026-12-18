@@ -1,7 +1,7 @@
 import { WaitlistApi } from '../../../../shared/components/waitlist/waitlist.service';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { TripsService } from '../../data-access/trips.service';
 import type { TripItem } from '../../models/trip.model';
@@ -42,6 +42,16 @@ const sampleTrip: TripItem = {
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 
+const roomTrip: TripItem = {
+  ...sampleTrip,
+  hotel: { ...sampleTrip.hotel, name: 'Hotel Prueba' },
+  rooming: {
+    enabled: true,
+    single: { supplement: 20, available: 2, remaining: 2 },
+    shared: { supplement: 0, available: 4, remaining: 4 },
+  },
+};
+
 describe('TripDetailPage', () => {
   async function render(trip: TripItem, booked = false) {
     TestBed.configureTestingModule({
@@ -79,7 +89,9 @@ describe('TripDetailPage', () => {
       true,
     );
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('.trip-hero-media .stamp')?.textContent).toContain('Ya estás apuntado');
+    expect(root.querySelector('.trip-hero-media .stamp')?.textContent).toContain(
+      'Ya estás apuntado',
+    );
     expect(root.textContent).not.toContain('Apuntarme');
     root.querySelector<HTMLButtonElement>('.trip-booking-card button')!.click();
     fixture.detectChanges();
@@ -95,7 +107,16 @@ describe('TripDetailPage', () => {
       cancellationPolicy: '<p>Hasta siete días antes</p>',
       bus: {
         enabled: true,
-        stops: [{ province: 'Madrid', locality: 'Madrid', location: 'Estación', latitude: null, longitude: null, price: 10 }],
+        stops: [
+          {
+            province: 'Madrid',
+            locality: 'Madrid',
+            location: 'Estación',
+            latitude: null,
+            longitude: null,
+            price: 10,
+          },
+        ],
       },
     });
     const summary: HTMLElement = fixture.nativeElement.querySelector('.trip-summary');
@@ -135,5 +156,59 @@ describe('TripDetailPage', () => {
     });
 
     expect(fixture.nativeElement.textContent).toContain('Seguro antiguo');
+  });
+
+  it('muestra la categoría como sello sobre la imagen y avisa de la habitación', async () => {
+    const fixture = await render(roomTrip);
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.querySelector('.trip-hero-media .trip-detail-category')?.textContent).toContain(
+      'Aventura',
+    );
+    expect(root.querySelector('.trip-hero-title .trip-room-hint')?.textContent).toContain(
+      'Habitación individual +20',
+    );
+    expect(root.querySelector('.trip-summary-facts')?.textContent).toContain(
+      'Habitación individual +20',
+    );
+  });
+
+  it('coloca la pestaña de habitación tras hotel y conserva la elección al inscribirse', async () => {
+    const fixture = await render(roomTrip);
+    const root: HTMLElement = fixture.nativeElement;
+    const tabIds = Array.from(root.querySelectorAll<HTMLButtonElement>('.trip-tabs [role="tab"]'))
+      .map((tab) => tab.id)
+      .filter((id) => id === 'trip-tab-hotel' || id === 'trip-tab-rooming');
+
+    expect(tabIds).toEqual(['trip-tab-hotel', 'trip-tab-rooming']);
+
+    root.querySelector<HTMLButtonElement>('#trip-tab-rooming')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLInputElement>('input[name="tripRoom"][value="single"]')!.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('.trip-booking-total strong')?.textContent).toContain('270');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.componentInstance.startBooking();
+    expect(navigate).toHaveBeenCalledWith(
+      ['/viajes/detalles', 'trip-1', 'inscripcion'],
+      expect.objectContaining({ queryParams: expect.objectContaining({ habitacion: 'single' }) }),
+    );
+    navigate.mockRestore();
+  });
+
+  it('no permite cambiar la habitación cuando ya existe una reserva', async () => {
+    const fixture = await render(roomTrip, true);
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.querySelector('.trip-summary-facts')?.textContent).not.toContain(
+      'Habitación individual +',
+    );
+    expect(root.querySelector('.trip-room-hint')).toBeNull();
+    root.querySelector<HTMLButtonElement>('#trip-tab-rooming')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.trip-tab-content')?.textContent).toContain(
+      'no se puede modificar desde esta ficha',
+    );
   });
 });

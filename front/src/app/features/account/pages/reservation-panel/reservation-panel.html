@@ -43,6 +43,14 @@
           <dt>Autobús: {{ stop.location }}, {{ stop.locality }}</dt>
           <dd>{{ stop.price | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</dd>
         }
+        @if (item.room; as room) {
+          <dt>Habitación {{ room.type === 'single' ? 'individual' : 'compartida' }}</dt>
+          <dd>{{ room.supplement | currency: 'EUR' : 'symbol' : '1.2-2' : 'es-ES' }}</dd>
+          @if (room.preference) {
+            <dt>Preferencia de habitación</dt>
+            <dd>{{ room.preference }}</dd>
+          }
+        }
         <dt><strong>Total</strong></dt>
         <dd>
           <strong>{{

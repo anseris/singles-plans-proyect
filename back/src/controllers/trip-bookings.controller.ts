@@ -239,18 +239,67 @@ export async function createTripBooking(
       };
     }
 
+    const roomingEnabled = trip.rooming?.enabled === true;
+    let selectedRoom: { type: 'single' | 'shared'; preference: string; supplement: number } | null = null;
+    if (roomingEnabled) {
+      const roomType = readText(input['roomType']);
+      if (roomType !== 'single' && roomType !== 'shared') {
+        res.status(400).json({ message: 'Selecciona el tipo de habitación.' });
+        return;
+      }
+      const option = roomType === 'single' ? trip.rooming?.single : trip.rooming?.shared;
+      const available = Number(option?.available) || 0;
+      if (available <= 0) {
+        res.status(409).json({ message: 'El tipo de habitación seleccionado no está disponible.' });
+        return;
+      }
+      const roomPreference = readText(input['roomPreference']);
+      if (roomPreference.length > 500) {
+        res.status(400).json({ message: 'La preferencia de habitación es demasiado larga.' });
+        return;
+      }
+      selectedRoom = {
+        type: roomType,
+        preference: roomPreference,
+        supplement: Number(option?.supplement) || 0,
+      };
+    } else {
+      const rawRoomType = readText(input['roomType']);
+      const rawRoomPreference = readText(input['roomPreference']);
+      if (rawRoomType || rawRoomPreference) {
+        res.status(400).json({ message: 'Este viaje no admite selección de habitación.' });
+        return;
+      }
+    }
+
     const basePrice = Number(trip.price) || 0;
     const insuranceTotal = selectedInsurances.reduce(
       (total, insurance) => total + insurance.price,
       0,
     );
     const busTotal = selectedBusStop?.price ?? 0;
-    const totalPrice = Math.round((basePrice + insuranceTotal + busTotal) * 100) / 100;
+    const roomTotal = selectedRoom?.supplement ?? 0;
+    const totalPrice = Math.round((basePrice + insuranceTotal + busTotal + roomTotal) * 100) / 100;
 
     const { booking, updated } = await reservePlace('trips', String(trip._id), userId, input['offerId'], async () => {
       const existing = await TripBooking.findOne({ trip: trip._id, user: userId })
-        .select('status')
+        .select('status room.type')
         .lean();
+
+      if (selectedRoom) {
+        const option = selectedRoom.type === 'single' ? trip.rooming?.single : trip.rooming?.shared;
+        const available = Number(option?.available) || 0;
+        const taken = await TripBooking.countDocuments({
+          trip: trip._id,
+          user: { $ne: userId },
+          status: { $in: ['active', 'pre_reserved'] },
+          'room.type': selectedRoom.type,
+        });
+        if (taken >= available) {
+          throw new SeatConflict('No quedan plazas disponibles para el tipo de habitación seleccionado.');
+        }
+      }
+
       let booking;
       try {
         booking = await TripBooking.findOneAndUpdate(
@@ -271,9 +320,11 @@ export async function createTripBooking(
               personalData: personalData.data,
               insurances: selectedInsurances,
               busStop: selectedBusStop,
+              room: selectedRoom,
               basePrice,
               insuranceTotal,
               busTotal,
+              roomTotal,
               totalPrice,
               acceptedTerms: true,
             },

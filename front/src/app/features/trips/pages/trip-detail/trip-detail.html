@@ -52,6 +52,9 @@
         } @else {
           <span aria-hidden="true"><i class="pi pi-send"></i></span>
         }
+        @if (item.category) {
+          <span class="trip-detail-category">{{ item.category }}</span>
+        }
         @if (booking(); as booked) {
           <app-booking-badge [stamp]="true" [pending]="booked.status === 'pre_reserved'" />
         }
@@ -62,8 +65,11 @@
           <p class="eyebrow">VIAJE ORGANIZADO POR PLANDEANDO</p>
           <div class="trip-hero-title">
             <h1>{{ item.title }}</h1>
-            @if (item.category) {
-              <span class="trip-detail-category">{{ item.category }}</span>
+            @if (roomingEnabled() && !booking()) {
+              <span class="trip-room-hint">
+                <i class="pi pi-home" aria-hidden="true"></i>
+                Habitación individual +{{ formatPrice(singleRoomSupplement()) }}
+              </span>
             }
           </div>
 
@@ -99,7 +105,7 @@
           <dt>Precio final</dt>
           <dd>
             <strong>{{ priceLabel() }}</strong>
-            <small>por persona · seguro y autobús opcionales se suman al total</small>
+            <small>por persona · habitación, seguro y autobús opcionales se suman al total</small>
           </dd>
         </div>
         <div>
@@ -114,6 +120,15 @@
           <dt>Transporte</dt>
           <dd>{{ transportLabel() }}</dd>
         </div>
+        @if (roomingEnabled() && !booking()) {
+          <div>
+            <dt>Habitación</dt>
+            <dd>
+              Habitación individual +{{ formatPrice(singleRoomSupplement()) }}
+              <small>Podrás cambiarla en el formulario de inscripción.</small>
+            </dd>
+          </div>
+        }
         @if (hasHotel() && item.hotel.name) {
           <div>
             <dt>Alojamiento</dt>
@@ -123,7 +138,10 @@
         @if (hasItinerary()) {
           <div>
             <dt>Itinerario</dt>
-            <dd>{{ item.itinerary.length }} {{ item.itinerary.length === 1 ? 'día planificado' : 'días planificados' }}</dd>
+            <dd>
+              {{ item.itinerary.length }}
+              {{ item.itinerary.length === 1 ? 'día planificado' : 'días planificados' }}
+            </dd>
           </div>
         }
       </dl>
@@ -233,6 +251,55 @@
                       <app-rich-text [html]="item.hotel.description" />
                     }
                   </article>
+                }
+
+                @case ('rooming') {
+                  @if (booking()) {
+                    <p>
+                      El tipo de habitación de tu reserva no se puede modificar desde esta ficha.
+                    </p>
+                  } @else {
+                    <p class="trip-tab-lead">
+                      Elige el tipo de habitación. El suplemento se suma al precio al instante y
+                      podrás revisar o cambiar la elección en el formulario de inscripción. Las
+                      preferencias son orientativas y no garantizan emparejamiento.
+                    </p>
+                    <div class="trip-options">
+                      @for (option of roomOptions(); track option.type) {
+                        <label
+                          class="trip-option"
+                          [class.selected]="selectedRoomType() === option.type"
+                        >
+                          <input
+                            type="radio"
+                            name="tripRoom"
+                            [value]="option.type"
+                            [checked]="selectedRoomType() === option.type"
+                            [disabled]="(option.remaining ?? option.available) <= 0"
+                            (change)="selectRoom(option.type)"
+                          />
+                          <span class="trip-option-copy">
+                            <strong>{{ option.label }}</strong>
+                            <small>
+                              @if (option.supplement > 0) {
+                                Suplemento {{ formatPrice(option.supplement) }} por persona
+                              } @else {
+                                Sin suplemento
+                              }
+                              · {{ option.remaining ?? option.available }} disponible(s)
+                            </small>
+                          </span>
+                          <span class="trip-option-price">
+                            {{
+                              option.supplement > 0
+                                ? '+' + formatPrice(option.supplement)
+                                : 'Sin coste'
+                            }}
+                          </span>
+                        </label>
+                      }
+                    </div>
+                  }
                 }
 
                 @case ('insurances') {
@@ -397,8 +464,14 @@
             <strong>{{ priceLabel() }}</strong>
           </div>
 
-          @if (selectedInsurances().length || selectedBusStop()) {
+          @if (selectedInsurances().length || selectedBusStop() || selectedRoomOption()) {
             <ul class="trip-booking-extras">
+              @if (selectedRoomOption(); as room) {
+                <li>
+                  <span><i class="pi pi-home"></i>Habitación {{ room.label.toLowerCase() }}</span>
+                  <span class="trip-booking-extra-price">{{ formatPrice(room.supplement) }}</span>
+                </li>
+              }
               @for (insurance of selectedInsurances(); track insurance.id) {
                 <li>
                   <span><i class="pi pi-shield"></i>{{ insurance.name }}</span>
@@ -423,7 +496,8 @@
             </ul>
           } @else {
             <p class="trip-booking-hint">
-              Puedes añadir seguro y autobús desde las pestañas. El precio se actualizará aquí.
+              Puedes elegir habitación, seguro y autobús desde las pestañas. El precio se
+              actualizará aquí.
             </p>
           }
 

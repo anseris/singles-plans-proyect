@@ -6,6 +6,149 @@ import { SinglesPlansFacade } from '../../../../core/application/singles-plans.f
 import { TripsService } from '../../data-access/trips.service';
 import { TripBookingPage } from './trip-booking';
 
+describe('Preferencias de habitación en la inscripción', () => {
+  it('muestra tipos, suplementos y preferencias opcionales y las envía con la reserva', async () => {
+    const book = vi.fn(() =>
+      of({
+        message: 'Inscripción registrada',
+        booking: { status: 'active', paymentMethod: 'simulated_card' },
+      }),
+    );
+    TestBed.configureTestingModule({
+      imports: [TripBookingPage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: 'trip' }),
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
+        {
+          provide: SinglesPlansFacade,
+          useValue: {
+            user: signal({ name: 'Usuario de prueba', email: 'test@example.test' }),
+            ensureSession: async () => {},
+          },
+        },
+        {
+          provide: TripsService,
+          useValue: {
+            getPublic: () =>
+              of({
+                _id: 'trip',
+                price: 90,
+                insurances: [],
+                rooming: {
+                  enabled: true,
+                  single: { supplement: 20, available: 0, remaining: 0 },
+                  shared: { supplement: 0, available: 4, remaining: 4 },
+                },
+              }),
+            book,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(TripBookingPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.textContent).toContain('Habitación');
+    expect(root.textContent).toContain('no garantizan emparejamiento');
+    const single = root.querySelector<HTMLInputElement>('input[name="roomType"][value="single"]')!;
+    const shared = root.querySelector<HTMLInputElement>('input[name="roomType"][value="shared"]')!;
+    expect(single.disabled).toBe(true);
+    expect(shared.disabled).toBe(false);
+
+    page.setField('fullName', 'Persona de prueba');
+    page.setField('email', 'persona@example.test');
+    page.setField('phone', '600000000');
+    page.setField('documentId', 'DOC-PRUEBA');
+    page.setField('birthDate', '1990-01-01');
+    page.setAcceptedTerms(true);
+    shared.click();
+    fixture.detectChanges();
+    page.setRoomPreference('Prefiero silencio');
+    const formPayment = root.querySelector<HTMLInputElement>(
+      'input[name="payment"][value="form"]',
+    )!;
+    formPayment.click();
+    fixture.detectChanges();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    await page.submit();
+    fixture.detectChanges();
+
+    expect(book).toHaveBeenCalledWith(
+      'trip',
+      expect.objectContaining({
+        paymentMethod: 'form',
+        roomType: 'shared',
+        roomPreference: 'Prefiero silencio',
+      }),
+    );
+    vi.restoreAllMocks();
+  });
+
+  it('recupera la habitación elegida en la ficha y permite cambiarla', async () => {
+    TestBed.configureTestingModule({
+      imports: [TripBookingPage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: 'trip' }),
+              queryParamMap: convertToParamMap({ habitacion: 'single' }),
+            },
+          },
+        },
+        {
+          provide: SinglesPlansFacade,
+          useValue: {
+            user: signal({ name: 'Usuario de prueba', email: 'test@example.test' }),
+            ensureSession: async () => {},
+          },
+        },
+        {
+          provide: TripsService,
+          useValue: {
+            getPublic: () =>
+              of({
+                _id: 'trip',
+                price: 90,
+                insurances: [],
+                rooming: {
+                  enabled: true,
+                  single: { supplement: 20, available: 2, remaining: 2 },
+                  shared: { supplement: 0, available: 4, remaining: 4 },
+                },
+              }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(TripBookingPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    await fixture.componentInstance.ngOnInit();
+    expect(fixture.componentInstance.roomType()).toBe('single');
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLInputElement>('input[name="roomType"][value="shared"]')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.roomType()).toBe('shared');
+  });
+});
+
 describe('Forma de pago de la inscripción', () => {
   it.each(['form', 'simulated_card', 'simulated_bizum'])(
     'envía %s y muestra su confirmación',

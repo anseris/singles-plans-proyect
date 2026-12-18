@@ -27,7 +27,7 @@ export async function reservationPanel(req: AuthenticatedRequest, res: Response)
   const id = req.params['id'];
   const booking = isObjectIdOrHexString(id)
     ? await TripBooking.findOne({ _id: id, user: req.auth!.userId, status: visibleStatus })
-        .select('trip status insurances busStop basePrice insuranceTotal busTotal totalPrice paymentMethod paidAt documents createdAt updatedAt')
+        .select('trip status insurances busStop room basePrice insuranceTotal busTotal roomTotal totalPrice paymentMethod paidAt documents createdAt updatedAt')
         .populate({
           path: 'trip',
           select: 'title destination startsAt endsAt days imageUrl detailImageUrl itinerary hotel cancellationPolicy coordinator +coordinatorContact',
@@ -59,10 +59,12 @@ export async function reservationPanel(req: AuthenticatedRequest, res: Response)
       basePrice: booking.basePrice,
       insuranceTotal: booking.insuranceTotal,
       busTotal: booking.busTotal,
+      roomTotal: booking.roomTotal ?? 0,
       totalPrice: booking.totalPrice,
     },
     insurances: booking.insurances,
     busStop: booking.busStop,
+    room: booking.room ?? null,
     documents: booking.documents.map((document) => ({
       id: document._id,
       kind: document.kind,

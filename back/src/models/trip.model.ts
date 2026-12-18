@@ -73,6 +73,23 @@ const coordinatorContactSchema = new Schema(
   { _id: false },
 );
 
+const roomOptionSchema = new Schema(
+  {
+    supplement: { type: Number, min: 0, default: 0 },
+    available: { type: Number, min: 0, max: 10_000, default: 0 },
+  },
+  { _id: false },
+);
+
+const roomingSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    single: { type: roomOptionSchema, default: () => ({}) },
+    shared: { type: roomOptionSchema, default: () => ({}) },
+  },
+  { _id: false },
+);
+
 const ageRangeSchema = new Schema(
   {
     min: { type: Number, min: 18, max: 100, required: true },
@@ -102,6 +119,7 @@ const tripSchema = new Schema(
     ageRange: { type: ageRangeSchema, default: null },
     cancellationPolicy: richTextField,
     bus: { type: busSchema, default: () => ({ enabled: false, stops: [] }) },
+    rooming: { type: roomingSchema, default: () => ({ enabled: false, single: {}, shared: {} }) },
     coordinator: { type: Boolean, default: false },
     coordinatorContact: { type: coordinatorContactSchema, default: () => ({}), select: false },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },

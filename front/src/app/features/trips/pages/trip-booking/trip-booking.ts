@@ -13,6 +13,7 @@ import type {
   TripBookingResult,
   TripInsurance,
   TripItem,
+  TripRoomType,
 } from '../../models/trip.model';
 
 type PersonalField = keyof TripBookingPersonalData;
@@ -70,12 +71,15 @@ export class TripBookingPage implements OnInit {
   readonly touched = signal<Partial<Record<PersonalField, boolean>>>({});
   readonly checkout = signal<Exclude<TripPaymentMethod, 'form'> | null>(null);
   readonly paymentMethod = signal<TripPaymentMethod | null>(null);
-  readonly payNow = computed(() => this.paymentMethod() !== null && this.paymentMethod() !== 'form');
+  readonly payNow = computed(
+    () => this.paymentMethod() !== null && this.paymentMethod() !== 'form',
+  );
   readonly submitLabel = computed(() => {
     if (this.payNow()) return 'Simular pago';
     return this.paymentMethod() === 'form' ? 'Enviar formulario' : 'Confirmar';
   });
-  readonly formNotice = 'Tu plaza quedará prerreservada. En menos de 48 horas nos pondremos en contacto contigo para darte las instrucciones de pago. La reserva solo se confirmará cuando realices el pago.';
+  readonly formNotice =
+    'Tu plaza quedará prerreservada. En menos de 48 horas nos pondremos en contacto contigo para darte las instrucciones de pago. La reserva solo se confirmará cuando realices el pago.';
   readonly acceptedTerms = signal(false);
   readonly termsTouched = signal(false);
   readonly submitting = signal(false);
@@ -86,10 +90,11 @@ export class TripBookingPage implements OnInit {
   readonly birthDateMax = new Date().toISOString().slice(0, 10);
   readonly selectedInsuranceIds = signal<string[]>([]);
   readonly busStopIndex = signal<number | null>(null);
+  readonly roomType = signal<TripRoomType | null>(null);
+  readonly roomPreference = signal('');
+  readonly roomTouched = signal(false);
 
-  readonly heroImage = computed(
-    () => this.trip()?.detailImageUrl || this.trip()?.imageUrl || '',
-  );
+  readonly heroImage = computed(() => this.trip()?.detailImageUrl || this.trip()?.imageUrl || '');
   readonly insurances = computed<TripInsurance[]>(() => {
     const trip = this.trip();
     if (trip?.insurances.length) return trip.insurances;
@@ -120,13 +125,47 @@ export class TripBookingPage implements OnInit {
     const stops = this.trip()?.bus.stops ?? [];
     return index === null ? null : (stops[index] ?? null);
   });
+  readonly roomingEnabled = computed(() => this.trip()?.rooming?.enabled === true);
+  readonly singleRoom = computed(
+    () => this.trip()?.rooming?.single ?? { supplement: 0, available: 0, remaining: 0 },
+  );
+  readonly sharedRoom = computed(
+    () => this.trip()?.rooming?.shared ?? { supplement: 0, available: 0, remaining: 0 },
+  );
+  readonly singleRoomAvailable = computed(
+    () => (this.singleRoom().remaining ?? this.singleRoom().available) > 0,
+  );
+  readonly sharedRoomAvailable = computed(
+    () => (this.sharedRoom().remaining ?? this.sharedRoom().available) > 0,
+  );
+  readonly selectedRoomOption = computed(() => {
+    const type = this.roomType();
+    if (!this.roomingEnabled() || !type) return null;
+    return type === 'single' ? this.singleRoom() : this.sharedRoom();
+  });
+  readonly roomTotal = computed(() => this.selectedRoomOption()?.supplement ?? 0);
+  readonly roomTypeError = computed(() => {
+    if (!this.roomingEnabled() || !this.roomTouched()) return '';
+    if (!this.roomType()) return 'Selecciona el tipo de habitación.';
+    if (this.roomType() === 'single' && !this.singleRoomAvailable())
+      return 'La habitación individual no está disponible.';
+    if (this.roomType() === 'shared' && !this.sharedRoomAvailable())
+      return 'La habitación compartida no está disponible.';
+    return '';
+  });
+  readonly roomPreferenceError = computed(() => {
+    const value = this.roomPreference().trim();
+    return value.length > 500
+      ? 'La preferencia de habitación no puede superar los 500 caracteres.'
+      : '';
+  });
   readonly basePrice = computed(() => this.trip()?.price ?? 0);
   readonly insuranceTotal = computed(() =>
     this.selectedInsurances().reduce((total, insurance) => total + insurance.price, 0),
   );
   readonly busTotal = computed(() => this.selectedBusStop()?.price ?? 0);
   readonly totalPrice = computed(
-    () => this.basePrice() + this.insuranceTotal() + this.busTotal(),
+    () => this.basePrice() + this.insuranceTotal() + this.busTotal() + this.roomTotal(),
   );
   readonly totalLabel = computed(() => this.formatPrice(this.totalPrice()));
   readonly basePriceLabel = computed(() => this.formatPrice(this.basePrice()));
@@ -176,6 +215,17 @@ export class TripBookingPage implements OnInit {
     if (value && this.submitError()) this.submitError.set('');
   }
 
+  setRoomType(value: TripRoomType): void {
+    this.roomType.set(value);
+    this.roomTouched.set(true);
+    if (this.submitError()) this.submitError.set('');
+  }
+
+  setRoomPreference(value: string): void {
+    this.roomPreference.set(value);
+    if (this.submitError()) this.submitError.set('');
+  }
+
   async submit(): Promise<void> {
     if (this.submitting() || this.checkout() || this.bookingResult()) return;
 
@@ -184,6 +234,16 @@ export class TripBookingPage implements OnInit {
     if (!paymentMethod) {
       this.submitError.set('Elige una forma de pago para continuar.');
       document.getElementById('pay-now')?.focus();
+      return;
+    }
+    if (this.roomingEnabled() && !this.roomType()) {
+      this.roomTouched.set(true);
+      this.submitError.set('Selecciona el tipo de habitación para continuar.');
+      return;
+    }
+    if (this.roomTypeError() || this.roomPreferenceError()) {
+      this.roomTouched.set(true);
+      this.submitError.set('Revisa las opciones de habitación antes de confirmar tu inscripción.');
       return;
     }
     if (PERSONAL_FIELDS.some((field) => this.validationMessage(field)) || !this.acceptedTerms()) {
@@ -226,6 +286,8 @@ export class TripBookingPage implements OnInit {
           personalData: this.normalizedPersonalData(),
           insuranceIds: this.selectedInsuranceIds(),
           busStopIndex: this.selectedBusStop() ? this.busStopIndex() : null,
+          roomType: this.roomingEnabled() ? this.roomType() : null,
+          roomPreference: this.roomingEnabled() ? this.roomPreference().trim() : '',
           acceptedTerms: this.acceptedTerms(),
         }),
       );
@@ -291,9 +353,7 @@ export class TripBookingPage implements OnInit {
       this.route.snapshot.queryParamMap.get('seguros')?.split(',') ?? [];
     this.selectedInsuranceIds.set([
       ...new Set(
-        requestedInsuranceIds
-          .map((id) => id.trim())
-          .filter((id) => availableInsuranceIds.has(id)),
+        requestedInsuranceIds.map((id) => id.trim()).filter((id) => availableInsuranceIds.has(id)),
       ),
     ]);
 
@@ -302,6 +362,14 @@ export class TripBookingPage implements OnInit {
       const index = Number(busParam);
       if (Number.isInteger(index) && index >= 0 && index < trip.bus.stops.length) {
         this.busStopIndex.set(index);
+      }
+    }
+
+    const roomParam = this.route.snapshot.queryParamMap.get('habitacion');
+    if (this.roomingEnabled() && (roomParam === 'single' || roomParam === 'shared')) {
+      const option = roomParam === 'single' ? this.singleRoom() : this.sharedRoom();
+      if ((option.remaining ?? option.available) > 0) {
+        this.setRoomType(roomParam);
       }
     }
   }
@@ -351,9 +419,7 @@ export class TripBookingPage implements OnInit {
           : '';
       case 'emergencyContactPhone':
         if (!value) return '';
-        return PHONE_PATTERN.test(value)
-          ? ''
-          : 'Introduce un teléfono de emergencia válido.';
+        return PHONE_PATTERN.test(value) ? '' : 'Introduce un teléfono de emergencia válido.';
       case 'notes':
         return value.length > 1000 ? 'Las notas no pueden superar los 1000 caracteres.' : '';
       default:

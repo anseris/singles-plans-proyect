@@ -1,3 +1,25 @@
+%surface {
+  border: 1px solid rgb(16 53 56 / 8%);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+%row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+%center {
+  display: grid;
+  place-items: center;
+}
+
+%muted {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .trip-detail-page {
   max-width: 1664px;
   margin: 0 auto;
@@ -5,10 +27,9 @@
 }
 
 .trip-hero {
+  @extend %surface;
   overflow: hidden;
-  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 24px;
-  background: var(--paper);
 }
 
 .trip-hero-media {
@@ -25,11 +46,28 @@
 }
 
 .trip-hero-media > span {
-  display: grid;
-  min-height: 300px;
-  place-items: center;
+  @extend %center;
+  min-height: 35px;
   color: var(--sea);
-  font-size: 72px;
+  font-size: 12px;
+}
+
+.trip-detail-category {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 6px;
+  background: var(--ocean-light);
+  color: var(--night);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 22%);
+  transform: rotate(-2deg);
 }
 
 .trip-hero-panel {
@@ -44,9 +82,8 @@
 }
 
 .trip-hero-title {
-  display: flex;
+  @extend %row;
   flex-wrap: wrap;
-  align-items: center;
   gap: 12px;
 }
 
@@ -56,20 +93,16 @@
   line-height: 1.05;
 }
 
-.trip-detail-category {
-  width: fit-content;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--mist);
-  color: var(--night);
-  font-size: 10px;
+.trip-room-hint {
+  @extend %row;
+  gap: 7px;
+  color: var(--sea);
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .trip-detail-meta {
-  display: flex;
+  @extend %row;
   flex-wrap: wrap;
   gap: 10px 22px;
   color: var(--muted);
@@ -78,12 +111,11 @@
 }
 
 .trip-detail-meta span {
-  display: inline-flex;
-  align-items: center;
+  @extend %row;
   gap: 7px;
 }
 
-.trip-detail-meta .trip-detail-coordinator {
+.trip-detail-coordinator {
   width: fit-content;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
@@ -120,40 +152,38 @@
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
   margin: 0;
+}
 
-  > div {
-    display: grid;
-    gap: 4px;
-    padding: 14px 16px;
-    border: 1px solid rgb(16 53 56 / 8%);
-    border-radius: 16px;
-    background: var(--paper);
-  }
+.trip-summary-facts > div {
+  @extend %surface;
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+}
 
-  dt {
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
+.trip-summary-facts dt {
+  @extend %muted;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 
-  dd {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    font-weight: 600;
-  }
+.trip-summary-facts dd {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-weight: 600;
+}
 
-  small {
-    color: var(--muted);
-    font-weight: 400;
-  }
+.trip-summary-facts small {
+  @extend %muted;
+  font-weight: 400;
+}
 
-  .trip-summary-price strong {
-    font-size: 28px;
-    line-height: 1.1;
-  }
+.trip-summary-price strong {
+  font-size: 28px;
+  line-height: 1.1;
 }
 
 .trip-summary-lists {
@@ -164,58 +194,39 @@
 }
 
 .trip-summary-box {
+  @extend %surface;
   padding: 0 20px;
-  border: 1px solid rgb(16 53 56 / 8%);
   border-top-width: 4px;
-  border-radius: 16px;
-  background: var(--paper);
+}
 
-  summary {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 16px 0;
-    cursor: pointer;
-    font-size: 17px;
-    font-weight: 700;
-    list-style: none;
+.trip-summary-box summary {
+  @extend %row;
+  padding: 16px 0;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 700;
+}
 
-    &::-webkit-details-marker {
-      display: none;
-    }
+.trip-summary-box[open] {
+  padding-bottom: 16px;
+}
 
-    &::after {
-      margin-left: auto;
-      content: '\25BE';
-      transition: transform 0.15s;
-    }
-  }
+.trip-summary-box.includes {
+  border-top-color: #16a34a;
+}
 
-  &[open] summary::after {
-    transform: rotate(180deg);
-  }
+.trip-summary-box.excludes {
+  border-top-color: #dc2626;
+}
 
-  &[open] {
-    padding-bottom: 16px;
-  }
-  &.includes {
-    border-top-color: #16a34a;
-  }
-
-  &.excludes {
-    border-top-color: #dc2626;
-  }
-
-  &.cancellation {
-    border-top-color: #d97706;
-  }
+.trip-summary-box.cancellation {
+  border-top-color: #d97706;
 }
 
 .trip-tabs-panel {
+  @extend %surface;
   overflow: hidden;
-  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 20px;
-  background: var(--paper);
 }
 
 .trip-tabs {
@@ -228,9 +239,7 @@
 }
 
 .trip-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  @extend %row;
   min-height: 40px;
   padding: 0 14px;
   border: 0;
@@ -258,8 +267,8 @@
 }
 
 .trip-tab-lead {
+  @extend %muted;
   margin: 0 0 16px;
-  color: var(--muted);
   font-size: 13px;
 }
 
@@ -280,9 +289,7 @@
 }
 
 .trip-day-toggle {
-  display: flex;
-  align-items: center;
-  gap: 13px;
+  @extend %row;
   width: 100%;
   padding: 14px 16px;
   border: 0;
@@ -294,7 +301,6 @@
 .trip-day-toggle > i {
   margin-left: auto;
   color: var(--muted);
-  transition: transform 0.18s;
 }
 
 .trip-day.open .trip-day-toggle > i {
@@ -302,15 +308,16 @@
 }
 
 .trip-day-index {
-  display: grid;
+  @extend %center;
   width: 36px;
   height: 36px;
   flex: 0 0 36px;
-  place-items: center;
   border-radius: 50%;
   background: var(--brand-soft);
   color: var(--sea);
-  font: 800 14px Inter, sans-serif;
+  font:
+    800 14px Inter,
+    sans-serif;
 }
 
 .trip-day-heading {
@@ -328,7 +335,9 @@
 }
 
 .trip-day-heading strong {
-  font: 700 16px Inter, sans-serif;
+  font:
+    700 16px Inter,
+    sans-serif;
 }
 
 .trip-day-body {
@@ -363,17 +372,15 @@
 }
 
 .trip-hotel-location {
-  display: flex;
-  align-items: center;
+  @extend %row;
+  @extend %muted;
   gap: 6px;
   margin: 0 0 10px;
-  color: var(--muted);
   font-size: 12px;
 }
 
 .trip-hotel a {
-  display: inline-flex;
-  align-items: center;
+  @extend %row;
   gap: 6px;
   margin-top: 10px;
   color: var(--sea);
@@ -397,8 +404,9 @@
   cursor: pointer;
 }
 
-.trip-option:hover {
-  border-color: #a5dace;
+.trip-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .trip-option.selected {
@@ -413,15 +421,11 @@
   accent-color: var(--sea);
 }
 
-.trip-option-copy {
+.trip-option-copy,
+.trip-switch-copy {
   display: grid;
   min-width: 0;
   flex: 1;
-  gap: 4px;
-}
-
-.trip-switch-copy {
-  display: grid;
   gap: 4px;
 }
 
@@ -431,10 +435,9 @@
 }
 
 .trip-option-copy small,
-.trip-switch-copy small {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
+.trip-switch-copy small,
+.trip-option-coverage li {
+  @extend %muted;
 }
 
 .trip-option-coverage {
@@ -446,11 +449,8 @@
 }
 
 .trip-option-coverage li {
-  display: flex;
-  align-items: flex-start;
+  @extend %row;
   gap: 6px;
-  color: var(--muted);
-  font-size: 11px;
 }
 
 .trip-option-price {
@@ -461,8 +461,7 @@
 }
 
 .trip-switch {
-  display: flex;
-  align-items: center;
+  @extend %row;
   gap: 14px;
   margin-bottom: 16px;
   padding: 16px;
@@ -497,7 +496,6 @@
   height: 20px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 18%);
 }
 
 .trip-switch input:checked + .trip-switch-ui {
@@ -514,12 +512,13 @@
 }
 
 .trip-detail-empty {
+  @extend %muted;
   padding: 24px;
-  color: var(--muted);
   font-size: 13px;
 }
 
 .trip-booking-card {
+  @extend %surface;
   max-height: calc(100dvh - var(--header-height) - 32px);
   overflow: auto;
   position: fixed;
@@ -529,9 +528,7 @@
   display: grid;
   gap: 14px;
   padding: 24px;
-  border: 1px solid rgb(16 53 56 / 8%);
   border-radius: 20px;
-  background: var(--paper);
 }
 
 .trip-booking-base,
@@ -544,7 +541,7 @@
 
 .trip-booking-base span,
 .trip-booking-total span {
-  color: var(--muted);
+  @extend %muted;
   font-size: 13px;
   font-weight: 600;
 }
@@ -552,13 +549,15 @@
 .trip-booking-base small,
 .trip-booking-total small {
   display: block;
-  color: var(--muted);
+  @extend %muted;
   font-size: 10px;
   font-weight: 500;
 }
 
 .trip-booking-base strong {
-  font: 700 22px Inter, sans-serif;
+  font:
+    700 22px Inter,
+    sans-serif;
 }
 
 .trip-booking-extras {
@@ -572,11 +571,9 @@
 }
 
 .trip-booking-extras li {
-  display: flex;
-  align-items: center;
+  @extend %row;
   justify-content: space-between;
-  gap: 10px;
-  color: var(--muted);
+  @extend %muted;
   font-size: 12px;
 }
 
@@ -588,7 +585,8 @@
 }
 
 .trip-booking-extras i.pi-shield,
-.trip-booking-extras i.pi-users {
+.trip-booking-extras i.pi-users,
+.trip-booking-extras i.pi-home {
   color: var(--sea);
 }
 
@@ -602,10 +600,9 @@
 }
 
 .trip-booking-extra-price button {
-  display: grid;
+  @extend %center;
   width: 22px;
   height: 22px;
-  place-items: center;
   border: 0;
   border-radius: 50%;
   background: rgb(16 53 56 / 6%);
@@ -614,25 +611,23 @@
 }
 
 .trip-booking-hint {
+  @extend %muted;
   margin: 0;
   padding: 10px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
 }
 
 .trip-booking-total strong {
   color: var(--night);
-  font: 700 30px Inter, sans-serif;
+  font:
+    700 30px Inter,
+    sans-serif;
 }
 
 .trip-booking-note {
+  @extend %muted;
   margin: 0;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
   text-align: center;
 }
 
@@ -673,11 +668,10 @@ app-rich-text {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     padding: 12px 16px;
     border-top: 1px solid var(--line);
     background: var(--paper);
-    box-shadow: 0 -8px 30px rgb(16 53 56 / 12%);
   }
 
   .trip-price-dock small {
@@ -687,7 +681,9 @@ app-rich-text {
   }
 
   .trip-price-dock strong {
-    font: 700 22px Inter, sans-serif;
+    font:
+      700 22px Inter,
+      sans-serif;
   }
 
   .trip-hero-panel {
@@ -706,5 +702,3 @@ app-rich-text {
     margin: 0 0 14px;
   }
 }
-
-

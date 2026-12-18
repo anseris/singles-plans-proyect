@@ -6,6 +6,7 @@ import type {
   TripItem,
   TripItineraryDay,
   TripMoreInfo,
+  TripRooming,
 } from '../../trips/models/trip.model';
 
 export type AdminTripItineraryDay = TripItineraryDay;
@@ -14,8 +15,8 @@ export type AdminTripHotel = TripHotel;
 export type AdminTripAgeRange = TripAgeRange;
 export type AdminTripBusStop = TripBusStop;
 export type AdminTripBus = TripBus;
-export type AdminTrip = TripItem;
-export type CreateAdminTripInput = Omit<TripItem, '_id' | 'createdAt'>;
+export type AdminTrip = Omit<TripItem, 'rooming'> & { rooming: TripRooming };
+export type CreateAdminTripInput = Omit<AdminTrip, '_id' | 'createdAt'>;
 
 export interface AdminTripCategory {
   _id: string;

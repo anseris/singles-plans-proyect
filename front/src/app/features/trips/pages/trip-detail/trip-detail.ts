@@ -8,9 +8,16 @@ import { RichText } from '../../../../shared/components/rich-text/rich-text';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
 import { BookingBadge } from '../../components/booking-badge/booking-badge';
 import { TripsService } from '../../data-access/trips.service';
-import type { TripBusStop, TripInsurance, TripItem } from '../../models/trip.model';
+import type {
+  TripBusStop,
+  TripInsurance,
+  TripItem,
+  TripRoomOption,
+  TripRoomType,
+} from '../../models/trip.model';
 
-type TripDetailTab = 'itinerary' | 'hotel' | 'insurances' | 'bus' | 'more-info' | 'cancellation';
+type TripDetailTab =
+  'itinerary' | 'hotel' | 'rooming' | 'insurances' | 'bus' | 'more-info' | 'cancellation';
 type TripMoreInfoTab = 'offers' | 'includes' | 'excludes';
 
 interface TripTab {
@@ -21,6 +28,11 @@ interface TripTab {
 
 interface TripInfoTab {
   id: TripMoreInfoTab;
+  label: string;
+}
+
+interface TripRoomOptionView extends TripRoomOption {
+  type: TripRoomType;
   label: string;
 }
 
@@ -54,9 +66,11 @@ export class TripDetailPage {
       this.cancelOpen.set(false);
       this.cancelled.set(true);
     } catch (error) {
-      this.cancelError.set(error instanceof HttpErrorResponse && error.status === 401
-        ? 'Vuelve a iniciar sesión para cancelar.'
-        : 'No se pudo cancelar la reserva. Revisa su estado e inténtalo de nuevo.');
+      this.cancelError.set(
+        error instanceof HttpErrorResponse && error.status === 401
+          ? 'Vuelve a iniciar sesión para cancelar.'
+          : 'No se pudo cancelar la reserva. Revisa su estado e inténtalo de nuevo.',
+      );
     } finally {
       this.cancelling.set(false);
     }
@@ -101,7 +115,9 @@ export class TripDetailPage {
     if (!trip) return '';
     const parts: string[] = [];
     if (this.hasBus()) {
-      parts.push(`Autobús con ${trip.bus.stops.length} ${trip.bus.stops.length === 1 ? 'parada' : 'paradas'}`);
+      parts.push(
+        `Autobús con ${trip.bus.stops.length} ${trip.bus.stops.length === 1 ? 'parada' : 'paradas'}`,
+      );
     }
     if (trip.coordinator) parts.push('con coordinador');
     return parts.length ? parts.join(' · ') : 'Transporte no incluido';
@@ -119,6 +135,16 @@ export class TripDetailPage {
     const moreInfo = this.trip()?.moreInfo;
     return !!moreInfo && !!(moreInfo.offers || moreInfo.includes || moreInfo.excludes);
   });
+  readonly roomingEnabled = computed(() => this.trip()?.rooming?.enabled === true);
+  readonly singleRoomSupplement = computed(() => this.trip()?.rooming?.single.supplement ?? 0);
+  readonly roomOptions = computed<TripRoomOptionView[]>(() => {
+    const rooming = this.trip()?.rooming;
+    if (!rooming?.enabled) return [];
+    return [
+      { type: 'shared', label: 'Compartida', ...rooming.shared },
+      { type: 'single', label: 'Individual', ...rooming.single },
+    ];
+  });
 
   readonly tabs = computed<TripTab[]>(() => {
     const trip = this.trip();
@@ -126,6 +152,9 @@ export class TripDetailPage {
     const tabs: TripTab[] = [];
     if (this.hasItinerary()) tabs.push({ id: 'itinerary', label: 'Itinerario', icon: 'pi-map' });
     if (this.hasHotel()) tabs.push({ id: 'hotel', label: 'Hotel', icon: 'pi-briefcase' });
+    if (this.roomingEnabled()) {
+      tabs.push({ id: 'rooming', label: 'Habitación', icon: 'pi-home' });
+    }
     if (this.insurances().length) {
       tabs.push({ id: 'insurances', label: 'Seguros', icon: 'pi-shield' });
     }
@@ -165,6 +194,7 @@ export class TripDetailPage {
   readonly selectedInsuranceId = signal<string | null>(null);
   readonly busEnabled = signal(false);
   readonly selectedBusStopIndex = signal<number | null>(null);
+  readonly selectedRoomType = signal<TripRoomType | null>(null);
 
   readonly selectedInsurances = computed<TripInsurance[]>(() => {
     const id = this.selectedInsuranceId();
@@ -182,8 +212,12 @@ export class TripDetailPage {
     this.selectedInsurances().reduce((total, insurance) => total + insurance.price, 0),
   );
   readonly busTotal = computed(() => this.selectedBusStop()?.price ?? 0);
+  readonly selectedRoomOption = computed(
+    () => this.roomOptions().find((option) => option.type === this.selectedRoomType()) ?? null,
+  );
+  readonly roomTotal = computed(() => this.selectedRoomOption()?.supplement ?? 0);
   readonly totalPrice = computed(
-    () => (this.trip()?.price ?? 0) + this.insuranceTotal() + this.busTotal(),
+    () => (this.trip()?.price ?? 0) + this.insuranceTotal() + this.busTotal() + this.roomTotal(),
   );
   readonly totalLabel = computed(() => this.formatPrice(this.totalPrice()));
 
@@ -245,6 +279,10 @@ export class TripDetailPage {
     this.selectedBusStopIndex.set(index);
   }
 
+  selectRoom(type: TripRoomType): void {
+    this.selectedRoomType.set(type);
+  }
+
   startBooking(offerId?: string): void {
     const trip = this.trip();
     if (!trip) return;
@@ -256,6 +294,9 @@ export class TripDetailPage {
         ...(offerId ? { oferta: offerId } : {}),
         ...(insuranceIds.length ? { seguros: insuranceIds.join(',') } : {}),
         ...(this.busEnabled() && busStopIndex !== null ? { autobus: busStopIndex } : {}),
+        ...(this.roomingEnabled() && this.selectedRoomType()
+          ? { habitacion: this.selectedRoomType() }
+          : {}),
       },
     });
   }

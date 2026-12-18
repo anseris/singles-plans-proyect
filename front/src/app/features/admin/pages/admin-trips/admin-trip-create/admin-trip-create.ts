@@ -66,8 +66,12 @@ function sameFields(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
   const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && sameFields(Reflect.get(a, key), Reflect.get(b, key)));
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every(
+      (key) => Object.hasOwn(b, key) && sameFields(Reflect.get(a, key), Reflect.get(b, key)),
+    )
+  );
 }
 
 function emptyItineraryDay(title = ''): AdminTripItineraryDay {
@@ -118,6 +122,11 @@ function emptyTrip(): CreateAdminTripInput {
     ageRange: null,
     cancellationPolicy: '',
     bus: { enabled: false, stops: [] },
+    rooming: {
+      enabled: false,
+      single: { supplement: 0, available: 0 },
+      shared: { supplement: 0, available: 0 },
+    },
     coordinator: false,
     coordinatorContact: { name: '', phone: '', email: '' },
   };
@@ -126,7 +135,12 @@ function emptyTrip(): CreateAdminTripInput {
 function tripDayCount(startsAt: string, endsAt: string): number {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
-  if (!startsAt || !endsAt || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
+  if (
+    !startsAt ||
+    !endsAt ||
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime())
+  ) {
     return 0;
   }
   if (end < start) return 0;
@@ -221,18 +235,18 @@ export class AdminTripCreateWizard {
   readonly createdTrip = signal<AdminTrip | null>(null);
 
   readonly steps = computed<TripWizardStep[]>(() => [
-      { key: 'info', label: 'Información' },
-      { key: 'details', label: 'Detalle del viaje' },
-      { key: 'age-range', label: 'Rango de edad' },
-      { key: 'more', label: 'Más información' },
-      { key: 'hotel', label: 'Hotel' },
-      { key: 'insurance', label: 'Seguros' },
-      { key: 'cancellation', label: 'Cancelación' },
-      { key: 'bus', label: 'Autobús' },
-      { key: 'extras', label: 'Extras' },
-      { key: 'price', label: 'Precio y plazas' },
-      { key: 'preview', label: 'Vista previa' },
-    ]);
+    { key: 'info', label: 'Información' },
+    { key: 'details', label: 'Detalle del viaje' },
+    { key: 'age-range', label: 'Rango de edad' },
+    { key: 'more', label: 'Más información' },
+    { key: 'hotel', label: 'Hotel' },
+    { key: 'insurance', label: 'Seguros' },
+    { key: 'cancellation', label: 'Cancelación' },
+    { key: 'bus', label: 'Autobús' },
+    { key: 'extras', label: 'Extras' },
+    { key: 'price', label: 'Precio, plazas y habitación' },
+    { key: 'preview', label: 'Vista previa' },
+  ]);
 
   readonly currentStepIndex = signal(0);
   readonly maxStepReached = signal(0);
@@ -289,6 +303,17 @@ export class AdminTripCreateWizard {
         hotel: { ...emptyHotel(), ...trip.hotel },
         insurances: trip.insurances.map((insurance) => ({ ...insurance })),
         bus: { enabled: trip.bus.enabled, stops: trip.bus.stops.map((stop) => ({ ...stop })) },
+        rooming: {
+          enabled: trip.rooming?.enabled ?? false,
+          single: {
+            supplement: trip.rooming?.single?.supplement ?? 0,
+            available: trip.rooming?.single?.available ?? 0,
+          },
+          shared: {
+            supplement: trip.rooming?.shared?.supplement ?? 0,
+            available: trip.rooming?.shared?.available ?? 0,
+          },
+        },
         coordinatorContact: { name: '', phone: '', email: '', ...trip.coordinatorContact },
       };
       this.selectedInsuranceIds.set(trip.insurances.map((insurance) => insurance.id));
@@ -312,9 +337,7 @@ export class AdminTripCreateWizard {
     try {
       this.categories.set(await firstValueFrom(this.adminApi.listTripCategories()));
     } catch (error) {
-      this.categoriesError.set(
-        this.errorMessage(error, 'No se pudieron cargar las categorías.'),
-      );
+      this.categoriesError.set(this.errorMessage(error, 'No se pudieron cargar las categorías.'));
     } finally {
       this.categoriesLoading.set(false);
     }
@@ -657,6 +680,28 @@ export class AdminTripCreateWizard {
         this.error.set('Indica al menos una plaza disponible.');
         return false;
       }
+      if (this.draft.rooming?.enabled) {
+        const single = this.draft.rooming.single;
+        const shared = this.draft.rooming.shared;
+        if (
+          !Number.isFinite(Number(single.supplement)) ||
+          !Number.isFinite(Number(shared.supplement)) ||
+          Number(single.supplement) < 0 ||
+          Number(shared.supplement) < 0 ||
+          Number(single.supplement) > 100_000 ||
+          Number(shared.supplement) > 100_000 ||
+          !Number.isInteger(Number(single.available)) ||
+          !Number.isInteger(Number(shared.available)) ||
+          Number(single.available) < 0 ||
+          Number(shared.available) < 0 ||
+          Number(single.available) > 10_000 ||
+          Number(shared.available) > 10_000 ||
+          (Number(single.available) === 0 && Number(shared.available) === 0)
+        ) {
+          this.error.set('Revisa los suplementos y plazas disponibles de las habitaciones.');
+          return false;
+        }
+      }
     }
 
     if (step.key === 'age-range' && this.ageRangeEnabled()) {
@@ -739,6 +784,17 @@ export class AdminTripCreateWizard {
             email: (this.draft.coordinatorContact?.email ?? '').trim(),
           }
         : { name: '', phone: '', email: '' },
+      rooming: {
+        enabled: this.draft.rooming?.enabled === true,
+        single: {
+          supplement: Number(this.draft.rooming?.single?.supplement) || 0,
+          available: Math.max(0, Math.trunc(Number(this.draft.rooming?.single?.available) || 0)),
+        },
+        shared: {
+          supplement: Number(this.draft.rooming?.shared?.supplement) || 0,
+          available: Math.max(0, Math.trunc(Number(this.draft.rooming?.shared?.available) || 0)),
+        },
+      },
       bus: {
         enabled: this.draft.bus.enabled,
         stops: this.draft.bus.enabled

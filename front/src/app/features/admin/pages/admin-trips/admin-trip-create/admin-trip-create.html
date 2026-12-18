@@ -401,6 +401,29 @@
               <input pInputText type="number" name="capacity" [(ngModel)]="draft.capacity" min="1" step="1" />
             </label>
           </div>
+          <div class="trip-step">
+            <label>
+              <input type="checkbox" name="roomingEnabled" [(ngModel)]="draft.rooming.enabled" />
+              <strong>Permitir elegir tipo de habitación</strong>
+            </label>
+            @if (draft.rooming.enabled) {
+              <div class="trip-field-grid">
+                <label>Suplemento habitación individual (€)
+                  <input pInputText type="number" name="singleSupplement" [(ngModel)]="draft.rooming.single.supplement" min="0" max="100000" step="0.01" />
+                </label>
+                <label>Plazas en habitación individual
+                  <input pInputText type="number" name="singleAvailable" [(ngModel)]="draft.rooming.single.available" min="0" max="10000" step="1" />
+                </label>
+                <label>Suplemento habitación compartida (€)
+                  <input pInputText type="number" name="sharedSupplement" [(ngModel)]="draft.rooming.shared.supplement" min="0" max="100000" step="0.01" />
+                </label>
+                <label>Plazas en habitación compartida
+                  <input pInputText type="number" name="sharedAvailable" [(ngModel)]="draft.rooming.shared.available" min="0" max="10000" step="1" />
+                </label>
+              </div>
+              <p class="trip-step-copy">Las preferencias de habitación de los viajeros serán opcionales y orientativas; no se promete emparejamiento.</p>
+            }
+          </div>
         </section>
       } @else if (step.key === 'preview') {
         <section class="trip-step trip-preview">

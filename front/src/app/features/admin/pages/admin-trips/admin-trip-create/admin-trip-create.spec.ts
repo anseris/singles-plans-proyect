@@ -34,6 +34,11 @@ const createdTrip: AdminTrip = {
   ageRange: null,
   cancellationPolicy: '',
   bus: { enabled: false, stops: [] },
+  rooming: {
+    enabled: false,
+    single: { supplement: 0, available: 0 },
+    shared: { supplement: 0, available: 0 },
+  },
   coordinator: false,
   createdAt: '2026-12-01T10:00:00.000Z',
 };

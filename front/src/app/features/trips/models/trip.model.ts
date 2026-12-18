@@ -46,6 +46,20 @@ export interface TripBus {
   stops: TripBusStop[];
 }
 
+export interface TripRoomOption {
+  supplement: number;
+  available: number;
+  remaining?: number;
+}
+
+export interface TripRooming {
+  enabled: boolean;
+  single: TripRoomOption;
+  shared: TripRoomOption;
+}
+
+export type TripRoomType = 'single' | 'shared';
+
 export interface TripCoordinatorContact {
   name: string;
   phone: string;
@@ -76,6 +90,7 @@ export interface TripItem {
   ageRange: TripAgeRange | null;
   cancellationPolicy: string;
   bus: TripBus;
+  rooming?: TripRooming;
   coordinator: boolean;
   coordinatorContact?: TripCoordinatorContact;
   createdAt: string;
@@ -103,6 +118,8 @@ export interface TripBookingInput {
   personalData: TripBookingPersonalData;
   insuranceIds: string[];
   busStopIndex: number | null;
+  roomType?: TripRoomType | null;
+  roomPreference?: string;
   acceptedTerms: boolean;
 }
 
@@ -148,10 +165,12 @@ export interface TravelerReservation {
     basePrice: number;
     insuranceTotal: number;
     busTotal: number;
+    roomTotal?: number;
     totalPrice: number;
   };
   insurances: { name: string; price: number }[];
   busStop: { province: string; locality: string; location: string; price: number } | null;
+  room?: { type: TripRoomType; preference: string; supplement: number } | null;
   documents: TravelerDocument[];
   coordinator: TripCoordinatorContact | null;
 }

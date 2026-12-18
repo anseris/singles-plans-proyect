@@ -120,11 +120,28 @@ export async function getPublicTrip(req: Request, res: Response, next: NextFunct
       return;
     }
 
-    const [taken, confirmed] = await Promise.all([
+    const [taken, confirmed, singleTaken, sharedTaken] = await Promise.all([
       TripBooking.countDocuments({ trip: trip._id, status: { $in: ['active', 'pre_reserved'] } }),
       TripBooking.countDocuments({ trip: trip._id, status: 'active' }),
+      TripBooking.countDocuments({ trip: trip._id, status: { $in: ['active', 'pre_reserved'] }, 'room.type': 'single' }),
+      TripBooking.countDocuments({ trip: trip._id, status: { $in: ['active', 'pre_reserved'] }, 'room.type': 'shared' }),
     ]);
-    res.json({ ...trip, bookedCount: confirmed, availableSeats: Math.max(0, trip.capacity - taken) });
+    const rooming = trip.rooming?.enabled
+      ? {
+          enabled: true,
+          single: {
+            supplement: Number(trip.rooming.single?.supplement) || 0,
+            available: Number(trip.rooming.single?.available) || 0,
+            remaining: Math.max(0, (Number(trip.rooming.single?.available) || 0) - singleTaken),
+          },
+          shared: {
+            supplement: Number(trip.rooming.shared?.supplement) || 0,
+            available: Number(trip.rooming.shared?.available) || 0,
+            remaining: Math.max(0, (Number(trip.rooming.shared?.available) || 0) - sharedTaken),
+          },
+        }
+      : { enabled: false, single: { supplement: 0, available: 0, remaining: 0 }, shared: { supplement: 0, available: 0, remaining: 0 } };
+    res.json({ ...trip, rooming, bookedCount: confirmed, availableSeats: Math.max(0, trip.capacity - taken) });
   } catch (error) {
     next(error);
   }

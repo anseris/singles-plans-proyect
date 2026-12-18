@@ -36,6 +36,15 @@ const bookingBusStopSchema = new Schema(
   { _id: false },
 );
 
+const bookingRoomSchema = new Schema(
+  {
+    type: { type: String, enum: ['single', 'shared'], required: true },
+    preference: { type: String, trim: true, maxlength: 500, default: '' },
+    supplement: { type: Number, min: 0, required: true },
+  },
+  { _id: false },
+);
+
 const bookingDocumentSchema = new Schema({
   kind: { type: String, enum: ['voucher', 'document'], required: true },
   name: { type: String, trim: true, maxlength: 120, required: true },
@@ -58,9 +67,11 @@ const tripBookingSchema = new Schema(
     personalData: { type: personalDataSchema, required: true },
     insurances: { type: [bookingInsuranceSchema], default: [] },
     busStop: { type: bookingBusStopSchema, default: null },
+    room: { type: bookingRoomSchema, default: null },
     basePrice: { type: Number, min: 0, required: true },
     insuranceTotal: { type: Number, min: 0, required: true },
     busTotal: { type: Number, min: 0, required: true },
+    roomTotal: { type: Number, min: 0, default: 0 },
     totalPrice: { type: Number, min: 0, required: true },
     paymentCancelled: { type: Boolean, select: false },
     paymentChecked: { type: Boolean, select: false },

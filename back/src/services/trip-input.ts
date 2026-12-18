@@ -54,6 +54,11 @@ export interface TripInputFields {
       price: number;
     }>;
   };
+  rooming: {
+    enabled: boolean;
+    single: { supplement: number; available: number };
+    shared: { supplement: number; available: number };
+  };
   coordinator: boolean;
   coordinatorContact: { name: string; phone: string; email: string };
 }
@@ -304,6 +309,34 @@ export function parseTripInput(input: Record<string, unknown>): {
       })
     : [];
 
+  const rawRooming =
+    typeof input['rooming'] === 'object' && input['rooming'] !== null
+      ? (input['rooming'] as Record<string, unknown>)
+      : {};
+  const roomingEnabled = rawRooming['enabled'] === true;
+  const rawSingle =
+    typeof rawRooming['single'] === 'object' && rawRooming['single'] !== null
+      ? (rawRooming['single'] as Record<string, unknown>)
+      : {};
+  const rawShared =
+    typeof rawRooming['shared'] === 'object' && rawRooming['shared'] !== null
+      ? (rawRooming['shared'] as Record<string, unknown>)
+      : {};
+  const roomNumber = (value: unknown, min: number, max: number, integer: boolean): number => {
+    if (value === undefined || value === null || value === '') return 0;
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < min || number > max || (integer && !Number.isInteger(number))) {
+      valid = false;
+      return 0;
+    }
+    return number;
+  };
+  const singleSupplement = roomNumber(rawSingle['supplement'], 0, 100_000, false);
+  const singleAvailable = roomNumber(rawSingle['available'], 0, 10_000, true);
+  const sharedSupplement = roomNumber(rawShared['supplement'], 0, 100_000, false);
+  const sharedAvailable = roomNumber(rawShared['available'], 0, 10_000, true);
+  if (roomingEnabled && singleAvailable <= 0 && sharedAvailable <= 0) valid = false;
+
   const coordinator = input['coordinator'] === true;
   const rawContact =
     typeof input['coordinatorContact'] === 'object' && input['coordinatorContact'] !== null
@@ -341,6 +374,11 @@ export function parseTripInput(input: Record<string, unknown>): {
       ageRange,
       cancellationPolicy,
       bus: { enabled: busEnabled, stops },
+      rooming: {
+        enabled: roomingEnabled,
+        single: { supplement: singleSupplement, available: singleAvailable },
+        shared: { supplement: sharedSupplement, available: sharedAvailable },
+      },
       coordinator,
       coordinatorContact,
     },
