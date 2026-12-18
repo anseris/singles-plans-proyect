@@ -44,12 +44,12 @@ export class App implements OnInit {
   private readonly trips = inject(TripsService);
   private readonly users = inject(UsersService);
   readonly deciding = signal(false);
-  readonly notices = signal<PaymentNotice[]>([]);
+  readonly notices = this.vm.notices;
   readonly unread = computed(() => this.notices().filter(n => !n.read).length);
   readonly selected = signal<PaymentNotice | null>(null);
   readonly receiptView = signal<'summary' | 'details' | 'cancel' | 'cancelled'>('summary');
   readonly receiptError = signal('');
-  readonly noticesFailed = signal(false);
+  readonly noticesFailed = this.vm.noticesFailed;
   readonly cancelling = signal(false);
 
   openNotice(notice: PaymentNotice): void {

@@ -5,7 +5,7 @@ import { sanitizeRichText } from '../../shared/utils/rich-text';
 import { AuthService } from '../auth/auth.service';
 import { EventsService } from '../../features/events/data-access/events.service';
 import { GroupsService } from '../../features/groups/data-access/groups.service';
-import { TripsService } from '../../features/trips/data-access/trips.service';
+import { TripsService, type PaymentNotice } from '../../features/trips/data-access/trips.service';
 import type { TripItem } from '../../features/trips/models/trip.model';
 import type {
   EventCreateInput,
@@ -157,6 +157,8 @@ export class SinglesPlansFacade {
     proAnnualMonthlyPrice: 10,
   });
   readonly user = this.auth.user;
+  readonly notices = signal<PaymentNotice[]>([]);
+  readonly noticesFailed = signal(false);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly notice = signal('');
@@ -613,8 +615,7 @@ export class SinglesPlansFacade {
       this.dialogOpen.set(false);
       this.notice.set(`¡Hola, ${this.user()?.name}!`);
       await this.loadEvents();
-      if (this.isAdmin) void this.router.navigate(['/administracion']);
-      else if (this.isSuperusuario) void this.router.navigate(['/organizador']);
+      if (this.router.url?.split(/[?#]/)[0] === '/eventos') void this.router.navigate(['/inicio']);
     } catch (error) {
       this.error.set(this.errorMessage(error));
       this.captchaToken.set('');
@@ -625,6 +626,7 @@ export class SinglesPlansFacade {
 
   async logout(): Promise<void> {
     this.auth.logout();
+    if (this.router.url?.split(/[?#]/)[0] === '/inicio') void this.router.navigate(['/eventos']);
     this.savedEvents.set([]);
     this.adminViewRequested = false;
     this.organizerViewRequested = false;

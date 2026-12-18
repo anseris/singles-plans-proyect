@@ -36,7 +36,7 @@ export async function followNotices(userId: string) {
     } else {
       for (const notice of row.notices) {
         notices.push({
-          id: notice._id, read: false, title: 'Nueva inscripción',
+          id: notice._id, read: false, followActivity: true, title: 'Nueva inscripción',
           message: activityMessage(name, notice.kind, notice.title),
           ...(notice.kind === 'trip' ? { tripId: notice.plan } : { eventId: notice.plan }),
         });

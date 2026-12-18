@@ -1,0 +1,179 @@
+<div class="home">
+  @if (account(); as account) {
+    <header class="welcome">
+      <div>
+        <span>Tu inicio</span>
+        <h1>Hola, {{ account.name }}</h1>
+      </div>
+      <nav aria-label="Explorar planes">
+        <a routerLink="/eventos">Ver eventos</a>
+        <a routerLink="/viajes">Descubrir viajes</a>
+      </nav>
+    </header>
+
+    @if (vm.isAdmin) {
+      <section class="tools">
+        <h2>Administración</h2>
+        <a routerLink="/administracion/notificaciones">
+          @if (admin.total() === undefined) {
+            Revisar avisos
+          } @else {
+            Avisos pendientes ({{ admin.total() }})
+          }
+        </a>
+        <a routerLink="/administracion">Abrir administración</a>
+      </section>
+    }
+    @if (vm.isSuperusuario) {
+      <section class="tools">
+        <h2>Organización</h2>
+        @if (!vm.loading() && !vm.error()) {
+          @if (hosting()[0]; as event) {
+            <a [routerLink]="['/eventos/detalles', event._id]">
+              Próximo evento que organizas · {{ event.title }} ·
+              {{ date().format(parse(event.startsAt)) }}
+            </a>
+          } @else {
+            <span>No tienes eventos publicados próximos.</span>
+          }
+        }
+        <a routerLink="/organizador">Gestionar grupos y eventos</a>
+        <a [routerLink]="vm.myGroups().length ? '/eventos/crear' : '/grupos/crear'">
+          {{ vm.myGroups().length ? 'Crear evento' : 'Crear grupo' }}
+        </a>
+      </section>
+    }
+
+    <div class="columns">
+      <section class="panel plans">
+        <header>
+          <h2>Mis próximos planes</h2>
+          <a routerLink="/cuenta/agenda">Mi agenda</a>
+        </header>
+        @if (agenda.isLoading()) {
+          <p role="status">Cargando agenda…</p>
+        } @else if (agenda.error()) {
+          <p role="alert">
+            No se pudo cargar tu agenda. <button (click)="agenda.reload()">Reintentar</button>
+          </p>
+        } @else {
+          @for (plan of upcoming().slice(0, 4); track plan.uid) {
+            <a
+              class="row"
+              [routerLink]="[
+                plan.kind === 'event' ? '/eventos/detalles' : '/viajes/detalles',
+                plan.id,
+              ]"
+            >
+              <i
+                class="pi"
+                [class.pi-calendar]="plan.kind === 'event'"
+                [class.pi-send]="plan.kind === 'trip'"
+                aria-hidden="true"
+              ></i>
+              <div>
+                <small
+                  >{{ plan.kind === 'event' ? 'Evento' : 'Viaje'
+                  }}{{ plan.status === 'pre_reserved' ? ' · Prerreserva' : '' }}</small
+                >
+                <strong>{{ plan.title }}</strong>
+                <time [attr.datetime]="plan.startsAt">{{
+                  date().format(parse(plan.startsAt))
+                }}</time>
+              </div>
+              <i class="pi pi-arrow-right" aria-hidden="true"></i>
+            </a>
+          } @empty {
+            <p>
+              Aún no tienes planes para las próximas fechas.
+              <a routerLink="/eventos">Buscar un evento</a>
+            </p>
+          }
+        }
+        <a routerLink="/cuenta/reservas">Mis reservas de viajes</a>
+      </section>
+
+      <section class="panel">
+        <header>
+          <h2>Plandeamigos</h2>
+          <a routerLink="/seguidos/enviadas/aceptadas">Ver seguidos</a>
+        </header>
+        @if (network.isLoading()) {
+          <p role="status">Cargando contactos…</p>
+        } @else if (network.error()) {
+          <p role="alert">
+            No se pudieron cargar tus contactos.
+            <button (click)="network.reload()">Reintentar</button>
+          </p>
+        } @else {
+          @for (person of people(); track person[0]) {
+            <button type="button" class="row" (click)="profile.set(person[0])">
+              <app-user-avatar [name]="person[1].name" [avatarUrl]="person[1].avatarUrl" />
+              <span
+                ><strong>{{ person[1].name }}</strong
+                ><small>{{ person[1].label }}</small></span
+              >
+            </button>
+          } @empty {
+            <p>
+              Todavía no tienes contactos. <a routerLink="/grupos/todos">Conocer gente en grupos</a>
+            </p>
+          }
+        }
+        <a routerLink="/seguidos/recibidas/aceptadas">Ver seguidores</a>
+      </section>
+
+      <section class="panel">
+        <header>
+          <h2>Actividad social</h2>
+          <a routerLink="/muro">Mis muros</a>
+        </header>
+        @if (vm.noticesFailed()) {
+          <p role="alert">No se pudo actualizar la actividad. Se reintentará automáticamente.</p>
+        } @else {
+          @for (notice of activity(); track notice.id) {
+            <a class="activity" [routerLink]="notice.link">
+              <strong>{{ notice.title }}</strong>{{ notice.message }}
+            </a>
+          } @empty {
+            <p>Estás al día. Aquí aparecerán las novedades de tus contactos y muros.</p>
+          }
+        }
+        <a routerLink="/mensajes">Ir a mensajes</a>
+      </section>
+    </div>
+
+    <section class="suggestions">
+      <header>
+        <h2>Planes para ti</h2>
+        <a routerLink="/eventos/todos">Todos los eventos</a>
+      </header>
+      @if (vm.loading() || !vm.initialized()) {
+        <p role="status">Buscando planes…</p>
+      } @else if (vm.error()) {
+        <p role="alert">
+          No se pudieron cargar las sugerencias.
+          <button (click)="vm.loadEvents()">Reintentar</button>
+        </p>
+      } @else {
+        <div class="columns">
+          @for (event of suggestions(); track event._id) {
+            <app-event-card [event]="event" />
+          } @empty {
+            <p>
+              No hay sugerencias nuevas. <a routerLink="/cuenta/perfil">Revisar mis intereses</a>
+            </p>
+          }
+        </div>
+      }
+    </section>
+    <app-user-info [userId]="profile()" (closed)="profile.set('')" />
+  } @else if (!vm.initialized()) {
+    <p role="status">Cargando inicio…</p>
+  } @else {
+    <h1>{{ expired() ? 'Tu sesión ha caducado' : 'Tu inicio' }}</h1>
+    <p>Inicia sesión para ver tus planes y la actividad de tus contactos.</p>
+    <button (click)="signIn()">Iniciar sesión</button> ·
+    <a routerLink="/eventos">Explorar eventos</a>
+  }
+</div>

@@ -73,10 +73,11 @@ Las rutas siguientes de archivos Angular son relativas a `front/src/app/`. `fron
 
 ### Navegación y dependencias por funcionalidad
 
-`app.routes.ts` asigna componentes directamente. La raíz espera la sesión y redirige a `/administracion` para administradores y a `/eventos` para el resto. El comodín redirige a `/eventos`. Mantén las rutas específicas antes de las parametrizadas y el comodín al final. No hay guardas canActivate declaradas en esta tabla. La autorización se comprueba en la API.
+`app.routes.ts` asigna componentes directamente. La raíz espera la sesión y redirige a `/inicio` con sesión y a `/eventos` para visitantes. El comodín redirige a `/eventos`. Mantén las rutas específicas antes de las parametrizadas y el comodín al final. No hay guardas canActivate declaradas en esta tabla. La autorización se comprueba en la API.
 
 | Rutas de la SPA | Componentes y responsabilidades |
 | --- | --- |
+| `/inicio` | HomePage combina agenda, sugerencias de la fachada, seguimientos aceptados y avisos sociales sin leer. GET /api/receipts identifica inscripciones de personas seguidas mediante followActivity. App comparte los avisos con Inicio a través de la fachada. Los accesos de organizador y administración se muestran según superusuario y role. El acceso desde Eventos y OAuth lleva a Inicio. |
 | `/eventos`, `/viajes` | EventsList elige la sección mediante data.section. Usa fachada, Router e IpGeolocationService. En viajes muestra el número de reservas y los favoritos propios, que pueden filtrarse desde el resumen. Revisa event-card, trip-card, group-collection y los filtros, sugerencias y agrupación por día al cambiar los listados. |
 | `/eventos/todos`, `/eventos/crear`, `/eventos/detalles/:id` y su sufijo `/asistentes` | AllEventsPage, EventCreatePage, EventDetailPage y EventAttendeesPage combinan fachada y EventsService. App y el detalle comparten AttendanceConfirmationService. La directiva Photon y sus tipos gestionan el autocompletado de lugares. |
 | `/grupos/mios` | Mis grupos muestra las membresías de /groups/interests y comparte el recuento con el menú de usuario. |

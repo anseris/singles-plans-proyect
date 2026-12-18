@@ -2,11 +2,12 @@ import { EventDetailView } from './shared/components/event-detail-view/event-det
 import { WaitlistApi } from './shared/components/waitlist/waitlist.service';
 import { UsersService } from './features/account/data-access/users.service';
 import { LOCALE_ID, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
@@ -129,6 +130,7 @@ describe('App', () => {
         return of(publicEventsResponse);
       },
       pendingReviews: () => of([]),
+      myAgenda: vi.fn(() => of([])),
       adminEvents: () => of([]),
       myEvents: () => of({ created: [], enrolled: [] }),
       favoriteEvents: () => of([]),
@@ -364,10 +366,15 @@ describe('App', () => {
     expect(root.querySelector('app-trip-card h3')?.textContent).toContain('Sierra Nevada');
   });
 
-  it('abre administración desde la raíz y permite volver a la vista pública', async () => {
+  it('ofrece administración en el inicio y permite volver a la vista pública', async () => {
     currentUser.set({ id: 'a', name: 'Ana', email: 'ana@example.test', role: 'admin' });
     const fixture = await renderApp('/');
     const router = TestBed.inject(Router);
+    expect(router.url).toBe('/inicio');
+    const adminLink = fixture.nativeElement.querySelector('app-home a[href="/administracion"]');
+    expect(adminLink).toBeTruthy();
+    adminLink.click();
+    await settle(fixture);
     expect(router.url).toBe('/administracion');
     const sections = fixture.nativeElement.querySelectorAll('#member-nav > details');
     expect(sections[0].open).toBe(true);
@@ -584,6 +591,79 @@ describe('App', () => {
   it('abre eventos desde la raíz sin sesión', async () => {
     await renderApp('/');
     expect(TestBed.inject(Router).url).toBe('/eventos');
+  });
+
+  it('protege el inicio sin sesión y evita consultas personales', async () => {
+    const fixture = await renderApp('/inicio');
+    expect(fixture.nativeElement.querySelector('app-home').textContent).toContain('Iniciar sesión');
+    expect(TestBed.inject(EventsService).myAgenda).not.toHaveBeenCalled();
+    expect(TestBed.inject(UsersService).follows).not.toHaveBeenCalled();
+  });
+
+  it('oculta el contenido del inicio si caduca la sesión', async () => {
+    currentUser.set({ id: 'm', name: 'Usuario', email: 'm@example.test', role: 'user' });
+    vi.mocked(TestBed.inject(EventsService).myAgenda).mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 401 })),
+    );
+    const fixture = await renderApp('/inicio');
+    const home = fixture.nativeElement.querySelector('app-home') as HTMLElement;
+    expect(home.textContent).toContain('Tu sesión ha caducado');
+    expect(home.querySelector('.plans')).toBeNull();
+  });
+
+  it('combina agenda, actividad y sugerencias sin repetir inscripciones ni mostrar pagos', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'm@example.test', role: 'user' });
+    publicEventsResponse = [
+      { ...eventDetailsResponse, featured: true },
+      { ...eventDetailsResponse, featured: true, _id: 'second', title: 'Paseo sugerido' },
+      { ...eventDetailsResponse, featured: true, _id: 'third', title: 'Cancelado', status: 'cancelled' },
+    ];
+    const plan = {
+      id: 'event-1', uid: 'e', kind: 'event' as const, title: 'Plan propio',
+      status: 'active' as const, startsAt: eventDetailsResponse.startsAt,
+      endsAt: eventDetailsResponse.endsAt, updatedAt: eventDetailsResponse.startsAt,
+    };
+    vi.mocked(TestBed.inject(EventsService).myAgenda).mockReturnValue(of([
+      plan, { ...plan, uid: 'c', title: 'Cancelado', status: 'cancelled' },
+      { ...plan, uid: 'p', title: 'Pasado', startsAt: '2020-01-01' },
+      { ...plan, uid: 'v', id: 'trip', kind: 'trip', status: 'pre_reserved', title: 'Viaje' },
+    ]));
+    vi.mocked(TestBed.inject(UsersService).follows).mockReturnValue(of([
+      { id: 'f', userId: 'other', name: 'Luis', avatarUrl: '', createdAt: '', sent: true, status: 'accepted' },
+      { id: 'g', userId: 'other', name: 'Luis', avatarUrl: '', createdAt: '', sent: false, status: 'accepted' },
+    ]));
+    vi.mocked(TestBed.inject(TripsService).receipts).mockReturnValue(of([
+      { id: '1', read: false, title: 'Pago privado' },
+      { id: '2', read: false, title: 'Actividad', followActivity: true, eventId: 'social' },
+      { id: '3', read: false, title: 'Publicación', wallPost: true, tripId: 'wall' },
+    ]));
+    const fixture = await renderApp('/');
+    const home = fixture.nativeElement.querySelector('app-home') as HTMLElement;
+    expect(home.textContent).toContain('Plan propio');
+    expect(home.textContent).toContain('Prerreserva');
+    expect(home.textContent).toContain('Os seguís');
+    expect(home.textContent).not.toMatch(/Cancelado|Pasado|Pago privado|Administración|Organización/);
+    expect(home.querySelectorAll('app-event-card')).toHaveLength(1);
+    expect(home.querySelector('app-event-card')?.textContent).toContain('Paseo sugerido');
+    expect(home.querySelector('a[href="/eventos/detalles/social"]')).toBeTruthy();
+    expect(home.querySelector('a[href="/viajes/detalles/wall/muro"]')).toBeTruthy();
+    currentUser.set(null);
+    await settle(fixture);
+    expect(home.textContent).not.toMatch(/Plan propio|Luis|Paseo sugerido/);
+  });
+
+  it('muestra la gestión del organizador y permite reintentar si falla la agenda', async () => {
+    currentUser.set({ id: 'org', name: 'Eva', email: 'org@example.test', role: 'user', superusuario: true });
+    vi.mocked(TestBed.inject(EventsService).myAgenda).mockReturnValueOnce(throwError(() => new Error()));
+    const fixture = await renderApp('/inicio');
+    const home = fixture.nativeElement.querySelector('app-home') as HTMLElement;
+    expect(home.querySelector('a[href="/organizador"]')).toBeTruthy();
+    expect(home.querySelector('a[href="/administracion"]')).toBeNull();
+    expect(home.textContent).toContain('No se pudo cargar tu agenda');
+    home.querySelector<HTMLButtonElement>('.plans button')!.click();
+    await settle(fixture);
+    expect(home.textContent).toContain('Aún no tienes planes');
+    expect(home.textContent).toContain('Todavía no tienes contactos');
   });
 
   it.each([false, true])('ofrece viajes y seguidores desde Eventos con sesión %s', async (member) => {

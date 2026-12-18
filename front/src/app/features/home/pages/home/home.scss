@@ -1,0 +1,154 @@
+.home {
+  width: min(1180px, calc(100% - 32px));
+  margin: 28px auto 64px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+header,
+nav,
+.tools,
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+h1,
+h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+h1 {
+  font-size: clamp(26px, 4vw, 40px);
+  margin-top: 6px;
+}
+h2 {
+  font-size: 18px;
+}
+a,
+button {
+  color: var(--sea);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+}
+a:hover,
+button:hover {
+  text-decoration: underline;
+}
+.welcome {
+  color: white;
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 72% 180%, #168776 0 32%, transparent 32.2%),
+    linear-gradient(110deg, #103538, #006d58);
+  span {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  a {
+    border-radius: 24px;
+    padding: 10px 16px;
+    background: white;
+  }
+}
+.tools,
+.panel {
+  border-radius: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 20px;
+}
+.tools {
+  margin-bottom: 16px;
+  gap: 12px 24px;
+}
+.tools h2 {
+  margin-right: auto;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.panel > a:last-child {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.row,
+.activity {
+  width: 100%;
+  flex-wrap: nowrap;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  font-weight: 400;
+  display: flex;
+}
+.row > div,
+.row > span {
+  flex: 1;
+  min-width: 0;
+}
+.row i {
+  color: var(--sea);
+}
+.row i:first-child {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+}
+strong,
+small,
+time {
+  display: block;
+}
+small,
+time,
+p {
+  color: var(--muted);
+}
+.activity {
+  display: block;
+}
+.activity strong {
+  color: var(--sea);
+}
+.suggestions {
+  margin-top: 32px;
+}
+.suggestions p {
+  grid-column: 1 / -1;
+}
+@media (max-width: 520px) {
+  nav {
+    gap: 8px;
+  }
+  .welcome a {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .panel {
+    padding: 16px;
+  }
+}

@@ -128,6 +128,7 @@ describe('Perfil público: visibilidad', () => {
     assert.equal((await enroll()).status, 409);
     const [notice] = await notices(a);
     assert.equal(notice.eventId, event.id);
+    assert.equal(notice.followActivity, true);
     assert.match(notice.message, /Leo.*Excursión/);
     assert.deepEqual(mail, [leo.email, leo.email, ana.email]);
     const read = '/api/receipts/' + notice.id + '/read';

@@ -30,8 +30,13 @@ export const routes: Routes = [
     redirectTo: async () => {
       const vm = inject(SinglesPlansFacade);
       await vm.ensureSession();
-      return vm.isAdmin ? '/administracion' : '/eventos';
+      return vm.user() ? '/inicio' : '/eventos';
     },
+  },
+  {
+    path: 'inicio',
+    title: 'Plandeando | Inicio',
+    loadComponent: () => import('./features/home/pages/home/home').then(m => m.HomePage),
   },
   {
     path: 'muro',
