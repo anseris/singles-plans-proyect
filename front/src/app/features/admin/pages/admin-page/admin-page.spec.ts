@@ -37,6 +37,7 @@ describe('AdminPage navigation', () => {
       ],
     });
 
+    await TestBed.compileComponents();
     const fixture = TestBed.createComponent(AdminPage);
     fixture.detectChanges();
     await fixture.whenStable();

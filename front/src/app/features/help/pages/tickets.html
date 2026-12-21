@@ -1,0 +1,97 @@
+<div [class.help]="admin()">
+  @if (admin()) {
+    <a routerLink="/administracion">Volver a administración</a>
+    <h1>Incidencias de ayuda</h1>
+  } @else if (!ticketId()) {
+    <form class="card" (ngSubmit)="save()">
+      <h2>Contactar con el equipo</h2>
+      <p>Solo tú y el equipo de administración podéis consultar tu incidencia. No incluyas contraseñas, documentos de identidad ni datos bancarios.</p>
+      <fieldset [disabled]="saving()">
+        <label>Módulo
+          <select name="topic" [(ngModel)]="topic" required>
+            <option value="">Elige un módulo</option>
+            @for (key of keys; track key) { <option [value]="key">{{ topics[key] }}</option> }
+          </select>
+        </label>
+        <label>Asunto<input name="subject" [(ngModel)]="subject" required maxlength="120" /></label>
+        <label>Descripción
+          <textarea name="description" rows="4" required maxlength="2000" [(ngModel)]="description"
+            placeholder="¿Qué intentabas hacer y qué ocurrió?"></textarea>
+        </label>
+        <p-button type="submit" label="Enviar incidencia" [disabled]="saving()" />
+      </fieldset>
+    </form>
+  }
+  @if (notice()) { <p role="status">{{ notice() }}</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <section class="card">
+    <h2>{{ admin() ? 'Bandeja de ayuda' : 'Mis incidencias' }}</h2>
+    <div class="tools">
+      @if (ticketId()) {
+        <a routerLink="/ayuda">Ver todas mis incidencias</a>
+      } @else {
+        <label>Estado
+          <select [ngModel]="status()" (ngModelChange)="page.set(1); status.set($event)">
+            <option value="">Todos los estados</option>
+            <option value="open">Abiertas</option>
+            <option value="assigned">En curso</option>
+            <option value="resolved">Resueltas</option>
+          </select>
+        </label>
+      }
+      <p-button type="button" severity="secondary" label="Actualizar" [disabled]="saving() || list.isLoading()"
+        (onClick)="error.set(''); notice.set(''); list.reload()" />
+    </div>
+    @if (list.isLoading()) {
+      <p role="status">Cargando incidencias…</p>
+    } @else if (list.error()) {
+      <p role="alert">No se pudieron cargar las incidencias. Revisa tu sesión y pulsa Actualizar.</p>
+    } @else if (list.value(); as data) {
+      @for (item of data.items; track item._id) {
+        <details [open]="!!ticketId()">
+          <summary>
+            <small>{{ topics[item.topic] }} · {{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+            {{ item.subject }} <span>{{ states[item.status] }}</span>
+          </summary>
+          <p class="message">{{ item.description }}</p>
+          @if (admin()) {
+            <p>Responsable · {{ agentName(item.assignee) }}</p>
+          }
+          @if (item.status === 'resolved') {
+            <strong>Respuesta del equipo · {{ item.resolvedAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+            <p class="message">{{ item.response }}</p>
+          } @else if (admin()) {
+            <div class="tools">
+              <label>Asignar a
+                <select #agent ngModel>
+                  <option value="">Elige responsable</option>
+                  @for (person of data.agents; track person._id) {
+                    <option [value]="person._id">{{ person.name }}{{ person._id === account() ? ' (yo)' : '' }}</option>
+                  }
+                </select>
+              </label>
+              <p-button label="Asignar" type="button" [disabled]="saving() || !agent.value || item.assignee === agent.value"
+                (onClick)="save(item, 'assign', agent.value)" />
+            </div>
+            @if (item.assignee === account()) {
+              <label>Respuesta para la persona que abrió la incidencia
+                <textarea #reply ngModel rows="4" maxlength="2000"></textarea>
+              </label>
+              <p-button label="Responder y resolver" type="button" [disabled]="saving() || !reply.value.trim()"
+                (onClick)="save(item, 'resolve', reply.value)" />
+            }
+          }
+        </details>
+      } @empty {
+        <p>{{ ticketId() ? 'Incidencia no disponible.' : 'No hay incidencias en esta vista.' }}</p>
+      }
+      @if (!ticketId() && (page() > 1 || data.pages > 1)) {
+        <div class="tools">
+          <p-button label="Anterior" [disabled]="page() <= 1" (onClick)="page.set(page() - 1)" />
+          <span>Página {{ page() }} de {{ data.pages }}</span>
+          <p-button label="Siguiente" [disabled]="page() >= data.pages" (onClick)="page.set(page() + 1)" />
+        </div>
+      }
+    }
+  </section>
+</div>

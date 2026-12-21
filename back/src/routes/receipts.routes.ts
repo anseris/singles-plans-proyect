@@ -1,3 +1,4 @@
+import { SupportTicket } from '../models/support-ticket.model.js';
 import { reunionNotices } from '../services/reunions.js';
 import { invitationNotices } from '../services/coorganizers.js';
 import { Enrollment } from '../models/enrollment.model.js';
@@ -19,8 +20,9 @@ router.use(requireAuth);
 
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
-  const [user, bookings, events, follows, offers, invitations, posts, reunions, notices] = await Promise.all([
-    User.findById(receiptRecipient).select('adminNotices').lean(),
+  const [user, tickets, bookings, events, follows, offers, invitations, posts, reunions, notices] = await Promise.all([
+    User.findById(receiptRecipient).select('adminNotices deactivatedAt').lean(),
+    SupportTicket.find({ owner: receiptRecipient, status: 'resolved', unread: true }).select('_id').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
       .select('paymentCancelled receiptId receiptRead trip totalPrice busStop insurances personalData.fullName')
       .populate<{ trip: { title: string; startsAt: Date; cancellationPolicy?: string } | null }>('trip', 'title startsAt cancellationPolicy').lean(),
@@ -38,6 +40,10 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
       }).lean(),
   ]);
   res.json([
+    ...(user && !user.deactivatedAt ? tickets : []).map(ticket => ({
+      id: ticket._id, support: true, read: false, title: 'Incidencia resuelta',
+      message: 'Tienes una respuesta en el centro de ayuda.',
+    })),
     ...notices.flatMap(({ event, announcements }) => event ? (announcements ?? []).map(n => ({
       id: n._id, title: 'Anuncio · ' + event.title, eventId: event._id, read: false, message: n.message,
     })) : []),
@@ -70,6 +76,9 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     return;
   }
   if (action === 'read') {
+    const ticket = await SupportTicket.updateOne({ _id: id, owner: req.auth!.userId, unread: true },
+      { $unset: { unread: 1 } }, { timestamps: false });
+    if (ticket.modifiedCount) return res.json({ ok: true });
     const reunion = await Event.updateOne(
       { _id: id, reunionUnreadBy: req.auth!.userId },
       { $pull: { reunionUnreadBy: req.auth!.userId } }, { timestamps: false },

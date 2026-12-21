@@ -67,6 +67,16 @@
       <app-admin-avatars />
     } @else if (page() === 'users') {
       <app-admin-users />
+    } @else if (page() === 'support') {
+      @if (vm.isAdmin && vm.user()?.id; as account) {
+        @defer {
+          <app-tickets [account]="account" [admin]="true" (changed)="notifications.refresh()" />
+        } @loading {
+          <p role="status">Cargando incidencias…</p>
+        } @error {
+          <p role="alert">No se pudo abrir la bandeja. Recarga la página.</p>
+        }
+      }
     } @else if (page() === 'bookings') {
       <app-admin-bookings />
     } @else if (page() === 'payments') {
@@ -89,7 +99,8 @@
         [bookingAlerts]="bookingAlerts.error() ? undefined : bookingAlerts.value()"
         [bookingAlertsError]="!!bookingAlerts.error()"
         [pendingTotal]="notifications.total()"
-      [paymentAlerts]="notifications.payments()"
+        [paymentAlerts]="notifications.payments()"
+        [supportAlerts]="notifications.support()"
         [reports]="reports()"
         [reportsLoading]="reportsLoading()"
         (publicViewRequested)="showPublicView()"

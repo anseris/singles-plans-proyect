@@ -41,6 +41,8 @@
           <p-button label="Aceptar" [disabled]="deciding()" (onClick)="decideFollow(notice, 'accept')" />
           <p-button label="Denegar" severity="danger" [disabled]="deciding()" (onClick)="decideFollow(notice, 'deny')" />
         </div>
+      } @else if (notice.support) {
+        <p-button label="Ver respuesta" (onClick)="openSupport(notice.id)" />
       } @else if (notice.wallPost) {
         <p-button label="Abrir muro" (onClick)="openWall(notice)" />
       } @else if (notice.tripId; as tripId) {

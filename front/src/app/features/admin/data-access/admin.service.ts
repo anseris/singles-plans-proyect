@@ -71,7 +71,7 @@ export class AdminService {
   }
 
   pendingNotificationCount() {
-    return this.http.get<{ total: number; payments?: { trips: number; events: number } }>('/api/admin/notifications/count');
+    return this.http.get<{ total: number; support?: number; payments?: { trips: number; events: number } }>('/api/admin/notifications/count');
   }
 
   listBookings(params: { page?: number; status?: string; paymentMethod?: string; pending?: boolean }) {

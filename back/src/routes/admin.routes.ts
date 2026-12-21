@@ -1,5 +1,6 @@
 import { listBookings, bookingDetails, updateBooking, contactBooking, addBookingDocument, removeBookingDocument, downloadBookingDocument } from '../controllers/admin-bookings.controller.js';
 import { listPayments, paymentAction } from '../controllers/admin-payments.controller.js';
+import { activeSupportAdmin, listTickets, updateTicket } from '../controllers/support.controller.js';
 import { Router } from 'express';
 import { reportedComments, reportedPosts, reviewComment, reviewPost } from '../controllers/posts.controller.js';
 import { listTripConversions } from '../controllers/trip-recommendations.controller.js';
@@ -51,6 +52,8 @@ import {
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
+router.get('/support', activeSupportAdmin, listTickets(true));
+router.patch('/support/:id', activeSupportAdmin, updateTicket);
 router.get('/posts/reports', reportedPosts);
 router.post('/posts/:id/review', reviewPost);
 router.get('/post-comments/reports', reportedComments);

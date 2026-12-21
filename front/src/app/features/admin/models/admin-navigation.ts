@@ -58,6 +58,7 @@ export const adminSections: NavigationItem[] = [
     label: 'Gestionar usuarios',
     route: '/administracion/usuarios',
     children: [
+      { label: 'Incidencias de ayuda', route: '/administracion/incidencias' },
       { label: 'Listado', route: '/administracion/usuarios/listado' },
       { label: 'Avatares', route: '/administracion/avatares' },
       { label: 'Denuncias', route: '/administracion/eventos/denuncias' },

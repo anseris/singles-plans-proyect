@@ -61,6 +61,7 @@ export class AdminDashboard {
   readonly bookingAlerts = input<BookingList>();
   readonly bookingAlertsError = input(false);
   readonly bookingStatuses = bookingStatuses;
+  readonly supportAlerts = input(0);
   readonly paymentAlerts = input({ trips: 0, events: 0 });
   readonly pendingTotal = input<number>();
   readonly notificationCount = computed(() =>
@@ -125,6 +126,7 @@ export class AdminDashboard {
     return {
       home: 'Administración',
       notifications: 'Notificaciones',
+      support: 'Incidencias de ayuda',
       'events-home': 'Gestionar eventos',
       'trips-home': 'Gestionar viajes',
       'event-list': 'Eventos',

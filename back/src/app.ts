@@ -2,6 +2,8 @@ import { resolve } from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import receiptRoutes from './routes/receipts.routes.js';
+import { activeAccount, requireAuth } from './middleware/auth.middleware.js';
+import { createTicket, listTickets } from './controllers/support.controller.js';
 import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import avatarsRoutes from './routes/avatars.routes.js';
@@ -50,6 +52,8 @@ app.use('/api/users', usersRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/messages', messagesRoutes);
 app.use('/api/receipts', receiptRoutes);
+app.get('/api/support', requireAuth, activeAccount, listTickets(false));
+app.post('/api/support', requireAuth, activeAccount, createTicket);
 app.use('/api/admin', adminRoutes);
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

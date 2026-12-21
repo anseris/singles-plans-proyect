@@ -1,4 +1,5 @@
 import { EventChatMessage } from '../models/event-chat-message.model.js';
+import { SupportTicket } from '../models/support-ticket.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { Follow } from '../models/follow.model.js';
 import { Post } from '../models/post.model.js';
@@ -39,6 +40,7 @@ export async function connectDatabase(): Promise<void> {
   );
   for (const collectionName of [
     'users',
+    'supporttickets',
     'follows',
     'posts',
     'waitlists',
@@ -67,6 +69,7 @@ export async function connectDatabase(): Promise<void> {
 
   await Promise.all([
     User.createIndexes(),
+    SupportTicket.createIndexes(),
     Follow.createIndexes(),
     Post.createIndexes(),
     Waitlist.createIndexes(),

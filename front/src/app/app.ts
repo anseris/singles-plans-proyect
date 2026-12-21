@@ -113,6 +113,11 @@ export class App implements OnInit {
     }
   }
 
+  openSupport(id: string): void {
+    this.closeNotice();
+    void this.router.navigate(['/ayuda'], { queryParams: { incidencia: id } });
+  }
+
   openWall(notice: PaymentNotice): void {
     const id = notice.eventId ?? notice.tripId;
     if (!notice.wallPost || !id) return;

@@ -66,6 +66,11 @@
         >
         <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
       </a>
+      <a class="admin-navigation-card" routerLink="/administracion/incidencias">
+        <span class="admin-navigation-icon event"><i class="pi pi-ticket" aria-hidden="true"></i></span>
+        <span><strong>Incidencias de ayuda</strong><small>Asignar y responder consultas de la comunidad.</small></span>
+        <i class="pi pi-arrow-right admin-navigation-arrow" aria-hidden="true"></i>
+      </a>
       <a class="admin-navigation-card" routerLink="/administracion/pagos">
         <span class="admin-navigation-icon plans"><i class="pi pi-euro" aria-hidden="true"></i></span>
         <span>
@@ -202,6 +207,11 @@
     </div>
 
     @if (page() === 'notifications') {
+      @if (supportAlerts()) {
+        <div class="notification-block">
+          <a routerLink="/administracion/incidencias">Incidencias de ayuda sin asignar · {{ supportAlerts() }}</a>
+        </div>
+      }
       @if (paymentAlerts().trips || paymentAlerts().events) {
         <div class="notification-block">
           <h3>Pagos sin comprobar</h3>

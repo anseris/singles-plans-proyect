@@ -1,7 +1,7 @@
 import { setReunionPreference } from '../controllers/posts.controller.js';
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.middleware.js';
-import { activeAccount, addComment, deleteComment, deletePost, listPosts, postInteractions, reportComment, reportPost, savePost, setReaction } from '../controllers/posts.controller.js';
+import { activeAccount, requireAuth } from '../middleware/auth.middleware.js';
+import { addComment, deleteComment, deletePost, listPosts, postInteractions, reportComment, reportPost, savePost, setReaction } from '../controllers/posts.controller.js';
 
 const router = Router();
 router.use(requireAuth, activeAccount);

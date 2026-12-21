@@ -1,6 +1,14 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import type { UserRole } from '../models/user.model.js';
+import { User, type UserRole } from '../models/user.model.js';
+
+export async function activeAccount(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  const id = req.auth?.userId;
+  if (!id || !/^[a-f\d]{24}$/i.test(id) || !await User.exists({ _id: id, deactivatedAt: null })) {
+    return res.status(401).json({ message: 'Inicia sesión con una cuenta activa.' });
+  }
+  next();
+}
 
 export interface AuthenticatedRequest extends Request {
   auth?: { userId: string; role: UserRole };

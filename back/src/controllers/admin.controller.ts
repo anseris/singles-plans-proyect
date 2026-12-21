@@ -35,6 +35,7 @@ import { parseTripInput } from '../services/trip-input.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
 import { UserReport } from '../models/user-report.model.js';
+import { removeSupportData, SupportTicket } from '../models/support-ticket.model.js';
 import { User } from '../models/user.model.js';
 import { UserBlock } from '../models/user-block.model.js';
 import { sendAdminMessage } from '../services/admin-message.js';
@@ -829,6 +830,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
   await removeAccountPosts(user._id);
   await Event.updateMany({ 'coorganizers.user': user._id },
     { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
+  await removeSupportData(user._id);
   await User.deleteOne({ _id: user._id });
   await refreshAccountTripWaitlists(tripWaitlists);
   return true;
@@ -862,7 +864,8 @@ export async function listUsers(req: Request, res: Response): Promise<void> {
 }
 
 export async function countPendingNotifications(_req: Request, res: Response): Promise<void> {
-  const [payments, events, reports, bookings, posts, comments] = await Promise.all([
+  const [support, payments, events, reports, bookings, posts, comments] = await Promise.all([
+    SupportTicket.countDocuments({ status: 'open' }),
     pendingPayments(),
     Event.countDocuments({ status: 'pending' }),
     UserReport.countDocuments({ status: 'pending' }),
@@ -874,7 +877,7 @@ export async function countPendingNotifications(_req: Request, res: Response): P
       { $count: 'count' },
     ]),
   ]);
-  res.json({ payments, total: events + reports + bookings + posts + (comments[0]?.count ?? 0) + payments.trips + payments.events });
+  res.json({ support, payments, total: support + events + reports + bookings + posts + (comments[0]?.count ?? 0) + payments.trips + payments.events });
 }
 
 export async function listReports(_req: Request, res: Response, next: NextFunction): Promise<void> {

@@ -1,4 +1,5 @@
 import { EventChatMessage } from '../src/models/event-chat-message.model.js';
+import { SupportTicket } from '../src/models/support-ticket.model.js';
 import { Waitlist } from '../src/models/waitlist.model.js';
 import { Follow } from '../src/models/follow.model.js';
 import { Post } from '../src/models/post.model.js';
@@ -29,6 +30,7 @@ import { createAppToken } from '../src/services/auth-token.js';
 export const TEST_PASSWORD = 'Password123!';
 
 const MODELS = [
+  SupportTicket,
   User,
   Follow,
   Post,

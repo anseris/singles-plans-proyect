@@ -22,6 +22,7 @@ import { GroupMembership } from '../models/group-membership.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripInterest } from '../models/trip-interest.model.js';
 import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
+import { removeSupportData } from '../models/support-ticket.model.js';
 import { User, availabilityOptions, availabilitySlots, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
 import {
@@ -885,6 +886,7 @@ export async function deleteAccount(
     await removeAccountPosts(user._id);
     await Event.updateMany({ 'coorganizers.user': user._id },
       { $pull: { coorganizers: { user: user._id } } }, { timestamps: false });
+    await removeSupportData(user._id);
     await User.deleteOne({ _id: user._id });
     await refreshAccountTripWaitlists(tripWaitlists);
 

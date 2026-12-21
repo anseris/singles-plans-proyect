@@ -1,0 +1,29 @@
+<section class="help">
+  <h1>Centro de ayuda</h1>
+  <div class="card" [hidden]="!!query()?.get('incidencia') && !!vm.user()">
+    <h2>Preguntas frecuentes</h2>
+    <label>Filtrar por módulo
+      <select #moduleFilter (change)="filter.set(moduleFilter.value)">
+        <option value="">Todos los módulos</option>
+        @for (key of modules; track key) { <option [value]="key">{{ topics[key] }}</option> }
+      </select>
+    </label>
+    @for (item of questions(); track item.question) {
+      <details>
+        <summary><small>{{ topics[item.topic] }}</small>{{ item.question }}</summary>
+        <p>{{ item.answer }}</p>
+      </details>
+    }
+  </div>
+  @if (vm.user(); as user) {
+    @for (account of [user.id]; track account) {
+      <app-tickets [account]="account" [ticketId]="query()?.get('incidencia') || ''" />
+    }
+  } @else {
+    <div class="card">
+      <h2>Contactar con el equipo</h2>
+      <p>Inicia sesión para enviar una incidencia y consultar tus respuestas en privado.</p>
+      <p-button label="Iniciar sesión" (onClick)="vm.openAuth('login')" />
+    </div>
+  }
+</section>

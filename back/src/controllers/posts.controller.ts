@@ -1,4 +1,4 @@
-import type { Response, NextFunction } from 'express';
+import type { Response } from 'express';
 import { Types } from 'mongoose';
 import { createHash } from 'node:crypto';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -15,14 +15,6 @@ import { postRecipients } from '../services/post-notices.js';
 
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id);
 const notFound = (res: Response) => res.status(404).json({ message: 'Publicación no disponible.' });
-
-export async function activeAccount(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const id = req.auth?.userId;
-  if (!validId(id) || !await User.exists({ _id: id, deactivatedAt: null })) {
-    return res.status(401).json({ message: 'Inicia sesión con una cuenta activa.' });
-  }
-  next();
-}
 
 async function visibleTo(user: string) {
   const [blocked, following, inactive] = await Promise.all([

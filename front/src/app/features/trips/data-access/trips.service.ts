@@ -30,6 +30,7 @@ export interface PaymentNotice {
   followRequest?: boolean;
   waitlist?: boolean;
   wallPost?: boolean;
+  support?: boolean;
   tripId?: string;
   cancelled?: boolean;
   eventId?: string;

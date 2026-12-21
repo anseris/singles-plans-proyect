@@ -86,12 +86,14 @@ describe('AdminDashboard interest form', () => {
       expect.stringContaining('Gestionar Eventos'),
       expect.stringContaining('Notificaciones'),
       expect.stringContaining('Gestionar Viajes'),
+      expect.stringContaining('Incidencias de ayuda'),
       expect.stringContaining('Pagos recibidos'),
     ]);
     expect(cards.map((card) => card.getAttribute('href'))).toEqual([
       '/administracion/eventos',
       '/administracion/notificaciones',
       '/administracion/viajes',
+      '/administracion/incidencias',
       '/administracion/pagos',
     ]);
   });

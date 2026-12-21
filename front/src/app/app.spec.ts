@@ -874,7 +874,8 @@ describe('App', () => {
     expect(nav.querySelector('details details a[href="/cuenta/reservas"]')?.textContent).toContain('Mis reservas');
     expect(nav.querySelector('a[href="/organizador"]')).toBeNull();
 
-    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.admin-navigation-card').length).toBe(5);
+    expect(fixture.nativeElement.querySelector('.admin-navigation-card[href="/administracion/incidencias"]')).toBeTruthy();
     await TestBed.inject(Router).navigateByUrl('/administracion/eventos');
     await settle(fixture);
     expect(fixture.nativeElement.textContent).toContain('Gestionar eventos');

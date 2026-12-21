@@ -1,6 +1,7 @@
 export type AdminPageView =
   | 'home'
   | 'notifications'
+  | 'support'
   | 'events-home'
   | 'trips-home'
   | 'event-list'

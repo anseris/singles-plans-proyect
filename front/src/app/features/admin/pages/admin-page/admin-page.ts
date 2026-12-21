@@ -15,11 +15,12 @@ import type { AdminPageView } from '../../models/admin-page-view.model';
 
 import { adminSections } from '../../models/admin-navigation';
 import { AdminPayments } from '../admin-payments/admin-payments';
+import { Tickets } from '../../../help/pages/tickets';
 import { AdminUsers } from '../admin-users/admin-users';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminPayments, AdminBookings, AdminUsers, AdminAvatarsPage, AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
+  imports: [Tickets, AdminPayments, AdminBookings, AdminUsers, AdminAvatarsPage, AdminDashboard, AdminTripsPage, RouterLink, RouterLinkActive],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })

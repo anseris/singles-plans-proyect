@@ -73,6 +73,12 @@ export const routes: Routes = [
   { path: 'grupos/todos', component: AllGroupsPage },
   { path: 'grupos/:id/resenas', component: GroupReviewsPage, title: 'Plandeando | Reseñas del grupo' },
   { path: 'grupos/:id', component: GroupDetail },
+  {
+    path: 'ayuda',
+    loadComponent: () => import('./features/help/pages/help').then(m => m.HelpPage),
+    title: 'Plandeando | Centro de ayuda',
+  },
+  { path: 'administracion/incidencias', component: AdminPage, data: { adminPage: 'support' } },
   { path: 'administracion', pathMatch: 'full', component: AdminPage, data: { adminPage: 'home' } },
   { path: 'administracion/pagos', component: AdminPage, data: { adminPage: 'payments' } },
   { path: 'administracion/pagos/viajes', component: AdminPage, data: { adminPage: 'trip-payments' } },

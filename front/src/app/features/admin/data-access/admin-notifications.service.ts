@@ -6,6 +6,7 @@ import { AdminService } from './admin.service';
 export class AdminNotifications {
   private readonly api = inject(AdminService);
   private readonly refreshRequests = new Subject<void>();
+  readonly support = signal(0);
   readonly payments = signal({ trips: 0, events: 0 });
   readonly total = signal<number | undefined>(undefined);
 
@@ -15,13 +16,15 @@ export class AdminNotifications {
         startWith(null),
         switchMap(() => this.api.pendingNotificationCount().pipe(catchError(() => EMPTY))),
       )
-      .subscribe(({ total, payments }) => {
+      .subscribe(({ total, payments, support }) => {
+        this.support.set(support ?? 0);
         this.total.set(total);
         this.payments.set(payments ?? { trips: 0, events: 0 });
       });
     return () => {
       subscription.unsubscribe();
       this.total.set(undefined);
+      this.support.set(0);
       this.payments.set({ trips: 0, events: 0 });
     };
   }
