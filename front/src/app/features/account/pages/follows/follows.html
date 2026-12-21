@@ -24,8 +24,8 @@
           [value]="query()" (input)="query.set($any($event.target).value)" />
       </header>
       @if (!view.sent) {
-        <p>Quienes te siguen reciben avisos en la aplicación y por correo cuando te apuntas
-          a un evento o viaje, incluidas las prerreservas.</p>
+        <p>Quienes te siguen pueden recibir avisos de tus inscripciones y prerreservas
+          en la campana o por correo, según sus preferencias.</p>
       }
       @if (feedback()) { <p class="feedback" role="status">{{ feedback() }}</p> }
       @if (loading()) {

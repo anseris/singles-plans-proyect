@@ -1,3 +1,5 @@
+import { preferences } from '../services/notification-preferences.js';
+import { silent } from '../services/notification-time.js';
 import { reunionOptions } from '../services/reunions.js';
 import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
@@ -656,6 +658,9 @@ export async function listPendingReviews(req: AuthenticatedRequest, res: Respons
       return;
     }
     const now = new Date();
+    const account = await User.findOne({ _id: userId, deactivatedAt: null }).select('timezone notifications').lean();
+    const { settings, zone } = preferences(account);
+    if (!account || !settings.remindersBell || silent(settings, zone, now)) return void res.json([]);
     const enrollments = await Enrollment.find({ user: userId, status: { $ne: 'cancelled' } })
       .populate({
         path: 'event',

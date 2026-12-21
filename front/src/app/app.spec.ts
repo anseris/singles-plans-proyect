@@ -610,6 +610,26 @@ describe('App', () => {
     );
   });
 
+  it('agrupa por muro y mantiene el contador y la lectura individual', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const trips = TestBed.inject(TripsService);
+    const first = { id: 'p1', title: 'Muro', read: false, wallPost: true, eventId: 'uno', message: 'Publicación' };
+    vi.mocked(trips.receipts).mockReturnValue(of([
+      first, { ...first, id: 'p2' }, { ...first, id: 'p3', eventId: 'dos' },
+      { ...first, id: 'p4', wallPost: false, announcement: true },
+    ]));
+    const fixture = await renderApp('/eventos');
+    const app = fixture.componentInstance;
+    app.reviewListOpen.set(true);
+    await settle(fixture);
+    expect(app.unread()).toBe(4);
+    expect(app.noticeGroups()).toHaveLength(3);
+    expect(fixture.nativeElement.querySelector('.notice-group summary').textContent).toContain('2 avisos');
+    app.openNotice(first);
+    expect(app.unread()).toBe(3);
+    expect(app.noticeGroups()[0].items[0].id).toBe('p2');
+  });
+
   it.each(['event', 'trip'])('abre la notificación de muro de %s y marca su lectura', async (kind) => {
     currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
     const trips = TestBed.inject(TripsService);

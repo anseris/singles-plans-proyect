@@ -2,6 +2,7 @@ import { restoreCoorganizerSeats } from './services/coorganizers.js';
 import { processWaitlists } from './services/plan-availability.js';
 import 'dotenv/config';
 import app from './app.js';
+import { sendNotificationDigests } from './services/notification-digest.js';
 import { sendReviewReminders } from './services/review-reminders.js';
 import { connectDatabase } from './config/database.js';
 import { ensureAvatarCatalog } from './services/avatar-catalog.js';
@@ -26,6 +27,17 @@ async function startServer(): Promise<void> {
     }
   }
   void checkWaitlists();
+
+  async function scheduleDigests() {
+    try {
+      await sendNotificationDigests();
+    } catch {
+      console.error('No se pudieron procesar los resúmenes de avisos.');
+    } finally {
+      setTimeout(scheduleDigests, 60_000).unref();
+    }
+  }
+  void scheduleDigests();
 
   const cleanupTimer = setInterval(() => {
     processDueSubscriptionCancellations().catch((error: unknown) => {

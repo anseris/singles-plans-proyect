@@ -28,6 +28,8 @@ export interface PaymentNotice {
   message?: string;
   coorganizerInvite?: boolean;
   followRequest?: boolean;
+  followActivity?: boolean;
+  announcement?: boolean;
   waitlist?: boolean;
   wallPost?: boolean;
   support?: boolean;

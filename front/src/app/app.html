@@ -35,8 +35,8 @@
           <p-button label="Rechazar" severity="secondary" [disabled]="deciding()" (onClick)="decideInvitation(notice, false)" />
         </div>
       } @else if (notice.followRequest) {
-        <p>Si aceptas, esta persona recibirá un aviso en Plandeando y por correo cada vez que
-          te apuntes a un evento o viaje, incluidas las prerreservas.</p>
+        <p>Si aceptas, esta persona podrá recibir avisos de tus inscripciones y prerreservas
+          en la campana o por correo, según sus preferencias.</p>
         <div class="receipt-actions">
           <p-button label="Aceptar" [disabled]="deciding()" (onClick)="decideFollow(notice, 'accept')" />
           <p-button label="Denegar" severity="danger" [disabled]="deciding()" (onClick)="decideFollow(notice, 'deny')" />
@@ -453,7 +453,7 @@
   @if (noticesFailed()) {
     <p role="alert">No se pudieron actualizar las notificaciones.</p>
   }
-  @for (notice of notices(); track notice.id) {
+  <ng-template #noticeRow let-notice>
     <button class="payment-notice" type="button" (click)="openNotice(notice)">
       @if (!notice.read) { <strong>Nueva · </strong> }
       @if (notice.message) {
@@ -462,6 +462,18 @@
         {{ notice.cancelled ? 'Pago cancelado' : 'Pago recibido' }} · {{ notice.title }}
       }
     </button>
+  </ng-template>
+  @for (group of noticeGroups(); track group.key) {
+    @if (group.items.length > 1) {
+      <details class="notice-group">
+        <summary>{{ group.label }} · {{ group.items.length }} avisos</summary>
+        @for (item of group.items; track item.id) {
+          <ng-container *ngTemplateOutlet="noticeRow; context: { $implicit: item }" />
+        }
+      </details>
+    } @else {
+      <ng-container *ngTemplateOutlet="noticeRow; context: { $implicit: group.items[0] }" />
+    }
   }
   @if (!pendingReviewEvents().length && !notices().length && !noticesFailed()) {
     <p>No tienes notificaciones pendientes.</p>

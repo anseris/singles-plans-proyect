@@ -7,6 +7,15 @@ export const availabilitySlots = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun
 );
 export type ContactPermission = 'organizadores' | 'miembros-grupos' | 'cualquiera' | 'nadie';
 
+const notificationSchema = new Schema({
+  requestsBell: Boolean, requestsEmail: Boolean,
+  activityBell: Boolean, activityEmail: Boolean,
+  wallBell: Boolean, reunionsBell: Boolean,
+  remindersBell: Boolean, remindersEmail: Boolean, reviewsEmail: Boolean,
+  quiet: Boolean, start: String, end: String,
+  weekly: Boolean, weekday: Number, time: String,
+}, { _id: false });
+
 const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -26,6 +35,13 @@ const userSchema = new Schema(
     radiusKm: { type: Number, min: 1, select: false },
     availability: { type: [{ type: String, enum: [...availabilitySlots, ...availabilityOptions] }], default: undefined, select: false },
     welcomeDone: { type: Boolean, select: false },
+    notifications: { type: notificationSchema, select: false },
+    notificationQueue: {
+      type: new Schema({ requests: Number, activity: Number, reviews: Number }, { _id: false }),
+      select: false,
+    },
+    notificationSlot: { type: String, select: false },
+    notificationLease: { type: Date, select: false },
     favoriteEvents: { type: [{ type: Schema.Types.ObjectId, ref: 'Event' }], default: [] },
     favoriteTrips: { type: [{ type: Schema.Types.ObjectId, ref: 'Trip' }], default: [], select: false },
     maritalStatus: { type: String, default: '' },

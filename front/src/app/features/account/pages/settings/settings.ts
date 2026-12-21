@@ -3,6 +3,7 @@ import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '
 import { getProBillingOptions } from '../../../groups/models/group.model';
 import { FormsModule } from '@angular/forms';
 import { availabilitySummary, interestOptions, MAX_INTERESTS } from '../../models/preference-options';
+import { NotificationSettingsPanel } from '../../components/notification-settings/notification-settings';
 import { Welcome } from '../../components/welcome/welcome';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -27,6 +28,7 @@ import {
 } from '../../models/profile-options';
 
 type SettingsTab =
+  | 'notifications'
   | 'profile'
   | 'personal'
   | 'security'
@@ -62,7 +64,7 @@ function isContactPermission(value: string): value is ContactPermission {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, Welcome],
+  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, Welcome, NotificationSettingsPanel],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -553,6 +555,7 @@ export class SettingsPage implements OnInit, OnDestroy {
   }
 
   async save(): Promise<void> {
+    if (this.activeTab() === 'notifications') return;
     if (!this.canSave()) return;
     this.saving.set(true);
     this.error.set('');

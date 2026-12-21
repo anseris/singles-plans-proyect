@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { UsersService } from './features/account/data-access/users.service';
 import { Welcome } from './features/account/components/welcome/welcome';
 import { RichText } from './shared/components/rich-text/rich-text';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NotificationChanges } from './features/account/data-access/notification-settings.service';
+import { groupNotices } from './features/account/models/notice-group';
 import { TripsService, type PaymentNotice } from './features/trips/data-access/trips.service';
 import { Component, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +27,7 @@ import type { EventItem } from './features/events/models/event.model';
     RichText,
     DatePipe,
     CurrencyPipe,
+    NgTemplateOutlet,
     RouterOutlet,
     SiteHeader,
     SiteFooter,
@@ -53,8 +56,10 @@ export class App implements OnInit {
   private readonly router = inject(Router);
   private readonly trips = inject(TripsService);
   private readonly users = inject(UsersService);
+  private readonly notificationChanges = inject(NotificationChanges);
   readonly deciding = signal(false);
   readonly notices = signal<PaymentNotice[]>([]);
+  readonly noticeGroups = computed(() => groupNotices(this.notices()));
   readonly unread = computed(() => this.notices().filter(n => !n.read).length);
   readonly selected = signal<PaymentNotice | null>(null);
   readonly receiptView = signal<'summary' | 'details' | 'cancel' | 'cancelled'>('summary');
@@ -189,7 +194,7 @@ export class App implements OnInit {
         error: () => this.noticesFailed.set(true),
       });
       let request = refresh();
-      const changes = merge(this.trips.changes, this.users.followChanges).subscribe(() => {
+      const changes = merge(this.trips.changes, this.users.followChanges, this.notificationChanges).subscribe(() => {
         request.unsubscribe();
         request = refresh();
       });
@@ -210,16 +215,27 @@ export class App implements OnInit {
       this.closeReviewPrompt();
       if (!userId) return;
       this.attendance.load(userId);
-      const subscription = this.eventsApi.pendingReviews().subscribe({
+      const refresh = (initial = false) => this.eventsApi.pendingReviews().subscribe({
         next: (events) => {
           const dismissed = this.readDismissed(userId);
           const items = events.filter((event) => !dismissed.has(event._id));
           this.pendingReviewEvents.set(items);
-          this.reviewListOpen.set(items.length > 0);
+          if (initial && items.length) this.reviewListOpen.set(true);
         },
         error: () => this.pendingReviewEvents.set([]),
       });
-      onCleanup(() => subscription.unsubscribe());
+      let subscription = refresh(true);
+      const update = () => {
+        subscription.unsubscribe();
+        subscription = refresh();
+      };
+      const changes = this.notificationChanges.subscribe(update);
+      const timer = setInterval(update, 60000);
+      onCleanup(() => {
+        clearInterval(timer);
+        changes.unsubscribe();
+        subscription.unsubscribe();
+      });
     });
   }
 

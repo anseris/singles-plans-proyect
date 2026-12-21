@@ -1,3 +1,5 @@
+import { preferences } from './notification-preferences.js';
+import { silent } from './notification-time.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { EventReview } from '../models/event-review.model.js';
@@ -24,8 +26,10 @@ export async function sendReviewReminders(now = new Date()) {
     for await (const attendee of attendees) {
       const user = attendee.user;
       if (await EventReview.exists({ event: event._id, user })) continue;
-      const recipient = await User.findOne({ _id: user, deactivatedAt: null }).select('email').lean();
+      const recipient = await User.findOne({ _id: user, deactivatedAt: null }).select('email notifications timezone').lean();
       if (!recipient?.email) continue;
+      const { settings, zone } = preferences(recipient);
+      if (!settings.remindersEmail || settings.weekly || silent(settings, zone, now)) continue;
 
       // Reserva el envío entre procesos. Si falla, se puede reintentar en seis horas.
       const retryAt = new Date(Date.now() + 6 * 60 * 60 * 1000);

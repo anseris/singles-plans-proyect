@@ -3,7 +3,7 @@ import { ChatConversation } from '../models/chat-conversation.model.js';
 import { ChatMessage } from '../models/chat-message.model.js';
 import { User } from '../models/user.model.js';
 import { isBlockedBetween } from './user-blocks.js';
-import { sendUserNotificationEmailSafe } from './user-notification-email.js';
+import { optionalMail } from './notification-preferences.js';
 
 type ReviewNotificationKind = 'event-review' | 'event-review-reply';
 
@@ -99,7 +99,7 @@ export async function notifyOrganizersAboutReview(input: {
       input.eventId,
     );
     if (recipient.email) {
-      await sendUserNotificationEmailSafe({
+      await optionalMail(recipient.id, 'reviews', {
         to: recipient.email,
         subject: `Nueva valoración en «${input.eventTitle}»`,
         title: 'Nueva valoración en tu evento',
@@ -138,7 +138,7 @@ export async function notifyReviewerAboutReply(input: {
       input.eventId,
     );
     if (recipient.email) {
-      await sendUserNotificationEmailSafe({
+      await optionalMail(recipient.id, 'reviews', {
         to: recipient.email,
         subject: `Respuesta a tu valoración en «${input.eventTitle}»`,
         title: 'Han respondido a tu valoración',

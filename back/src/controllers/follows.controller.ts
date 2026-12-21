@@ -4,7 +4,7 @@ import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { Follow } from '../models/follow.model.js';
 import { User } from '../models/user.model.js';
 import { getBlockedUserIdsForViewer, isBlockedBetween } from '../services/user-blocks.js';
-import { sendUserNotificationEmailSafe } from '../services/user-notification-email.js';
+import { optionalMail } from '../services/notification-preferences.js';
 
 export async function listFollows(req: AuthenticatedRequest, res: Response) {
   const me = req.auth!.userId;
@@ -78,7 +78,7 @@ export async function requestFollow(req: AuthenticatedRequest, res: Response) {
     res.status(409).json({ message: 'Ya sigues a esta persona o tienes una solicitud pendiente.' });
     return;
   }
-  void sendUserNotificationEmailSafe({
+  await optionalMail(followed, 'requests', {
     to: recipient.email, subject: 'Solicitud de seguimiento en Plandeando',
     title: 'Solicitud de seguimiento',
     message: `${sender.name} solicita seguirte. Abre la campana de Plandeando para aceptar o denegar la solicitud. Si aceptas, recibirá avisos cuando te apuntes a eventos o viajes.`,

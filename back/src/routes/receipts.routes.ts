@@ -1,3 +1,5 @@
+import { preferences } from '../services/notification-preferences.js';
+import { silent } from '../services/notification-time.js';
 import { SupportTicket } from '../models/support-ticket.model.js';
 import { reunionNotices } from '../services/reunions.js';
 import { invitationNotices } from '../services/coorganizers.js';
@@ -21,7 +23,7 @@ router.use(requireAuth);
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
   const [user, tickets, bookings, events, follows, offers, invitations, posts, reunions, notices] = await Promise.all([
-    User.findById(receiptRecipient).select('adminNotices deactivatedAt').lean(),
+    User.findById(receiptRecipient).select('adminNotices deactivatedAt notifications timezone').lean(),
     SupportTicket.find({ owner: receiptRecipient, status: 'resolved', unread: true }).select('_id').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
       .select('paymentCancelled receiptId receiptRead trip totalPrice busStop insurances personalData.fullName')
@@ -39,22 +41,24 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
         path: 'event', select: 'title', match: { status: 'published' },
       }).lean(),
   ]);
+  const { settings, zone } = preferences(user);
+  const show = user && !user.deactivatedAt && !silent(settings, zone, new Date());
   res.json([
     ...(user && !user.deactivatedAt ? tickets : []).map(ticket => ({
       id: ticket._id, support: true, read: false, title: 'Incidencia resuelta',
       message: 'Tienes una respuesta en el centro de ayuda.',
     })),
     ...notices.flatMap(({ event, announcements }) => event ? (announcements ?? []).map(n => ({
-      id: n._id, title: 'Anuncio · ' + event.title, eventId: event._id, read: false, message: n.message,
+      id: n._id, announcement: true, title: 'Anuncio · ' + event.title, eventId: event._id, read: false, message: n.message,
     })) : []),
     ...notices.flatMap(p => p.event && p.promotionNoticeId ? [{
       id: p.promotionNoticeId, eventId: p.event._id, title: p.event.title, read: false, message: promotionMessage,
     }] : []),
     ...invitations,
     ...offers,
-    ...posts,
-    ...reunions,
-    ...follows,
+    ...(show && settings.wallBell ? posts : []),
+    ...(show && settings.reunionsBell ? reunions : []),
+    ...(show ? follows.filter(item => item.followRequest ? settings.requestsBell : settings.activityBell) : []),
     ...(user?.adminNotices ?? []).slice().reverse().map(n => ({
       id: n._id, read: !!n.read, title: 'Administración', message: n.message,
     })),

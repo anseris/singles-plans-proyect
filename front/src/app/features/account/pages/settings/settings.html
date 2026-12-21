@@ -101,6 +101,10 @@
           >
             Intereses
           </button>
+          <button type="button" role="tab" [class.active]="activeTab() === 'notifications'"
+            [attr.aria-selected]="activeTab() === 'notifications'" (click)="selectTab('notifications')">
+            Notificaciones
+          </button>
           @if (currentUser.superusuario) {
             <button
               type="button"
@@ -160,6 +164,17 @@
             </div>
           }
           @switch (activeTab()) {
+            @case ('notifications') {
+              @for (id of [currentUser.id]; track id) {
+                @defer {
+                  <app-notification-settings />
+                } @loading {
+                  <p role="status">Cargando notificaciones…</p>
+                } @error {
+                  <p role="alert">No se pudo abrir la configuración de avisos. Recarga la página.</p>
+                }
+              }
+            }
             @case ('profile') {
               <div class="settings-section-heading">
                 <h2>Perfil</h2>
@@ -814,7 +829,7 @@
           }
         </div>
 
-        @if (!isBillingTab()) {
+        @if (!isBillingTab() && activeTab() !== 'notifications') {
           <footer class="settings-footer">
             <button class="settings-submit" type="submit" [disabled]="!canSave()">
               {{ saving() ? 'Guardando…' : 'Guardar cambios' }}

@@ -1,7 +1,7 @@
 import { Follow } from '../models/follow.model.js';
 import { User } from '../models/user.model.js';
 import { getBlockedUserIdsForViewer } from './user-blocks.js';
-import { sendUserNotificationEmailSafe } from './user-notification-email.js';
+import { optionalMail } from './notification-preferences.js';
 
 export async function removeFollows(a: string, b?: string) {
   await Follow.deleteMany({
@@ -36,7 +36,7 @@ export async function followNotices(userId: string) {
     } else {
       for (const notice of row.notices) {
         notices.push({
-          id: notice._id, read: false, title: 'Nueva inscripción',
+          id: notice._id, read: false, followActivity: true, title: 'Nueva inscripción',
           message: activityMessage(name, notice.kind, notice.title),
           ...(notice.kind === 'trip' ? { tripId: notice.plan } : { eventId: notice.plan }),
         });
@@ -72,7 +72,7 @@ export async function notifyFollowers(
         { $push: { notices: { kind, plan, title } } },
       );
       if (!saved.modifiedCount) continue;
-      void sendUserNotificationEmailSafe({
+      await optionalMail(String(row.follower), 'activity', {
         to, subject: 'Nueva inscripción en Plandeando', title: 'Nueva inscripción',
         message: activityMessage(actor.name, kind, title),
         actionPath: `/${kind === 'trip' ? 'viajes' : 'eventos'}/detalles/${plan}`,
