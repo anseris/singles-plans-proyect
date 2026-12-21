@@ -40,6 +40,8 @@ const eventSchema = new Schema(
     chatEnabled: { type: Boolean, default: true },
     chatSequence: { type: Number, select: false },
     creatorChatRead: { type: Number, select: false },
+    reunionOf: { type: Schema.Types.ObjectId, ref: 'Event', select: false },
+    reunionUnreadBy: { type: [Schema.Types.ObjectId], default: undefined, select: false },
     coorganizers: {
       type: [{
         user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -79,6 +81,7 @@ const eventSchema = new Schema(
 );
 
 eventSchema.index({ 'coorganizers.user': 1 }, { sparse: true });
+eventSchema.index({ reunionUnreadBy: 1 }, { sparse: true });
 eventSchema.index({ createdBy: 1, status: 1 });
 eventSchema.index({ status: 1, startsAt: 1 });
 

@@ -29,6 +29,7 @@ describe('Muro de experiencias', () => {
           next: null,
         } as PostPage),
       ),
+      setReunionPreference: vi.fn((_id: string, enabled: boolean) => of({ enabled })),
       save: vi.fn(() => of({})),
       report: vi.fn(() => of({})),
       interactions: vi.fn(() => of({
@@ -57,6 +58,34 @@ describe('Muro de experiencias', () => {
     fixture.detectChanges();
     return { fixture, wall: fixture.componentInstance, api, user, post };
   }
+
+  it('ofrece al creador una nueva quedada desde el muro sin copiar publicaciones', async () => {
+    const { fixture, wall } = render();
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('a[href*="quedada"]')).toBeNull();
+    wall.plan.update((plan) => plan && { ...plan, isCreator: true });
+    fixture.detectChanges();
+    const link = root.querySelector<HTMLAnchorElement>('a[href*="quedada"]');
+    expect(link?.pathname).toBe('/eventos/crear');
+    expect(link?.search).toBe('?duplicar=123&quedada=1');
+  });
+
+  it('solo activa los avisos al marcar la casilla y permite retirarlos', async () => {
+    const { fixture, api } = render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const box: HTMLInputElement = fixture.nativeElement.querySelector('.reunion-option input');
+    expect(box.checked).toBe(false);
+    expect(api.setReunionPreference).not.toHaveBeenCalled();
+    for (const enabled of [true, false]) {
+      box.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(api.setReunionPreference).toHaveBeenLastCalledWith('123', enabled);
+      expect(box.checked).toBe(enabled);
+    }
+  });
 
   it('pide audiencia y permite publicar texto sin fotos', async () => {
     const { fixture, wall, api } = render();

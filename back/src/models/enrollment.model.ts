@@ -9,6 +9,7 @@ const enrollmentSchema = new Schema(
     chatSince: { type: Number, select: false },
     chatRead: { type: Number, select: false },
     checkedIn: { type: Boolean, select: false },
+    reunionOptIn: { type: Boolean, select: false },
     announcements: {
       type: [{ message: { type: String, required: true, maxlength: 1000 } }],
       default: undefined,

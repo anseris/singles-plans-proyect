@@ -14,7 +14,7 @@ export interface Post extends PostDraft {
 }
 
 export interface PostPage {
-  plan: { title: string; startsAt: string };
+  plan: { title: string; startsAt: string; isCreator?: boolean; reunionOptIn?: boolean };
   items: Post[];
   next: string | null;
 }

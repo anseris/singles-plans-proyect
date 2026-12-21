@@ -1,3 +1,4 @@
+import { reunionOptions } from '../services/reunions.js';
 import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { eventAccess } from '../services/coorganizers.js';
@@ -266,7 +267,7 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
       return;
     }
     const event = await Event.findById(id)
-      .select('+coorganizers')
+      .select('+coorganizers +reunionOf')
       .populate('group', 'name city imageUrl status')
       .populate('createdBy', 'name avatarUrl')
       .lean();
@@ -290,7 +291,7 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
     if (hiddenArray.length) {
       visibleFilter['user'] = { $nin: hiddenArray.map((id) => new mongoose.Types.ObjectId(id)) };
     }
-    const { coorganizers, ...details } = event;
+    const { coorganizers, reunionOf, ...details } = event;
     const accepted = (coorganizers ?? []).filter(entry => entry.accepted && !hiddenIds.has(String(entry.user)));
     const [enrollment, enrolledCount, coorganizerProfiles] = await Promise.all([
       req.auth?.userId
@@ -317,7 +318,7 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
     }
     res.json({
       ...details,
-      ...(isCreator && event.status === 'draft' && { invitations }),
+      ...(isCreator && event.status === 'draft' && { invitations, reunionOf }),
       coorganizerProfiles,
       enrolledCount,
       isCreator,
@@ -466,7 +467,13 @@ export async function createCommunityEvent(req: AuthenticatedRequest, res: Respo
       res.status(400).json({ message: 'Revisa el chat, los coorganizadores y sus permisos.' });
       return;
     }
+    const reunion = await reunionOptions(input['reunionOf'], req.auth!.userId, req.auth!.role === 'admin');
+    if (!reunion) {
+      res.status(403).json({ message: 'No puedes proponer una quedada desde ese evento.' });
+      return;
+    }
     const event = await Event.create({
+      ...reunion,
       ...eventFields(input),
       ...options,
       simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),

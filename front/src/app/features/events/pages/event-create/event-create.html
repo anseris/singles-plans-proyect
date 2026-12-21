@@ -18,6 +18,12 @@
     <form class="event-wizard-card" (ngSubmit)="vm.eventStep() === vm.eventStepLabels.length ? submit() : nextStep()">
       @if (vm.error()) { <div class="alert error">{{ vm.error() }}</div> }
       @if (vm.notice()) { <div class="alert success">{{ vm.notice() }}</div> }
+      @if (vm.newEvent.reunionOf) {
+        <p class="alert info">
+          Al publicar la quedada, solo recibirán una invitación en la campana quienes asistieron
+          al evento anterior y activaron los avisos en su muro. Nadie se apunta automáticamente.
+        </p>
+      }
       <label>Grupo
         <select name="groupId" [(ngModel)]="vm.newEvent.groupId" required>
           @for (group of vm.groups(); track group._id) {

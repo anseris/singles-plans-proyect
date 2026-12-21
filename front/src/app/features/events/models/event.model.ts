@@ -18,6 +18,7 @@ export interface EventInvitation extends EventPermissions {
 }
 
 export interface EventItem {
+  reunionOf?: string;
   chatEnabled?: boolean;
   invitations?: EventInvitation[];
   _id: string;
@@ -64,6 +65,7 @@ export interface EventAttendee {
 }
 
 export interface EventCreateInput {
+  reunionOf?: string;
   chatEnabled?: boolean;
   invitations?: EventInvitation[];
   simulatedCreationPayment?: boolean;

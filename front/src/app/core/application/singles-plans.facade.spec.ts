@@ -247,6 +247,19 @@ describe('SinglesPlansFacade event views', () => {
     expect(facade.myPublishedEvents().map((item) => item._id)).toEqual(['own-cancelled']);
   });
 
+  it('precarga la quedada sin fechas ni coorganizadores y separa la duplicación normal', () => {
+    const vm = TestBed.inject(SinglesPlansFacade);
+    const source = event('paseo', 'published');
+    source.invitations = [{ id: 'otro', name: 'Prueba', attendees: true, announcements: true }];
+    vm.prepareEventDuplicate(source, true);
+    expect(vm.newEvent).toMatchObject({
+      reunionOf: source._id, title: source.title, location: source.location, groupId: 'group-1',
+      capacity: source.capacity, startsAt: '', endsAt: '', invitations: [],
+    });
+    vm.prepareEventDuplicate(source);
+    expect(vm.newEvent.reunionOf).toBeUndefined();
+  });
+
   it('separa las propuestas pendientes de los eventos propios publicados', () => {
     const facade = TestBed.inject(SinglesPlansFacade);
     facade.myEvents.set([event('own-1', 'published'), event('own-2', 'pending')]);

@@ -1,3 +1,4 @@
+import { setReunionPreference } from '../controllers/posts.controller.js';
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import { activeAccount, addComment, deleteComment, deletePost, listPosts, postInteractions, reportComment, reportPost, savePost, setReaction } from '../controllers/posts.controller.js';
@@ -5,6 +6,7 @@ import { activeAccount, addComment, deleteComment, deletePost, listPosts, postIn
 const router = Router();
 router.use(requireAuth, activeAccount);
 router.get('/', listPosts);
+router.patch('/events/:id/reunion-notices', setReunionPreference);
 router.post('/', savePost);
 router.patch('/:id', savePost);
 router.delete('/:id', deletePost);

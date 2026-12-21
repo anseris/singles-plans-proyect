@@ -7,6 +7,10 @@ export class PostsService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/posts';
 
+  setReunionPreference(id: string, enabled: boolean) {
+    return this.http.patch<{ enabled: boolean }>(this.url + '/events/' + id + '/reunion-notices', { enabled });
+  }
+
   list(experience: string, before?: string) {
     return this.http.get<PostPage>(this.url, {
       params: { experience, ...(before ? { before } : {}) },

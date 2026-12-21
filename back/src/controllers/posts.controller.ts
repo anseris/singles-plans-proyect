@@ -188,15 +188,44 @@ async function linkedPlan(value: unknown, user: string) {
   const [kind, id, extra] = value.split(':');
   if (extra !== undefined || !validId(id)) return null;
   const finished = { _id: id, endsAt: { $lte: new Date() } };
-  if (kind === 'event' && await Enrollment.exists({ user, event: id, status: 'active', checkedIn: true })) {
-    const plan = await Event.findOne({ ...finished, status: 'published' }).select('title startsAt').lean();
-    if (plan) return { plan, filter: { event: id, trip: null } };
+  if (kind === 'event') {
+    const registration = await Enrollment.findOne({ user, event: id, status: 'active', checkedIn: true })
+      .select('reunionOptIn').lean();
+    if (!registration) return null;
+    const event = await Event.findOne({ ...finished, status: 'published' }).select('title startsAt createdBy').lean();
+    if (event) {
+      const { createdBy, ...plan } = event;
+      return {
+        plan: { ...plan, isCreator: String(createdBy) === user, reunionOptIn: registration.reunionOptIn === true },
+        filter: { event: id, trip: null },
+      };
+    }
   }
   if (kind === 'trip' && await TripBooking.exists({ user, trip: id, status: 'active' })) {
     const plan = await Trip.findOne(finished).select('title startsAt').lean();
     if (plan) return { plan, filter: { event: null, trip: id } };
   }
   return null;
+}
+
+export async function setReunionPreference(req: AuthenticatedRequest, res: Response) {
+  const user = req.auth!.userId;
+  const event = req.params['id'];
+  const enabled = req.body?.enabled;
+  if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Preferencia no válida.' });
+  if (!validId(event) || !await Event.exists({ _id: event, status: 'published', endsAt: { $lte: new Date() } })) {
+    return res.status(404).json({ message: 'Muro no disponible.' });
+  }
+  const result = await Enrollment.updateOne(
+    { event, user, status: 'active', checkedIn: true },
+    { $set: { reunionOptIn: enabled } }, { timestamps: false },
+  );
+  if (!result.matchedCount) return res.status(404).json({ message: 'Muro no disponible.' });
+  if (!enabled) {
+    await Event.updateMany({ reunionOf: event, reunionUnreadBy: user },
+      { $pull: { reunionUnreadBy: user } }, { timestamps: false });
+  }
+  res.json({ enabled });
 }
 
 export async function savePost(req: AuthenticatedRequest, res: Response) {

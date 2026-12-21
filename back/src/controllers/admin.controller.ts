@@ -1,4 +1,5 @@
 import { deleteGroupChats, removeChatMember } from '../services/group-chat-lifecycle.js';
+import { reunionOptions, reunionRecipients } from '../services/reunions.js';
 import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { accountTripWaitlists, refreshAccountTripWaitlists, releaseAccountSeats, SeatConflict, updatePlan } from '../services/plan-availability.js';
@@ -454,7 +455,14 @@ export async function createEvent(req: AuthenticatedRequest, res: Response, next
       res.status(400).json({ message: 'Revisa el chat, los coorganizadores y sus permisos.' });
       return;
     }
+    const reunion = await reunionOptions(input['reunionOf'], req.auth!.userId, req.auth!.role === 'admin');
+    if (!reunion) {
+      res.status(403).json({ message: 'No puedes proponer una quedada desde ese evento.' });
+      return;
+    }
     const event = await Event.create({
+      ...reunion,
+      ...(reunion.reunionOf && { reunionUnreadBy: await reunionRecipients(reunion.reunionOf, req.auth!.userId) }),
       ...eventFields(input),
       ...options,
       simulatedCreationFee: await simulatedCreationFee(input, req.auth!.userId),
@@ -509,7 +517,7 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
       }
       update['group'] = req.body['groupId'];
     }
-    const currentEvent = await Event.findById(req.params['id']);
+    const currentEvent = await Event.findById(req.params['id']).select('+reunionOf +reunionUnreadBy');
     if (!currentEvent) {
       res.status(404).json({ message: 'No se encontró el plan.' });
       return;
@@ -527,8 +535,16 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
       update['status'] = req.body['status'];
       update['statusBeforeArchive'] = null;
     }
+    const firstPublication = update['status'] === 'published' && currentEvent.reunionOf &&
+      currentEvent.reunionUnreadBy === undefined;
+    if (firstPublication && currentEvent.reunionOf) {
+      update['reunionUnreadBy'] = await reunionRecipients(currentEvent.reunionOf, String(currentEvent.createdBy));
+    }
     const event = await updatePlan('events', String(currentEvent._id), nextCapacity,
-      () => Event.findByIdAndUpdate(currentEvent._id, update, { new: true, runValidators: true }).exec());
+      () => Event.findOneAndUpdate({
+        _id: currentEvent._id,
+        ...(firstPublication && { reunionUnreadBy: { $exists: false } }),
+      }, update, { new: true, runValidators: true }).exec());
     if (!event) {
       res.status(404).json({ message: 'No se encontró el plan.' });
       return;

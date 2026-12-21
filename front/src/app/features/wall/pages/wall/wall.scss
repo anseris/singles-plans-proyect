@@ -1,6 +1,13 @@
 :host {
   display: block;
 }
+.reunion-option {
+  display: flex;
+  align-items: center;
+  margin: 16px 0;
+  cursor: pointer;
+}
+
 .wall.embedded {
   margin: 0 auto;
   width: min(100%, 760px);

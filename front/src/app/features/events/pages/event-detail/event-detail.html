@@ -107,6 +107,11 @@
         @if (attendanceNotice()) {
           <div class="alert success detail-attendance-feedback" role="status">{{ attendanceNotice() }}</div>
         }
+        @if ((canManageEvent() || vm.isAdmin) && hasEnded() && item.status === 'published') {
+          <a routerLink="/eventos/crear" [queryParams]="{ duplicar: item._id, quedada: 1 }">
+            Proponer nueva quedada
+          </a>
+        }
         @if (canManageEvent()) {
           <div class="event-owner-actions">
             <p-button

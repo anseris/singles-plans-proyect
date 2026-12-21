@@ -19,9 +19,22 @@
     </div>
     }
     @if (vm.user() && plan() && editing() === null && !reporting() && !deleting()) {
+      @if (kind === 'event' && (plan()?.isCreator || vm.isAdmin)) {
+        <a routerLink="/eventos/crear" [queryParams]="{ duplicar: id(), quedada: 1 }">
+          Proponer nueva quedada
+        </a>
+      }
       <p-button label="Publicar experiencia" (onClick)="edit()" [disabled]="loading()" />
     }
   </header>
+  @if (kind === 'event' && vm.user() && plan(); as event) {
+    <label class="reunion-option">
+      <input #preference type="checkbox" [checked]="!!event.reunionOptIn"
+        [disabled]="loading() || savingPreference()" (change)="toggleReunionPreference(preference)" />
+      Avisarme en la campana de nuevas quedadas a partir de este evento
+    </label>
+    @if (preferenceError()) { <p role="alert">{{ preferenceError() }}</p> }
+  }
   @if (notice()) {
     <p role="status">{{ notice() }}</p>
   }

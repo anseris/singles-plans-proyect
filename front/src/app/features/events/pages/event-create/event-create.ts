@@ -209,7 +209,12 @@ export class EventCreatePage {
         void this.router.navigate(['/eventos/detalles', id]);
         return;
       }
-      this.vm.prepareEventDuplicate(event);
+      const reunion = this.route.snapshot.queryParamMap.get('quedada') === '1';
+      if (reunion && (event.status !== 'published' || !(Date.parse(event.endsAt) <= Date.now()))) {
+        void this.router.navigate(['/eventos/detalles', id]);
+        return;
+      }
+      this.vm.prepareEventDuplicate(event, reunion);
       this.furthestStep.set(this.vm.eventStepLabels.length);
       this.vm.eventStep.set(7);
       this.vm.notice.set('Revisa los datos copiados y elige una nueva fecha para el evento.');

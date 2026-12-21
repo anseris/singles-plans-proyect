@@ -1112,14 +1112,15 @@ export class SinglesPlansFacade {
     void this.router.navigate(['/eventos/crear'], { queryParams: { duplicar: event._id } });
   }
 
-  prepareEventDuplicate(event: EventItem): void {
+  prepareEventDuplicate(event: EventItem, reunion = false): void {
     this.error.set('');
     this.editingId.set(null);
     this.editingEventStatus.set(null);
     this.duplicatingEvent.set(true);
     this.newEvent = {
+      ...(reunion && { reunionOf: event._id }),
       chatEnabled: event.chatEnabled !== false,
-      invitations: this.editingEventStatus() === 'draft' ? event.invitations ?? [] : [],
+      invitations: [],
       title: event.title,
       description: event.description,
       type: event.type,
@@ -1156,6 +1157,7 @@ export class SinglesPlansFacade {
     this.editingEventStatus.set(event.status);
     this.duplicatingEvent.set(false);
     this.newEvent = {
+      ...(event.status === 'draft' && event.reunionOf && { reunionOf: event.reunionOf }),
       chatEnabled: event.chatEnabled !== false,
       invitations: this.editingEventStatus() === 'draft' ? event.invitations ?? [] : [],
       title: event.title,

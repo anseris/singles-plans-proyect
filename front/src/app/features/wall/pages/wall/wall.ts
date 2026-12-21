@@ -37,6 +37,8 @@ export class WallPage {
   readonly id = computed(() => this.params().get('id'));
   readonly experience = computed(() => this.kind + ':' + this.id());
   readonly plan = signal<PostPage['plan'] | null>(null);
+  readonly savingPreference = signal(false);
+  readonly preferenceError = signal('');
   readonly audiences = [
     {
       value: 'attendees',
@@ -88,6 +90,8 @@ export class WallPage {
       untracked(() => {
         this.generation++;
         this.plan.set(null);
+        this.savingPreference.set(false);
+        this.preferenceError.set('');
         this.posts.set([]);
         this.interactions.set({});
         this.interactionLoading.set({});
@@ -160,6 +164,26 @@ export class WallPage {
       );
     } finally {
       if (generation === this.generation) this.interactionBusy.set(false);
+    }
+  }
+
+  async toggleReunionPreference(input: HTMLInputElement) {
+    const id = this.id();
+    const account = this.vm.user()?.id;
+    const plan = this.plan();
+    if (!id || !account || !plan || this.savingPreference()) return;
+    const enabled = input.checked;
+    input.checked = !!plan.reunionOptIn;
+    this.savingPreference.set(true);
+    this.preferenceError.set('');
+    const current = () => this.id() === id && this.vm.user()?.id === account;
+    try {
+      const result = await firstValueFrom(this.api.setReunionPreference(id, enabled));
+      if (current()) this.plan.update(item => item && { ...item, reunionOptIn: result.enabled });
+    } catch {
+      if (current()) this.preferenceError.set('No se pudo guardar la preferencia. Vuelve a intentarlo.');
+    } finally {
+      if (current()) this.savingPreference.set(false);
     }
   }
 
