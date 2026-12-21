@@ -26,6 +26,10 @@
     </article>
   </div>
 
+  @if (vm.user()?.superusuario && vm.user()?.id; as account) {
+    <app-performance-panel [account]="account" [canPublishTrips]="vm.isAdmin" />
+  }
+
   @if (vm.loading()) {
     <p class="organizer-state" role="status">Cargando tus publicaciones...</p>
   } @else if (vm.error()) {

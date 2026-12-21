@@ -1,0 +1,62 @@
+<section aria-labelledby="performance-title">
+  <header>
+    <h2 id="performance-title">Rendimiento de tus {{ canPublishTrips() ? 'planes' : 'eventos' }}</h2>
+    @if (canPublishTrips()) {
+      <div role="group" aria-label="Tipo de plan">
+        @for (filter of filters; track filter.key) {
+          <button type="button" [attr.aria-pressed]="kind() === filter.key" (click)="selection.set(filter.key)">
+            {{ filter.label }}
+          </button>
+        }
+      </div>
+    }
+  </header>
+  <div class="dates">
+    <label>Desde <input #start type="date" [value]="from()" (change)="from.set(start.value)" /></label>
+    <label>Hasta <input #end type="date" [value]="to()" (change)="to.set(end.value)" /></label>
+    <button type="button" [disabled]="!range() || report.isLoading()" (click)="report.reload()">Actualizar</button>
+  </div>
+  @if (!range()) {
+    <p role="alert">Elige dos fechas. El inicio debe ser anterior o igual al final.</p>
+  } @else if (report.isLoading()) {
+    <p role="status">Cargando rendimiento…</p>
+  } @else if (report.error()) {
+    <p role="alert">No se pudo cargar el rendimiento. Pulsa Actualizar para reintentar.</p>
+  } @else if (report.value(); as data) {
+    @let stats = data[kind()];
+    @if (stats.plans) {
+      <p>{{ stats.plans }} {{ kind() === 'event' ? (stats.plans === 1 ? 'evento' : 'eventos') : (stats.plans === 1 ? 'plan' : 'planes') }} con inicio en el periodo · Hora local del dispositivo</p>
+      <dl>
+        <div><dt>Inscripciones</dt><dd>{{ stats.registrations }}</dd>
+          <small>{{ stats.registrations - stats.cancelled }} vigentes
+            @if (kind() !== 'event') { · {{ stats.preReserved }} prerreservas incluidas }
+          </small></div>
+        <div><dt>Ocupación</dt><dd>{{ rate(stats.occupied, stats.capacity) }}</dd>
+          <small>{{ stats.occupied }} de {{ stats.capacity }} plazas</small></div>
+        <div><dt>Conversión</dt><dd>{{ rate(stats.converted, stats.interested) }}</dd>
+          <small>{{ stats.converted }} de {{ stats.interested }} muestras de interés</small></div>
+        <div><dt>Cancelaciones</dt><dd>{{ rate(stats.cancelled, stats.registrations) }}</dd>
+          <small>{{ stats.cancelled }} de {{ stats.registrations }} inscripciones</small></div>
+        <div><dt>Repetición</dt><dd>{{ rate(stats.returning, stats.participants) }}</dd>
+          <small>{{ stats.returning }} de {{ stats.participants }} personas</small></div>
+      </dl>
+    } @else {
+      <p role="status">No hay {{ kind() === 'event' ? 'eventos' : 'planes de este tipo' }} con inicio en el periodo seleccionado.</p>
+    }
+    @if (kind() !== 'trip' && data.cancelledEvents) {
+      <p>Eventos cancelados fuera de las métricas · {{ data.cancelledEvents }}</p>
+    }
+    <details>
+      <summary>Cómo se calculan los resultados</summary>
+      @if (kind() === 'event') {
+        <p>Se incluyen tus eventos publicados por fecha de inicio, ambos días incluidos. Cada inscripción cuenta una vez. Una reinscripción sustituye la baja anterior.</p>
+        <p>La conversión mide qué porcentaje de quienes marcaron un evento como favorito mantienen una inscripción en ese evento.</p>
+      } @else {
+        <p>Se incluyen tus eventos publicados y viajes por fecha de inicio, ambos días incluidos. Cada inscripción o reserva cuenta una vez según su estado actual. Una reinscripción sustituye la baja anterior. Las prerreservas ocupan plaza.</p>
+        <p>La conversión mide qué parte de los favoritos de eventos e intereses de viajes coincide con una inscripción vigente en el mismo plan. No indica el orden de las acciones.</p>
+      }
+      <p>Tu propia plaza solo cuenta para la ocupación. Las cancelaciones son bajas individuales.</p>
+      <p>La repetición mide cuántas personas tienen inscripciones vigentes en dos o más planes de la selección. El guion indica que no hay datos para calcular el porcentaje.</p>
+    </details>
+  }
+</section>

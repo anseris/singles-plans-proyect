@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
+import { PerformancePanel } from './performance-panel';
 import { EventCard } from '../../../events/components/event-card/event-card';
 import type { EventStatus } from '../../../events/models/event.model';
 import type { GroupStatus } from '../../../groups/models/group.model';
@@ -10,7 +11,7 @@ type OrganizerEventsTab = 'upcoming' | 'past' | 'drafts' | 'rejected';
 
 @Component({
   selector: 'app-organizer-page',
-  imports: [RouterLink, EventCard],
+  imports: [RouterLink, EventCard, PerformancePanel],
   templateUrl: './organizer-page.html',
   styleUrl: './organizer-page.scss',
 })

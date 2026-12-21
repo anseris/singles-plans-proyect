@@ -1,3 +1,4 @@
+import type { OrganizerPerformance } from '../../organizer/models/performance.model';
 import type { AgendaItem } from '../../account/pages/agenda/agenda-ics';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -17,6 +18,10 @@ export class EventsService {
 
   adminEvents(): Observable<EventItem[]> {
     return this.http.get<EventItem[]>('/api/admin/events');
+  }
+
+  organizerPerformance(from: string, until: string) {
+    return this.http.get<OrganizerPerformance>('/api/events/mine/performance', { params: { from, until } });
   }
 
   myAgenda() {
