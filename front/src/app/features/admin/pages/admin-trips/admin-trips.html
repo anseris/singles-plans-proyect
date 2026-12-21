@@ -321,6 +321,36 @@
             </article>
           }
         </div>
+
+        @if (conversions().length) {
+          <div class="trip-conversions">
+            <div class="list-heading">
+              <div>
+                <h2>Interés y conversiones</h2>
+                <span>Sin correos automáticos: solo medición</span>
+              </div>
+            </div>
+            <div class="trip-conversions-table" role="table" aria-label="Conversiones de viajes">
+              <div class="trip-conversions-row trip-conversions-head" role="row">
+                <span role="columnheader">Viaje</span>
+                <span role="columnheader">Interesados</span>
+                <span role="columnheader">Reservas</span>
+                <span role="columnheader">Conversión</span>
+              </div>
+              @for (item of conversions(); track item._id) {
+                <div class="trip-conversions-row" role="row">
+                  <span role="cell">
+                    <strong>{{ item.title }}</strong>
+                    <small>{{ formatDate(item.startsAt) }}</small>
+                  </span>
+                  <span role="cell">{{ item.interestedCount }}</span>
+                  <span role="cell">{{ item.bookedCount }}</span>
+                  <span role="cell">{{ item.convertedCount }}{{ item.interestedCount ? ' (' + ((item.convertedCount / item.interestedCount) * 100 | number:'1.0-0') + '%)' : '' }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
       }
     </section>
   }

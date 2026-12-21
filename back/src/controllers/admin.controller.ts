@@ -13,6 +13,7 @@ import { unlink } from 'node:fs/promises';
 import { Event } from '../models/event.model.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
+import { TripInterest } from '../models/trip-interest.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
@@ -658,6 +659,7 @@ export async function deleteTrip(req: Request, res: Response, next: NextFunction
       return;
     }
     await TripBooking.deleteMany({ trip: trip._id });
+    await TripInterest.deleteMany({ trip: trip._id });
     await User.updateMany({ favoriteTrips: trip._id }, { $pull: { favoriteTrips: trip._id } });
     res.status(204).end();
   } catch (error) {

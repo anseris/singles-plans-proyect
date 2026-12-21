@@ -20,6 +20,7 @@ import { GroupMembership } from '../src/models/group-membership.model.js';
 import { User } from '../src/models/user.model.js';
 import { Trip } from '../src/models/trip.model.js';
 import { TripBooking } from '../src/models/trip-booking.model.js';
+import { TripInterest } from '../src/models/trip-interest.model.js';
 import { TripCategory } from '../src/models/trip-category.model.js';
 import { TripInsurancePlan } from '../src/models/trip-insurance.model.js';
 import { createAppToken } from '../src/services/auth-token.js';
@@ -39,6 +40,7 @@ const MODELS = [
   EventReview,
   Trip,
   TripBooking,
+  TripInterest,
   TripCategory,
   TripInsurancePlan,
   Enrollment,

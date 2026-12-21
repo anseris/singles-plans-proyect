@@ -307,3 +307,10 @@
     flex-basis: 62px;
   }
 }
+.trip-conversions { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(0,0,0,.08); }
+.trip-conversions-table { display: grid; gap: .5rem; }
+.trip-conversions-row { display: grid; grid-template-columns: minmax(0,2fr) repeat(3,minmax(80px,1fr)); gap: .75rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.trip-conversions-head { font-size: .82rem; font-weight: 700; color: #5f6b7a; text-transform: uppercase; letter-spacing: .03em; }
+.trip-conversions-row strong, .trip-conversions-row small { display: block; }
+.trip-conversions-row small { color: #5f6b7a; }
+@media (max-width: 720px) { .trip-conversions-row { grid-template-columns: 1fr 1fr; } .trip-conversions-head { display: none; } }

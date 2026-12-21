@@ -22,6 +22,7 @@ export interface TripInputFields {
   category: string;
   season: string;
   destination: string;
+  interests: string[];
   startsAt: Date;
   endsAt: Date;
   days: number;
@@ -175,6 +176,12 @@ export function parseTripInput(input: Record<string, unknown>): {
   const category = text(input['category'], 80);
   const season = text(input['season'], 80);
   const destination = text(input['destination'], 160, true);
+  const interests = Array.isArray(input['interests'])
+    ? [...new Set(input['interests']
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0 && item.length <= 40))].slice(0, 20)
+    : [];
   const startsAt = new Date(String(input['startsAt'] ?? ''));
   const endsAt = new Date(String(input['endsAt'] ?? ''));
   if (
@@ -360,6 +367,7 @@ export function parseTripInput(input: Record<string, unknown>): {
       category,
       season,
       destination,
+      interests,
       startsAt,
       endsAt,
       days: computedDays,

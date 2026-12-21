@@ -50,6 +50,11 @@
             <label>Destino
               <input pInputText name="destination" [(ngModel)]="draft.destination" maxlength="160" required placeholder="Ciudad o lugar" />
             </label>
+
+            <label class="trip-field-wide">Intereses relacionados (separados por comas)
+              <input pInputText name="interests" [(ngModel)]="interestsText" maxlength="400" placeholder="Ej. senderismo, playa, gastronomía" />
+              <small class="trip-help">Sirven para recomendar esta escapada a miembros de grupos activos con intereses afines. No envía avisos.</small>
+            </label>
             <label>Categoría
               <select name="category" [(ngModel)]="draft.category" required [disabled]="categoriesLoading()">
                 <option value="">Selecciona una categoría</option>

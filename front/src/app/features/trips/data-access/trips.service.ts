@@ -12,10 +12,12 @@ interface MyBooking {
   totalPrice: number;
 }
 import type {
+  RecommendedTrip,
   TravelerReservation,
   TravelerReservationSummary,
   TripBookingInput,
   TripBookingResult,
+  TripConversion,
   TripItem,
 } from '../models/trip.model';
 
@@ -130,5 +132,25 @@ export class TripsService {
     return this.http
       .post<TripBookingResult>(`/api/trips/${encodeURIComponent(id)}/bookings`, input)
       .pipe(tap(() => this.changes.next()));
+  }
+
+  recommended(): Observable<RecommendedTrip[]> {
+    return this.http.get<RecommendedTrip[]>('/api/trips/recommended');
+  }
+
+  myInterests(): Observable<string[]> {
+    return this.http.get<string[]>('/api/trips/interests');
+  }
+
+  expressInterest(id: string): Observable<void> {
+    return this.http.post<void>(`/api/trips/${encodeURIComponent(id)}/interest`, {});
+  }
+
+  removeInterest(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/trips/${encodeURIComponent(id)}/interest`);
+  }
+
+  conversions(): Observable<TripConversion[]> {
+    return this.http.get<TripConversion[]>('/api/admin/trips/conversions');
   }
 }

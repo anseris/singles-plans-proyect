@@ -105,6 +105,7 @@ const tripSchema = new Schema(
     category: { type: String, trim: true, maxlength: 80, default: '' },
     season: { type: String, trim: true, maxlength: 80, default: '' },
     destination: { type: String, required: true, trim: true, maxlength: 160 },
+    interests: { type: [String], default: [] },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },
     days: { type: Number, min: 1, max: 60, required: true },

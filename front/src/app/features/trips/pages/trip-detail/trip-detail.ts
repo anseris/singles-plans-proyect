@@ -81,6 +81,9 @@ export class TripDetailPage {
 
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly interested = signal(false);
+  readonly interestLoading = signal(false);
+  readonly interestNotice = signal('');
 
   readonly heroImage = computed(() => this.trip()?.detailImageUrl || this.trip()?.imageUrl || '');
   readonly insurances = computed(() => {
@@ -233,7 +236,11 @@ export class TripDetailPage {
     }
 
     try {
-      this.trip.set(await firstValueFrom(this.tripsApi.getPublic(id)));
+      const trip = await firstValueFrom(this.tripsApi.getPublic(id));
+      this.trip.set(trip);
+      void firstValueFrom(this.tripsApi.myInterests())
+        .then((ids) => this.interested.set(ids.includes(trip._id)))
+        .catch(() => undefined);
     } catch (error) {
       this.error.set(
         error instanceof HttpErrorResponse && error.status === 404
@@ -284,6 +291,30 @@ export class TripDetailPage {
 
   selectRoom(type: TripRoomType): void {
     this.selectedRoomType.set(type);
+  }
+
+  async toggleInterest(): Promise<void> {
+    const trip = this.trip();
+    if (!trip || this.interestLoading()) return;
+    this.interestLoading.set(true);
+    this.interestNotice.set('');
+    try {
+      if (this.interested()) {
+        await firstValueFrom(this.tripsApi.removeInterest(trip._id));
+        this.interested.set(false);
+        this.interestNotice.set('Has quitado tu interés en esta escapada.');
+      } else {
+        await firstValueFrom(this.tripsApi.expressInterest(trip._id));
+        this.interested.set(true);
+        this.interestNotice.set('Interés guardado. Así podremos medir qué escapadas gustan más, sin enviarte spam.');
+      }
+    } catch (error) {
+      this.interestNotice.set(error instanceof HttpErrorResponse && error.status === 401
+        ? 'Inicia sesión para guardar tu interés.'
+        : 'No se pudo guardar tu interés. Inténtalo de nuevo.');
+    } finally {
+      this.interestLoading.set(false);
+    }
   }
 
   startBooking(offerId?: string): void {

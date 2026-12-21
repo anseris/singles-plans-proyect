@@ -108,6 +108,7 @@ function emptyTrip(): CreateAdminTripInput {
     category: '',
     season: '',
     destination: '',
+    interests: [],
     startsAt: '',
     endsAt: '',
     days: 0,
@@ -215,6 +216,7 @@ export class AdminTripCreateWizard {
   busStopDraft = emptyBusStop();
   ageMinimum = 18;
   ageMaximum = 100;
+  interestsText = '';
 
   readonly provinces = SPANISH_PROVINCES;
   readonly categories = signal<AdminTripCategory[]>([]);
@@ -283,6 +285,7 @@ export class AdminTripCreateWizard {
       draft: this.draft,
       insuranceIds: [...this.selectedInsuranceIds()].sort(),
       ages: this.ageRangeEnabled() ? [this.ageMinimum, this.ageMaximum] : null,
+      interests: this.interestsText.trim(),
     };
   }
 
@@ -320,6 +323,7 @@ export class AdminTripCreateWizard {
       this.ageRangeEnabled.set(Boolean(trip.ageRange));
       this.ageMinimum = trip.ageRange?.min ?? 18;
       this.ageMaximum = trip.ageRange?.max ?? 100;
+      this.interestsText = (trip.interests ?? []).join(', ');
     }
     this.onDatesChanged();
     if (trip) {
@@ -752,6 +756,7 @@ export class AdminTripCreateWizard {
       category: this.draft.category.trim(),
       season: this.draft.season?.trim() ?? '',
       destination: this.draft.destination.trim(),
+      interests: this.parseInterests(this.interestsText),
       startsAt: new Date(this.draft.startsAt).toISOString(),
       endsAt: new Date(this.draft.endsAt).toISOString(),
       days: Math.max(1, this.dayCount()),
@@ -832,6 +837,10 @@ export class AdminTripCreateWizard {
     } finally {
       this.pendingImages.update((count) => count - 1);
     }
+  }
+
+  private parseInterests(value: string): string[] {
+    return [...new Set(value.split(',').map((item) => item.trim()).filter((item) => item.length > 0 && item.length <= 40))].slice(0, 20);
   }
 
   private errorMessage(error: unknown, fallback = 'No se pudo añadir el viaje.'): string {

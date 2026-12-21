@@ -8,6 +8,8 @@ import type { EventItem } from '../../../events/models/event.model';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { GroupsService } from '../../data-access/groups.service';
 import { MessagesService } from '../../../messages/data-access/messages.service';
+import { TripsService } from '../../../trips/data-access/trips.service';
+import type { RecommendedTrip } from '../../../trips/models/trip.model';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { GroupDetailView } from '../../../../shared/components/group-detail-view/group-detail-view';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
@@ -58,10 +60,15 @@ export class GroupDetail {
   readonly details = signal<GroupDetails | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly recommendedTrips = signal<RecommendedTrip[]>([]);
+  readonly recommendationsLoading = signal(false);
+  readonly interestSavingTripId = signal<string | null>(null);
+  readonly recommendationNotice = signal('');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly groupsApi = inject(GroupsService);
   private readonly messages = inject(MessagesService);
+  private readonly tripsApi = inject(TripsService);
   readonly openingChat = signal(false);
 
   async openChat(groupId: string) {
@@ -99,10 +106,33 @@ export class GroupDetail {
         this.vm.user()?.id === details.createdById ||
         this.vm.myGroups().some((group) => group._id === details.group._id)
       );
+      void this.loadRecommendations();
     } catch {
       this.error.set('No se pudieron cargar los detalles del grupo. Inténtalo de nuevo.');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  private async loadRecommendations(): Promise<void> {
+    const group = this.group();
+    const user = this.vm.user();
+    if (!group || !user || group.status !== 'active' || !this.isMember()) {
+      this.recommendedTrips.set([]);
+      return;
+    }
+    this.recommendationsLoading.set(true);
+    try {
+      const trips = await firstValueFrom(this.tripsApi.recommended());
+      const groupInterests = new Set((group.interests ?? []).map((interest) => interest.trim().toLocaleLowerCase('es')));
+      const filtered = trips.filter((trip) =>
+        trip.matchedInterests.some((interest) => groupInterests.has(interest.trim().toLocaleLowerCase('es'))),
+      );
+      this.recommendedTrips.set(filtered.length ? filtered : trips);
+    } catch {
+      this.recommendedTrips.set([]);
+    } finally {
+      this.recommendationsLoading.set(false);
     }
   }
 
@@ -149,6 +179,7 @@ export class GroupDetail {
       });
       this.detailsUserId.set(user.id);
       this.membershipNotice.set(result.message);
+      void this.loadRecommendations();
     } catch (error) {
       this.membershipError.set(
         error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
@@ -166,6 +197,27 @@ export class GroupDetail {
 
   editGroup(group: GroupItem): void {
     void this.router.navigate(['/grupos/crear'], { queryParams: { editar: group._id } });
+  }
+
+  async toggleTripInterest(trip: RecommendedTrip): Promise<void> {
+    if (this.interestSavingTripId()) return;
+    this.interestSavingTripId.set(trip._id);
+    this.recommendationNotice.set('');
+    try {
+      if (trip.interested) {
+        await firstValueFrom(this.tripsApi.removeInterest(trip._id));
+        this.recommendedTrips.update((items) => items.map((item) => item._id === trip._id ? { ...item, interested: false } : item));
+        this.recommendationNotice.set('Hemos quitado tu interés en esta escapada.');
+      } else {
+        await firstValueFrom(this.tripsApi.expressInterest(trip._id));
+        this.recommendedTrips.update((items) => items.map((item) => item._id === trip._id ? { ...item, interested: true } : item));
+        this.recommendationNotice.set('Guardado. Te lo mostraremos como escapada de interés (sin avisos por correo).');
+      }
+    } catch {
+      this.recommendationNotice.set('No se pudo actualizar tu interés. Inténtalo de nuevo.');
+    } finally {
+      this.interestSavingTripId.set(null);
+    }
   }
 
   async cancelGroup(): Promise<void> {

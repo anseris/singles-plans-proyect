@@ -2,6 +2,7 @@ import { listBookings, bookingDetails, updateBooking, contactBooking, addBooking
 import { listPayments, paymentAction } from '../controllers/admin-payments.controller.js';
 import { Router } from 'express';
 import { reportedComments, reportedPosts, reviewComment, reviewPost } from '../controllers/posts.controller.js';
+import { listTripConversions } from '../controllers/trip-recommendations.controller.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 import { uploadAvatar } from '../middleware/upload.middleware.js';
 import { uploadTripDocument } from '../services/trip-documents.js';
@@ -83,6 +84,7 @@ router.patch('/events/:id/restore', restoreEvent);
 router.patch('/events/:id', updateEvent);
 router.delete('/events/:id', deleteEvent);
 router.get('/trips', listTrips);
+router.get('/trips/conversions', listTripConversions);
 router.post('/trips', createTrip);
 router.put('/trips/:id', updateTrip);
 router.delete('/trips/:id', deleteTrip);

@@ -55,6 +55,7 @@ describe('AdminTripsPage', () => {
             createTrip: vi.fn(() => of(sampleTrip)),
             updateTrip: vi.fn(() => of(sampleTrip)),
             listTrips: () => of([]),
+            listTripConversions: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([{ _id: 'cat-1', name: 'Ciudades' }]),
             listTripInsurances: () => of([]),
@@ -84,6 +85,7 @@ describe('AdminTripsPage', () => {
           useValue: {
             createTrip: () => of(sampleTrip),
             listTrips: () => of([sampleTrip]),
+            listTripConversions: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([]),
             listTripInsurances: () => of([]),
@@ -116,6 +118,7 @@ describe('AdminTripsPage', () => {
           useValue: {
             createTrip: () => of(sampleTrip),
             listTrips: () => of([]),
+            listTripConversions: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([]),
             listTripInsurances: () => of([]),
@@ -150,6 +153,7 @@ describe('AdminTripsPage', () => {
           useValue: {
             createTrip: () => of(sampleTrip),
             listTrips: () => of([]),
+            listTripConversions: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([{ _id: 'cat-1', name: 'Ciudades' }]),
             listTripInsurances: () => of([]),
@@ -197,6 +201,7 @@ describe('AdminTripsPage', () => {
           useValue: {
             createTrip: () => of(sampleTrip),
             listTrips: () => of([]),
+            listTripConversions: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([]),
             listTripSeasons: () => of([season]),
@@ -258,6 +263,7 @@ describe('AdminTripsPage', () => {
           useValue: {
             createTrip: () => of(sampleTrip),
             listTrips: () => of([]),
+            listTripConversions: () => of([]),
             deleteTrip: () => of(undefined),
             listTripCategories: () => of([]),
             listTripInsurances: () => of([]),

@@ -14,6 +14,7 @@ import type {
   AdminTripSeason,
   CreateAdminTripInput,
 } from '../models/admin-trip.model';
+import type { TripConversion } from '../../trips/models/trip.model';
 
 export interface AdminUser {
   _id: string;
@@ -178,6 +179,10 @@ export class AdminService {
 
   deleteTrip(id: string): Observable<void> {
     return this.http.delete<void>(`/api/admin/trips/${encodeURIComponent(id)}`);
+  }
+
+  listTripConversions(): Observable<TripConversion[]> {
+    return this.http.get<TripConversion[]>('/api/admin/trips/conversions');
   }
 
   listTripCategories(): Observable<AdminTripCategory[]> {

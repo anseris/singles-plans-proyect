@@ -511,7 +511,14 @@
             <strong>{{ totalLabel() }}</strong>
           </div>
 
-          <app-waitlist kind="trips" [planId]="item._id" (accept)="startBooking($event)">
+          <button type="button" class="trip-interest-button" [disabled]="interestLoading()" (click)="toggleInterest()">
+            <i class="pi" [class.pi-heart-fill]="interested()" [class.pi-heart]="!interested()"></i>
+            {{ interested() ? 'Interés guardado' : 'Me interesa esta escapada' }}
+          </button>
+          @if (interestNotice()) {
+            <p class="trip-interest-note" aria-live="polite">{{ interestNotice() }}</p>
+          }
+          <app-waitlist kind="trips" [planId]="item._id" (accept)="startBooking()">
             <p-button
               label="Apuntarme"
               icon="pi pi-arrow-right"

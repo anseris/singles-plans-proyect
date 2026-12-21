@@ -56,6 +56,8 @@ export class AdminTripsPage {
   readonly page = input.required<AdminTripsPageView>();
   readonly tripId = input<string | null>(null);
   readonly trips = signal<AdminTrip[]>([]);
+  readonly conversions = signal<import('../../../../features/trips/models/trip.model').TripConversion[]>([]);
+  readonly conversionsLoading = signal(false);
   readonly tripToEdit = signal<AdminTrip | null>(null);
   readonly tripEditLoading = signal(false);
   readonly categories = signal<AdminTripCategory[]>([]);
@@ -162,7 +164,11 @@ export class AdminTripsPage {
     this.loading.set(true);
     this.error.set('');
     try {
-      this.trips.set(await firstValueFrom(this.adminApi.listTrips()));
+      const trips = await firstValueFrom(this.adminApi.listTrips());
+      this.trips.set(trips);
+      void firstValueFrom(this.adminApi.listTripConversions())
+        .then((items) => this.conversions.set(items))
+        .catch(() => this.conversions.set([]));
     } catch (error) {
       this.error.set(this.errorMessage(error, 'No se pudieron cargar los viajes.'));
     } finally {

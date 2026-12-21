@@ -121,6 +121,53 @@
               }
             </div>
           }
+
+          @if (isMember() && !isCancelled()) {
+            <div class="group-recommended-trips">
+              <div class="group-section-heading">
+                <div>
+                  <p class="eyebrow">ESCAPADAS PARA ESTE GRUPO</p>
+                  <h3>Viajes relacionados con vuestros intereses</h3>
+                  <p class="group-recommended-copy">Recomendaciones según los intereses del grupo y de tus eventos. Marcar interés no envía avisos.</p>
+                </div>
+              </div>
+              @if (recommendationsLoading()) {
+                <p class="muted">Buscando escapadas relacionadas...</p>
+              } @else if (recommendedTrips().length) {
+                @if (recommendationNotice()) {
+                  <p class="notice" aria-live="polite">{{ recommendationNotice() }}</p>
+                }
+                <div class="group-recommended-grid">
+                  @for (trip of recommendedTrips(); track trip._id) {
+                    <article class="group-recommended-card">
+                      <a class="group-recommended-link" [routerLink]="['/viajes/detalles', trip._id]">
+                        <p class="group-recommended-destination">{{ trip.destination }}</p>
+                        <h4>{{ trip.title }}</h4>
+                        <p class="group-recommended-meta">
+                          @if (trip.matchCount) { {{ trip.matchCount }} {{ trip.matchCount === 1 ? 'interés en común' : 'intereses en común' }} }
+                          @if (trip.myBookingStatus === 'active') { · Ya tienes plaza }
+                          @if (trip.myBookingStatus === 'pre_reserved') { · Prerreserva activa }
+                        </p>
+                      </a>
+                      <div class="group-recommended-actions">
+                        <p-button
+                          type="button"
+                          severity="secondary"
+                          [disabled]="interestSavingTripId() === trip._id || !!trip.myBookingStatus"
+                          [label]="trip.myBookingStatus ? 'Ya reservado' : (trip.interested ? 'Quitar interés' : 'Me interesa')"
+                          [icon]="trip.interested ? 'pi pi-heart-fill' : 'pi pi-heart'"
+                          (onClick)="toggleTripInterest(trip)"
+                        />
+                        <a class="ghost-link" [routerLink]="['/viajes/detalles', trip._id]">Ver viaje</a>
+                      </div>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Aún no hay escapadas próximas que coincidan con estos intereses.</p>
+              }
+            </div>
+          }
         </section>
       } @else if (activeTab() === 'events') {
         <section

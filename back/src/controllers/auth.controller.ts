@@ -20,6 +20,7 @@ import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
+import { TripInterest } from '../models/trip-interest.model.js';
 import { User, availabilityOptions, availabilitySlots, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
 import {
@@ -876,6 +877,7 @@ export async function deleteAccount(
     if (groupIds.length) await Group.deleteMany({ _id: { $in: groupIds } });
     const tripWaitlists = await accountTripWaitlists(user._id);
     await TripBooking.deleteMany({ user: user._id });
+    await TripInterest.deleteMany({ user: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
     await removeFollows(String(user._id));
     await removeAccountPosts(user._id);

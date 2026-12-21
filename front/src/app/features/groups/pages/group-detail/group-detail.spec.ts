@@ -7,6 +7,7 @@ import { GroupsService } from '../../data-access/groups.service';
 import type { GroupDetails } from '../../models/group.model';
 import { GroupDetail } from './group-detail';
 import { MessagesService } from '../../../messages/data-access/messages.service';
+import { TripsService } from '../../../trips/data-access/trips.service';
 
 describe('GroupDetail membership', () => {
   it('actualiza la pertenencia y muestra los errores sin modificar el estado', async () => {
@@ -32,6 +33,7 @@ describe('GroupDetail membership', () => {
         { provide: ActivatedRoute, useValue: {} },
         { provide: Router, useValue: { navigate } },
         { provide: MessagesService, useValue: { openGroup: () => of({ id: 'group-abc' }) } },
+        { provide: TripsService, useValue: { recommended: () => of([]), expressInterest: () => of(undefined), removeInterest: () => of(undefined) } },
       ],
     }).overrideComponent(GroupDetail, { set: { template: '' } }).compileComponents();
     const page = TestBed.createComponent(GroupDetail).componentInstance;

@@ -68,6 +68,9 @@ describe('TripDetailPage', () => {
           provide: TripsService,
           useValue: {
             getPublic: () => of(trip),
+            myInterests: () => of([]),
+            expressInterest: () => of(undefined),
+            removeInterest: () => of(undefined),
             mine: { error: () => undefined, isLoading: () => false },
             bookingFor: () => (booked ? { status: 'active', totalPrice: 250 } : undefined),
             cancel: () => of({}),

@@ -702,3 +702,7 @@ app-rich-text {
     margin: 0 0 14px;
   }
 }
+.trip-interest-button { width: 100%; margin: 0 0 .75rem; padding: .8rem 1rem; border-radius: 12px; border: 1px solid rgba(70,129,137,.35); background: #fff; color: #2f5f66; font: inherit; font-weight: 600; display: inline-flex; gap: .6rem; align-items: center; justify-content: center; cursor: pointer; }
+.trip-interest-button:hover:not(:disabled) { background: #f3faf9; }
+.trip-interest-button:disabled { opacity: .7; cursor: wait; }
+.trip-interest-note { margin: -.25rem 0 .85rem; font-size: .9rem; color: #4f6668; }

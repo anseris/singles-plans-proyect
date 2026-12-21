@@ -58,3 +58,13 @@
   .group-detail-tabs { margin-top:24px; }
   .group-tab-panel { padding:18px; }
 }
+
+.group-recommended-trips { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid rgba(0,0,0,.08); }
+.group-recommended-copy { margin: .35rem 0 0; color: var(--muted, #5f6b7a); }
+.group-recommended-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 1rem; }
+.group-recommended-card { border: 1px solid rgba(0,0,0,.08); border-radius: 16px; padding: 1rem; background: #fff; display: flex; flex-direction: column; gap: .75rem; }
+.group-recommended-link { color: inherit; text-decoration: none; display: grid; gap: .35rem; }
+.group-recommended-destination { margin: 0; font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--primary, #468189); }
+.group-recommended-card h4 { margin: 0; font-size: 1rem; }
+.group-recommended-meta { margin: 0; color: var(--muted, #5f6b7a); font-size: .9rem; }
+.group-recommended-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: auto; }

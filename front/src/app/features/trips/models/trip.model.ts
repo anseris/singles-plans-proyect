@@ -73,6 +73,7 @@ export interface TripItem {
   category: string;
   season?: string;
   destination: string;
+  interests?: string[];
   startsAt: string;
   endsAt: string;
   days: number;
@@ -183,4 +184,22 @@ export interface TripBookingResult {
     paymentMethod: TripPaymentMethod;
     totalPrice: number;
   };
+}
+
+export interface RecommendedTrip extends TripItem {
+  matchedInterests: string[];
+  matchCount: number;
+  interested: boolean;
+  myBookingStatus: 'active' | 'pre_reserved' | null;
+}
+
+export interface TripConversion {
+  _id: string;
+  title: string;
+  destination: string;
+  startsAt: string;
+  interests: string[];
+  interestedCount: number;
+  bookedCount: number;
+  convertedCount: number;
 }
