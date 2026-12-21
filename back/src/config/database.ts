@@ -12,6 +12,7 @@ import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
+import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripCategory } from '../models/trip-category.model.js';
@@ -55,6 +56,7 @@ export async function connectDatabase(): Promise<void> {
     'chatconversations',
     'chatmessages',
     'eventchatmessages',
+    'spontaneousplans',
     'userblocks',
     'userreports',
   ]) {
@@ -83,6 +85,7 @@ export async function connectDatabase(): Promise<void> {
     ChatConversation.createIndexes(),
     ChatMessage.createIndexes(),
     EventChatMessage.createIndexes(),
+    SpontaneousPlan.createIndexes(),
     UserBlock.createIndexes(),
     UserReport.createIndexes(),
   ]);

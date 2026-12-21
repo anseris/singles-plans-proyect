@@ -1,0 +1,107 @@
+﻿<section class="spontaneous-plans" aria-labelledby="spontaneous-plans-title">
+  <div class="spontaneous-plans-header">
+    <div>
+      <p class="eyebrow">PLANES ESPONTÁNEOS</p>
+      <h2 id="spontaneous-plans-title">¿Un plan rápido para hoy?</h2>
+      <p class="spontaneous-plans-copy">
+        Publica una actividad con hora, zona aproximada y aforo. Caduca automáticamente.
+      </p>
+    </div>
+    <button type="button" class="spontaneous-plans-toggle" (click)="toggleForm()">
+      {{ formOpen() ? 'Cerrar' : 'Crear plan rápido' }}
+    </button>
+  </div>
+
+  @if (notice()) {
+    <p class="notice" aria-live="polite">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="error" aria-live="polite">{{ error() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="spontaneous-plans-form" (ngSubmit)="create()">
+      <label>
+        Actividad
+        <input type="text" name="activity" maxlength="120" required
+          [ngModel]="activity()" (ngModelChange)="activity.set($event)"
+          placeholder="Ej. Café y paseo" />
+      </label>
+      <label>
+        Hora (hoy)
+        <input type="time" name="time" required
+          [ngModel]="time()" (ngModelChange)="time.set($event)" />
+      </label>
+      <label>
+        Zona aproximada
+        <input type="text" name="zone" maxlength="120" required
+          [ngModel]="zone()" (ngModelChange)="zone.set($event)"
+          placeholder="Ej. Malasaña" />
+      </label>
+      <label>
+        Aforo
+        <input type="number" name="capacity" min="1" max="500" required
+          [ngModel]="capacity()" (ngModelChange)="capacity.set($event)" />
+      </label>
+      <div class="spontaneous-plans-form-actions">
+        <button type="submit" class="spontaneous-plans-primary" [disabled]="!canSubmit()">
+          {{ saving() ? 'Publicando...' : 'Publicar plan' }}
+        </button>
+        <p class="spontaneous-plans-hint">Se mostrará hasta que caduque (3 h después de la hora).</p>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="muted">Cargando planes...</p>
+  } @else if (plans().length) {
+    <div class="spontaneous-plans-list">
+      @for (plan of plans(); track plan._id) {
+        <article class="spontaneous-plan-card">
+          <div class="spontaneous-plan-main">
+            <div class="spontaneous-plan-meta">
+              <span class="spontaneous-plan-time"><i class="pi pi-clock" aria-hidden="true"></i> {{ plan.startsAt | date: 'HH:mm' }}</span>
+              <span class="spontaneous-plan-zone"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ plan.zone }}</span>
+              <span class="spontaneous-plan-capacity"><i class="pi pi-users" aria-hidden="true"></i> {{ plan.capacity }} plazas</span>
+            </div>
+            <h3>{{ plan.activity }}</h3>
+            <div class="spontaneous-plan-owner">
+              <app-user-avatar [name]="plan.createdBy.name" [avatarUrl]="plan.createdBy.avatarUrl" size="small" />
+              <span class="spontaneous-plan-owner-name">{{ plan.createdBy.name }}</span>
+              <span class="spontaneous-plan-expiry">Caduca en {{ minutesLeft(plan) }} min</span>
+            </div>
+          </div>
+          <div class="spontaneous-plan-actions">
+            @if (plan.isMine) {
+              <button type="button" class="spontaneous-plan-secondary" (click)="cancel(plan)">Cancelar</button>
+            } @else if (isAuthenticated()) {
+              <button type="button" class="spontaneous-plan-secondary" (click)="openReport(plan)">Denunciar</button>
+            }
+          </div>
+
+          @if (reportingId() === plan._id) {
+            <div class="spontaneous-plan-report">
+              <label>
+                Motivo de la denuncia
+                <textarea rows="3" maxlength="2000"
+                  [ngModel]="reportReason()" (ngModelChange)="reportReason.set($event)"
+                  placeholder="Cuéntanos qué ocurre"></textarea>
+              </label>
+              @if (reportError()) {
+                <p class="error" aria-live="polite">{{ reportError() }}</p>
+              }
+              <div class="spontaneous-plan-report-actions">
+                <button type="button" class="spontaneous-plans-primary" [disabled]="reportSaving()" (click)="submitReport(plan)">
+                  {{ reportSaving() ? 'Enviando...' : 'Enviar denuncia' }}
+                </button>
+                <button type="button" class="spontaneous-plan-secondary" (click)="closeReport()">Cerrar</button>
+              </div>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="muted">No hay planes espontáneos activos ahora mismo.</p>
+  }
+</section>

@@ -14,6 +14,7 @@ import { Event } from '../models/event.model.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripInterest } from '../models/trip-interest.model.js';
+import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
@@ -729,6 +730,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
     ],
   });
   await Trip.deleteMany({ createdBy: user._id });
+  await SpontaneousPlan.deleteMany({ createdBy: user._id });
   if (ownedTripIds.length) {
     await User.updateMany({ favoriteTrips: { $in: ownedTripIds } }, { $pull: { favoriteTrips: { $in: ownedTripIds } } });
   }

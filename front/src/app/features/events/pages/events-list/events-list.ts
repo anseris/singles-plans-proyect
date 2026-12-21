@@ -8,10 +8,11 @@ import { IpGeolocationService } from '../../data-access/ip-geolocation.service';
 import { selectFeaturedEvents, selectNearbyEvents } from '../../utils/guest-home-events';
 import { TripsService } from '../../../trips/data-access/trips.service';
 import type { TripItem } from '../../../trips/models/trip.model';
+import { SpontaneousPlans } from '../../components/spontaneous-plans/spontaneous-plans';
 
 @Component({
   selector: 'app-events-list',
-  imports: [EventsPage],
+  imports: [EventsPage, SpontaneousPlans],
   templateUrl: './events-list.html',
 })
 export class EventsList {

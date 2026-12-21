@@ -1,3 +1,6 @@
+@if (vm.activeSection() === 'events') {
+  <app-spontaneous-plans />
+}
 <app-events-page
   [activeSection]="vm.activeSection()"
   [myGroups]="vm.myGroups()"
