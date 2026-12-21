@@ -66,7 +66,7 @@
               <div><dt>Grupo</dt><dd>{{ vm.newGroup.name }}</dd></div>
               <div><dt>Plan</dt><dd>Pro</dd></div>
               <div><dt>Periodo</dt><dd>{{ billingOption().label }}</dd></div>
-              <div><dt>Precio</dt><dd>{{ billingOption().pricePerMonth | currency:'EUR':'symbol':'1.0-0':'es-ES' }}/grupo/mes</dd></div>
+              <div><dt>Precio</dt><dd>{{ billingOption().pricePerMonth | currency:'EUR':'symbol':'1.0-2':'es-ES' }}/grupo/mes</dd></div>
               @if (discount() > 0) {
                 <div><dt>Descuento</dt><dd class="payment-discount">-{{ discount() }}% respecto al mensual</dd></div>
               }

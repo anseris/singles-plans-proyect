@@ -661,7 +661,12 @@
                             Los primeros {{ subscription.freeEvents }} eventos del grupo son gratis.
                           </p>
                         } @else {
-                          <p class="subscription-description">Publicación ilimitada de eventos.</p>
+                          @if (proOption(subscription); as option) {
+                            <p class="subscription-description">
+                              {{ option.label }} · {{ formatBillingAmount(option.pricePerMonth * option.months) }}
+                              por grupo y periodo. Pago simulado. Publicación ilimitada de eventos.
+                            </p>
+                          }
                         }
                         <p class="subscription-detail">
                           {{ subscription.eventsCount }} eventos · Desde
@@ -1027,7 +1032,7 @@
   >
     @if (changePlanTarget(); as subscription) {
       <p class="dialog-copy">
-        Elige el nuevo plan para <strong>{{ subscription.groupName }}</strong>.
+        Elige el nuevo plan para <strong>{{ subscription.groupName }}</strong>. No se realizarán cargos reales.
       </p>
       <fieldset class="group-plan-options">
         <legend>Planes disponibles</legend>
@@ -1061,7 +1066,10 @@
             (change)="selectedPlan.set('pro')"
           />
           <span class="plan-name">Pro</span>
-          <strong>{{ formatBillingAmount(billingOverview()?.planSettings?.proMonthlyPrice ?? 0) }}/mes</strong>
+          @if (proOption(subscription); as option) {
+            <strong>{{ formatBillingAmount(option.pricePerMonth) }}/grupo/mes</strong>
+            <small>{{ option.label }} · {{ formatBillingAmount(option.pricePerMonth * option.months) }} por periodo</small>
+          }
           <small>Número de eventos ilimitado</small>
           <small>Publicación ilimitada de eventos</small>
         </label>

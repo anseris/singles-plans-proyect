@@ -1,4 +1,4 @@
-import type { PlanSettings } from '../../groups/models/group.model';
+import type { PlanSettings, ProBillingPeriod } from '../../groups/models/group.model';
 
 export type OrganizerPlan = 'standard' | 'pro';
 
@@ -6,6 +6,7 @@ export interface OrganizerSubscription {
   groupId: string;
   groupName: string;
   plan: OrganizerPlan;
+  proBillingPeriod?: ProBillingPeriod;
   planLabel: string;
   status: 'active' | 'cancelling';
   billingCycle: 'month' | 'event';

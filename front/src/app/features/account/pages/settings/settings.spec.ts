@@ -200,6 +200,22 @@ describe('SettingsPage', () => {
     expect(page.billingNotice()).toContain('La cancelación se ha programado');
   });
 
+  it('muestra la cuota y el total anual con céntimos antes de cambiar a Pro', async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    page.selectTab('subscriptions');
+    await fixture.whenStable();
+    page.openChangePlan({ ...subscription, proBillingPeriod: 'annual' });
+    fixture.detectChanges();
+    const text = fixture.nativeElement.querySelector('.group-plan-card.selected').textContent;
+    expect(text).toContain('12,99');
+    expect(text).toContain('155,88');
+    expect(text).toContain('Anual');
+    expect(changeSubscriptionPlan).not.toHaveBeenCalled();
+  });
+
   it('permite cambiar el plan y refresca las suscripciones', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();

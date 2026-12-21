@@ -17,6 +17,7 @@ interface LeanGroup {
   _id: mongoose.Types.ObjectId;
   name: string;
   plan: SubscriptionPlan;
+  proBillingPeriod?: 'monthly' | 'semiannual' | 'annual';
   createdAt: Date;
   subscriptionCancelAt: Date | null;
 }
@@ -59,13 +60,13 @@ function addMonthsClamped(date: Date, months: number): Date {
   return new Date(year, month, Math.min(date.getDate(), lastDay), date.getHours(), date.getMinutes());
 }
 
-function monthlyChargeDates(start: Date, end: Date): Date[] {
+function chargeDates(start: Date, end: Date, months: number): Date[] {
   const dates: Date[] = [];
   let index = 0;
   let next = addMonthsClamped(start, index);
   while (next.getTime() <= end.getTime() && index < 600) {
     dates.push(next);
-    index += 1;
+    index += months;
     next = addMonthsClamped(start, index);
   }
   return dates;
@@ -132,6 +133,11 @@ export async function getOverview(
       eventsByGroup.set(key, current);
     }
 
+    const proOptions = {
+      monthly: { price: planSettings.proMonthlyPrice, months: 1 },
+      semiannual: { price: planSettings.proSemiannualMonthlyPrice, months: 6 },
+      annual: { price: planSettings.proAnnualMonthlyPrice, months: 12 },
+    };
     const subscriptions = groups.map((group) => {
       const isPro = group.plan === 'pro';
       const cancelAt = group.subscriptionCancelAt ? new Date(group.subscriptionCancelAt) : null;
@@ -142,7 +148,8 @@ export async function getOverview(
         planLabel: PLAN_LABELS[group.plan],
         status: cancelAt ? ('cancelling' as const) : ('active' as const),
         billingCycle: isPro ? ('month' as const) : ('event' as const),
-        price: isPro ? planSettings.proMonthlyPrice : planSettings.standardPrice,
+        proBillingPeriod: group.proBillingPeriod ?? 'monthly',
+        price: isPro ? proOptions[group.proBillingPeriod ?? 'monthly'].price : planSettings.standardPrice,
         freeEvents: isPro ? 0 : planSettings.standardFreeEvents,
         eventsCount: eventsByGroup.get(String(group._id))?.length ?? 0,
         startedAt: new Date(group.createdAt).toISOString(),
@@ -158,12 +165,13 @@ export async function getOverview(
           ? new Date(group.subscriptionCancelAt)
           : null;
         const end = cancelAt && cancelAt.getTime() < now.getTime() ? cancelAt : now;
-        for (const chargeDate of monthlyChargeDates(new Date(group.createdAt), end)) {
+        const option = proOptions[group.proBillingPeriod ?? 'monthly'];
+        for (const chargeDate of chargeDates(new Date(group.createdAt), end, option.months)) {
           paymentsMade.push({
             id: `plan:${group._id}:month:${chargeDate.toISOString().slice(0, 7)}`,
             date: chargeDate.toISOString(),
             concept: `Suscripción Pro · ${group.name}`,
-            amount: roundCurrency(planSettings.proMonthlyPrice),
+            amount: roundCurrency(option.price * option.months),
             status: 'paid',
             groupName: group.name,
           });

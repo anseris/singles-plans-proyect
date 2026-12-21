@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { getProBillingOptions } from '../../../groups/models/group.model';
 import { FormsModule } from '@angular/forms';
 import { availabilitySummary, interestOptions, MAX_INTERESTS } from '../../models/preference-options';
 import { Welcome } from '../../components/welcome/welcome';
@@ -351,6 +352,13 @@ export class SettingsPage implements OnInit, OnDestroy {
       year: 'numeric',
       timeZone: 'UTC',
     }).format(date);
+  }
+
+  proOption(subscription: OrganizerSubscription) {
+    const settings = this.billingOverview()?.planSettings;
+    return settings && getProBillingOptions(settings).find(
+      option => option.id === (subscription.proBillingPeriod ?? 'monthly'),
+    );
   }
 
   formatBillingAmount(value: number): string {

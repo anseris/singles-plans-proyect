@@ -44,6 +44,23 @@ describe('Suscripciones de organizador', () => {
   after(teardownTestApi);
   beforeEach(resetDatabase);
 
+  test('el resumen y la simulación Pro respetan la cuota y el periodo del grupo', async () => {
+    const owner = await createTestUser();
+    for (const period of ['semiannual', 'annual'] as const) {
+      await Group.create({ ...groupData(period, owner._id, 'pro'), proBillingPeriod: period });
+    }
+    const { body } = await api('/api/subscriptions', { token: tokenFor(owner) });
+    for (const subscription of body.subscriptions) {
+      const annual = subscription.groupName === 'annual';
+      assert.equal(subscription.proBillingPeriod, subscription.groupName);
+      assert.equal(subscription.price, annual ? 10 : 12);
+      const charges = body.paymentsMade.filter((row: { groupName: string }) =>
+        row.groupName === subscription.groupName);
+      assert.equal(charges.length, 1);
+      assert.equal(charges[0].amount, annual ? 120 : 72);
+    }
+  });
+
   test('muestra el plan elegido y el grupo asociado', async () => {
     const owner = await createTestUser({ name: 'Organizador' });
     const group = await Group.create(groupData('Grupo Pro', owner._id, 'pro'));

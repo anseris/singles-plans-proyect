@@ -48,7 +48,7 @@
         </label>
       } @else if (vm.groupStep() === 6) {
         <fieldset class="group-plan-options">
-          <legend>Selecciona tu plan</legend>
+          <legend>Selecciona tu plan · Pago simulado, sin cargos reales</legend>
           <label class="group-plan-card" [class.selected]="vm.newGroup.plan === 'standard'">
             <input type="radio" name="groupPlan" value="standard" [checked]="vm.newGroup.plan === 'standard'" (change)="vm.newGroup.plan = 'standard'" />
             <span class="plan-name">Estándar</span>
@@ -74,9 +74,12 @@
                 >
                   <span class="pro-billing-option-main">
                     <span class="pro-billing-label">{{ option.label }}</span>
-                    <strong>{{ option.pricePerMonth | currency:'EUR':'symbol':'1.0-0':'es-ES' }} <small>/grupo/mes</small></strong>
+                    <strong>{{ option.pricePerMonth | currency:'EUR':'symbol':'1.0-2':'es-ES' }} <small>/grupo/mes</small></strong>
+                    @if (option.months > 1) {
+                      <small>{{ option.pricePerMonth * option.months | currency:'EUR':'symbol':'1.0-2':'es-ES' }} por {{ option.months }} meses</small>
+                    }
                   </span>
-                  @if (option.id !== 'monthly') {
+                  @if (proDiscount(option.id) > 0) {
                     <span class="pro-billing-discount">-{{ proDiscount(option.id) }}%</span>
                   }
                 </button>
