@@ -75,6 +75,53 @@ it('consulta solo con sesión, descarga el ICS y permite actualizar', async () =
   }
 });
 
+it('muestra juntos eventos y reservas y conserva el enlace de cada tipo al filtrar', async () => {
+  const event: AgendaItem = {
+    kind: 'event',
+    id: '1',
+    uid: 'event-1',
+    title: 'Paseo',
+    status: 'active',
+    startsAt: '2099-04-01T10:00Z',
+    endsAt: '2099-04-01T12:00Z',
+    updatedAt: '2099-03-01T10:00Z',
+  };
+  const trip: AgendaItem = {
+    ...event,
+    kind: 'trip',
+    uid: 'trip-1',
+    title: 'Escapada',
+    startsAt: '2099-04-02T10:00Z',
+    endsAt: '2099-04-03T12:00Z',
+  };
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: SinglesPlansFacade, useValue: { user: signal({ id: 'prueba' }) } },
+      { provide: EventsService, useValue: { myAgenda: () => of([event, trip]) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(AgendaPage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const root: HTMLElement = fixture.nativeElement;
+  const links = () => Array.from(root.querySelectorAll('article a'), (a) => a.getAttribute('href'));
+  const filter = (label: string) => {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('.filters button'));
+    buttons.find((button) => button.textContent.trim() === label)!.click();
+    fixture.detectChanges();
+  };
+  expect(root.querySelector('.period')?.textContent).toContain('Próximos');
+  expect(links()).toEqual(['/eventos/detalles/1', '/viajes/detalles/1']);
+  filter('Viajes');
+  expect(links()).toEqual(['/viajes/detalles/1']);
+  filter('Eventos');
+  expect(links()).toEqual(['/eventos/detalles/1']);
+  filter('Todos');
+  expect(links()).toHaveLength(2);
+});
+
 it('separa en curso, próximos, pasados y cancelados por fecha de fin', () => {
   const plan: AgendaItem = {
     kind: 'trip',
