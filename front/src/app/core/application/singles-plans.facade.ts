@@ -744,7 +744,12 @@ export class SinglesPlansFacade {
     }
   }
 
-  async enroll(event: EventItem, joinGroup = false, offerId?: string): Promise<boolean> {
+  async enroll(
+    event: EventItem,
+    joinGroup = false,
+    offerId?: string,
+    answers?: Array<{ questionId: string; answer: string }>,
+  ): Promise<boolean> {
     if (!this.user()) {
       this.openAuth('login');
       return false;
@@ -752,7 +757,7 @@ export class SinglesPlansFacade {
     this.error.set('');
     this.notice.set('');
     try {
-      const result = await firstValueFrom(this.eventsApi.enroll(event._id, joinGroup, offerId));
+      const result = await firstValueFrom(this.eventsApi.enroll(event._id, joinGroup, offerId, answers));
       this.notice.set(result.message);
       await this.loadEvents();
       return true;
@@ -909,7 +914,13 @@ export class SinglesPlansFacade {
     }
     if (!this.validEventDates()) {
       this.eventStep.set(7);
-      this.error.set('Selecciona una fecha futura y comprueba que la fecha de fin no sea anterior.');
+      this.error.set('Revisa las fechas del evento y la ventana de inscripción.');
+      return null;
+    }
+    const questions = this.newEvent.enrollmentQuestions ?? [];
+    if (questions.length > 5 || questions.some((question) => !question.label.trim())) {
+      this.eventStep.set(10);
+      this.error.set('Revisa las preguntas: máximo 5 y todas deben tener texto.');
       return null;
     }
     try {
@@ -1131,6 +1142,9 @@ export class SinglesPlansFacade {
       timeOfDay: event.timeOfDay ?? 'afternoon',
       startsAt: '',
       endsAt: '',
+      registrationOpensAt: event.registrationOpensAt ? this.toLocalInput(new Date(event.registrationOpensAt)) : '',
+      registrationClosesAt: event.registrationClosesAt ? this.toLocalInput(new Date(event.registrationClosesAt)) : '',
+      enrollmentQuestions: (event.enrollmentQuestions ?? []).map((q) => ({ ...q, type: 'text' as const })),
       price: event.price,
       capacity: event.capacity,
       imageUrl: event.imageUrl ?? '',
@@ -1170,6 +1184,9 @@ export class SinglesPlansFacade {
       timeOfDay: event.timeOfDay ?? 'afternoon',
       startsAt: this.toLocalInput(new Date(event.startsAt)),
       endsAt: this.toLocalInput(new Date(event.endsAt)),
+      registrationOpensAt: event.registrationOpensAt ? this.toLocalInput(new Date(event.registrationOpensAt)) : '',
+      registrationClosesAt: event.registrationClosesAt ? this.toLocalInput(new Date(event.registrationClosesAt)) : '',
+      enrollmentQuestions: (event.enrollmentQuestions ?? []).map((q) => ({ ...q, type: 'text' as const })),
       price: event.price,
       capacity: event.capacity,
       imageUrl: event.imageUrl ?? '',
@@ -1443,6 +1460,9 @@ export class SinglesPlansFacade {
       timeOfDay: 'afternoon' as const,
       startsAt: this.toLocalInput(tomorrow),
       endsAt: this.toLocalInput(following),
+      registrationOpensAt: '',
+      registrationClosesAt: '',
+      enrollmentQuestions: [],
       price: 0,
       capacity: 10,
       imageUrl: '',
@@ -1457,11 +1477,18 @@ export class SinglesPlansFacade {
   private validEventDates(): boolean {
     const startsAt = new Date(this.newEvent.startsAt);
     const endsAt = new Date(this.newEvent.endsAt);
+    const opensAt = this.newEvent.registrationOpensAt ? new Date(this.newEvent.registrationOpensAt) : null;
+    const closesAt = this.newEvent.registrationClosesAt ? new Date(this.newEvent.registrationClosesAt) : null;
+    const opensValid = !opensAt || Number.isFinite(opensAt.getTime());
+    const closesValid = !closesAt || Number.isFinite(closesAt.getTime());
+    const windowValid = !(opensAt && closesAt && opensAt.getTime() > closesAt.getTime())
+      && !(closesAt && Number.isFinite(startsAt.getTime()) && closesAt.getTime() > startsAt.getTime());
     return (
       Number.isFinite(startsAt.getTime()) &&
       Number.isFinite(endsAt.getTime()) &&
       startsAt.getTime() > Date.now() &&
-      endsAt.getTime() >= startsAt.getTime()
+      endsAt.getTime() >= startsAt.getTime() &&
+      opensValid && closesValid && windowValid
     );
   }
 

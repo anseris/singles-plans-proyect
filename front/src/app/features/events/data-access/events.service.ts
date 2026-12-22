@@ -117,8 +117,13 @@ export class EventsService {
     return this.http.post<EventReviewItem>(`/api/events/${eventId}/reviews/${reviewId}/reply`, { content });
   }
 
-  enroll(id: string, joinGroup = false, offerId?: string): Observable<{ message: string; joinedGroup: boolean }> {
-    return this.http.post<{ message: string; joinedGroup: boolean }>(`/api/events/${id}/enroll`, { joinGroup, offerId });
+  enroll(
+    id: string,
+    joinGroup = false,
+    offerId?: string,
+    answers?: Array<{ questionId: string; answer: string }>,
+  ): Observable<{ message: string; joinedGroup: boolean }> {
+    return this.http.post<{ message: string; joinedGroup: boolean }>(`/api/events/${id}/enroll`, { joinGroup, offerId, answers });
   }
 
   unenroll(id: string): Observable<{ message: string }> {

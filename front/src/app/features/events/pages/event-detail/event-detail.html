@@ -63,16 +63,20 @@
                 (onClick)="unenroll()"
               />
             } @else if (item.status === 'published') {
-              <app-waitlist kind="events" [planId]="item._id" (accept)="requestAttendance($event)"
-                (confirmed)="loadEvent(item._id)">
-                <p-button
-                  label="Asistiré"
-                  icon="pi pi-check"
-                  [loading]="attendanceSubmitting()"
-                  (onClick)="requestAttendance()"
-                  [disabled]="attendanceSubmitting()"
-                />
-              </app-waitlist>
+              @if (registrationClosed(item)) {
+                <p class="detail-owner-note">{{ registrationMessage(item) }}</p>
+              } @else {
+                <app-waitlist kind="events" [planId]="item._id" (accept)="requestAttendance($event)"
+                  (confirmed)="loadEvent(item._id)">
+                  <p-button
+                    label="Asistiré"
+                    icon="pi pi-check"
+                    [loading]="attendanceSubmitting()"
+                    (onClick)="requestAttendance()"
+                    [disabled]="attendanceSubmitting()"
+                  />
+                </app-waitlist>
+              }
             } @else {
               <p-tag value="Pendiente de aprobación" severity="warn" />
             }
@@ -376,7 +380,28 @@
         Puedes asistir al evento aunque decidas no unirte al grupo.
       </p>
     }
-    @if (vm.error()) {
+    @if (item.enrollmentQuestions?.length) {
+      <div class="enrollment-questions">
+        <p><strong>Preguntas del organizador</strong></p>
+        @for (question of item.enrollmentQuestions; track (question._id ?? question.id ?? question.label)) {
+          <label class="enrollment-question-field">
+            <span>{{ question.label }}{{ question.required ? ' *' : '' }}</span>
+            <input
+              pInputText
+              type="text"
+              [name]="'enrollAnswer' + (question._id ?? question.id ?? '')"
+              [ngModel]="enrollmentAnswers()[(question._id ?? question.id ?? '')] ?? ''"
+              (ngModelChange)="setEnrollmentAnswer((question._id ?? question.id ?? ''), $event)"
+              maxlength="500"
+              [required]="question.required"
+            />
+          </label>
+        }
+      </div>
+    }
+    @if (attendanceError()) {
+      <div class="alert error">{{ attendanceError() }}</div>
+    } @else if (vm.error()) {
       <div class="alert error">{{ vm.error() }}</div>
     }
     <div class="attendance-dialog-actions">

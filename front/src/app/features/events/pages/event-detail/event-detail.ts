@@ -286,6 +286,27 @@ export class EventDetailPage {
   }
 
   private offerId?: string;
+  readonly enrollmentAnswers = signal<Record<string, string | undefined>>({});
+
+  registrationClosed(event: EventDetails | null): boolean {
+    if (!event) return false;
+    const now = Date.now();
+    if (event.registrationOpensAt && now < Date.parse(event.registrationOpensAt)) return true;
+    if (event.registrationClosesAt && now > Date.parse(event.registrationClosesAt)) return true;
+    return false;
+  }
+
+  registrationMessage(event: EventDetails | null): string {
+    if (!event) return '';
+    const now = Date.now();
+    if (event.registrationOpensAt && now < Date.parse(event.registrationOpensAt)) return 'La inscripción aún no está abierta.';
+    if (event.registrationClosesAt && now > Date.parse(event.registrationClosesAt)) return 'La inscripción ya está cerrada.';
+    return '';
+  }
+
+  setEnrollmentAnswer(questionId: string, value: string): void {
+    this.enrollmentAnswers.update((current) => ({ ...current, [questionId]: value }));
+  }
 
   requestAttendance(offerId?: string): void {
     this.offerId = offerId;
@@ -296,10 +317,22 @@ export class EventDetailPage {
     this.attendanceError.set('');
     this.attendanceNotice.set('');
     const event = this.event();
-    const groupId = event?.group?._id ?? event?.groupId;
+    if (!event) return;
+    if (this.registrationClosed(event)) {
+      this.attendanceError.set(this.registrationMessage(event));
+      return;
+    }
+    const initial: Record<string, string> = {};
+    for (const q of (event.enrollmentQuestions ?? [])) {
+      const id = String((q as any)._id ?? (q as any).id ?? '');
+      if (id) initial[id] = '';
+    }
+    this.enrollmentAnswers.set(initial);
+    const groupId = event.group?._id ?? event.groupId;
     const isGroupMember =
       !!groupId && this.vm.interestGroups().some((group) => group._id === groupId);
-    if (isGroupMember) {
+    const hasQuestions = (event.enrollmentQuestions?.length ?? 0) > 0;
+    if (isGroupMember && !hasQuestions) {
       void this.confirmAttendance(false);
       return;
     }
@@ -378,10 +411,21 @@ export class EventDetailPage {
   async confirmAttendance(joinGroup: boolean): Promise<void> {
     const event = this.event();
     if (!event) return;
+    const answers = Object.entries(this.enrollmentAnswers())
+      .filter(([, answer]) => !!answer?.trim())
+      .map(([questionId, answer]) => ({ questionId, answer: answer!.trim() }));
+    const missing = (event.enrollmentQuestions ?? []).find((q) => {
+      const id = String((q as any)._id ?? (q as any).id ?? '');
+      return q.required && !answers.some((a) => a.questionId === id);
+    });
+    if (missing) {
+      this.attendanceError.set('Responde a las preguntas obligatorias antes de inscribirte.');
+      return;
+    }
     this.attendanceSubmitting.set(true);
     this.attendanceError.set('');
     this.attendanceNotice.set('');
-    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId);
+    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId, answers);
     if (enrolled) {
       this.event.set({
         ...event,
@@ -389,7 +433,7 @@ export class EventDetailPage {
         enrolledCount: (event.enrolledCount ?? 0) + 1,
       });
       this.attendanceDialogOpen.set(false);
-    } else if (!this.attendanceDialogOpen()) {
+    } else {
       this.attendanceError.set(this.vm.error() || 'No se pudo confirmar tu asistencia.');
     }
     this.attendanceSubmitting.set(false);

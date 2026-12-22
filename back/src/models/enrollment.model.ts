@@ -1,5 +1,13 @@
 import { Schema, model } from 'mongoose';
 
+const answerSchema = new Schema(
+  {
+    questionId: { type: Schema.Types.ObjectId, required: true },
+    answer: { type: String, required: true, trim: true, maxlength: 500 },
+  },
+  { _id: false },
+);
+
 const enrollmentSchema = new Schema(
   {
     event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
@@ -10,6 +18,7 @@ const enrollmentSchema = new Schema(
     chatRead: { type: Number, select: false },
     checkedIn: { type: Boolean, select: false },
     reunionOptIn: { type: Boolean, select: false },
+    answers: { type: [answerSchema], default: undefined, select: false },
     announcements: {
       type: [{ message: { type: String, required: true, maxlength: 1000 } }],
       default: undefined,

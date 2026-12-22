@@ -16,7 +16,7 @@ import { EventReview } from '../models/event-review.model.js';
 import { pendingReviewEvents } from '../services/review-reminders.js';
 import { Group } from '../models/group.model.js';
 import { simulatedCreationFee } from '../services/event-payment.js';
-import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
+import { areValidEnrollmentQuestions, areValidInterests, eventFields, isRegistrationOpen, isValidEventInput, isValidRegistrationWindow, validateEnrollmentAnswers } from '../services/event-input.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
 import { parseRecurrenceRule, previewRecurrenceDates } from '../services/event-recurrence.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -723,10 +723,21 @@ export async function duplicateCommunityEvent(req: AuthenticatedRequest, res: Re
     const endsAt = body['endsAt'] ? new Date(String(body['endsAt'])) : new Date(startsAt.getTime() + Math.max(duration, 3600000));
     if (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) { res.status(400).json({ message: 'La fecha de fin debe ser posterior al inicio.' }); return; }
 
+    const sourceOpensAt = source.registrationOpensAt ? new Date(source.registrationOpensAt) : null;
+    const sourceClosesAt = source.registrationClosesAt ? new Date(source.registrationClosesAt) : null;
+    if ((sourceOpensAt && sourceClosesAt && sourceOpensAt > sourceClosesAt) ||
+        (sourceOpensAt && sourceOpensAt > startsAt) ||
+        (sourceClosesAt && sourceClosesAt > startsAt)) {
+      res.status(400).json({ message: 'Revisa la ventana de inscripción respecto a la nueva fecha de inicio.' });
+      return;
+    }
     const duplicated = await Event.create({
       title: source.title, description: source.description, type: source.type, location: source.location,
       meetingPoint: source.meetingPoint, interests: source.interests ?? [], ageRange: source.ageRange ?? null,
       timeOfDay: source.timeOfDay ?? 'afternoon', startsAt, endsAt, price: source.price ?? 0, capacity: source.capacity,
+      registrationOpensAt: source.registrationOpensAt ?? null,
+      registrationClosesAt: source.registrationClosesAt ?? null,
+      enrollmentQuestions: (source.enrollmentQuestions ?? []).map((q: any) => ({ label: q.label, required: !!q.required, type: 'text' })),
       chatEnabled: source.chatEnabled !== false, imageUrl: source.imageUrl ?? '', group: source.group,
       status: 'pending', createdBy: req.auth!.userId, enrolledCount: 0, seriesId: null, recurrence: null,
     });
@@ -832,9 +843,18 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
       _id: req.params['id'],
       status: 'published',
       startsAt: { $gt: new Date() }
-    });
+    }).select('+enrollmentQuestions');
     if (!event) {
       res.status(404).json({ message: 'Este plan ya no está disponible.' });
+      return;
+    }
+    if (!isRegistrationOpen(event as any)) {
+      res.status(409).json({ message: 'La inscripción no está abierta en este momento.' });
+      return;
+    }
+    const parsedAnswers = validateEnrollmentAnswers((event as any).enrollmentQuestions ?? [], (req.body as any)?.answers);
+    if ('error' in parsedAnswers) {
+      res.status(400).json({ message: parsedAnswers.error });
       return;
     }
     const alreadyEnrolled = await Enrollment.exists({
@@ -847,7 +867,7 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
       return;
     }
     await reservePlace('events', String(event._id), req.auth!.userId, req.body?.offerId, async () => {
-      await activateEventSeat(String(event._id), req.auth!.userId, req.body?.['joinGroup'] === true);
+      await activateEventSeat(String(event._id), req.auth!.userId, req.body?.['joinGroup'] === true, undefined, parsedAnswers.answers);
     });
     await notifyEventEnrollment(String(event._id), event.title, req.auth!.userId);
     res.status(201).json({

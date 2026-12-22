@@ -79,6 +79,11 @@
           <label>Empieza<input pInputText type="datetime-local" name="startsAt" [(ngModel)]="vm.newEvent.startsAt" /></label>
           <label>Termina<input pInputText type="datetime-local" name="endsAt" [(ngModel)]="vm.newEvent.endsAt" /></label>
         </div>
+        <div class="event-date-fields">
+          <label>Apertura de inscripción (opcional)<input pInputText type="datetime-local" name="registrationOpensAt" [(ngModel)]="vm.newEvent.registrationOpensAt" /></label>
+          <label>Cierre de inscripción (opcional)<input pInputText type="datetime-local" name="registrationClosesAt" [(ngModel)]="vm.newEvent.registrationClosesAt" /></label>
+        </div>
+        <p class="field-hint">Si no indicas fechas, la inscripción sigue las fechas del evento.</p>
       } @else if (vm.eventStep() === 8) {
         <div class="event-date-fields event-fields-with-switch">
           <label>Plazas<input pInputText type="number" name="capacity" [(ngModel)]="vm.newEvent.capacity" /></label>
@@ -90,6 +95,24 @@
           <app-rich-text-editor [(value)]="vm.newEvent.description" [maxLength]="5000" placeholder="Cuenta de qué va el evento. Puedes poner texto en negrita, añadir enlaces y emoticonos." />
         </label>
       } @else if (vm.configuringNewEvent && vm.eventStep() === 10) {
+        <div class="enrollment-questions-config">
+          <p><strong>Preguntas para quien se apunte (opcional)</strong></p>
+          <p class="field-hint">Máximo 5 preguntas de texto. No pidas datos sensibles (salud, DNI, datos bancarios, etc.).</p>
+          @for (question of (vm.newEvent.enrollmentQuestions ?? []); track $index; let i = $index) {
+            <div class="enrollment-question-row">
+              <label>Pregunta {{ i + 1 }}
+                <input pInputText type="text" [name]="'questionLabel' + i" [(ngModel)]="question.label" maxlength="120" placeholder="Ej. ¿Tienes alguna preferencia alimentaria?" />
+              </label>
+              <label class="event-switch">Obligatoria
+                <input type="checkbox" [name]="'questionRequired' + i" [(ngModel)]="question.required" />
+              </label>
+              <button type="button" (click)="removeEnrollmentQuestion(i)"><i class="pi pi-trash"></i> Quitar</button>
+            </div>
+          }
+          @if ((vm.newEvent.enrollmentQuestions ?? []).length < 5) {
+            <button type="button" class="add-question-btn" (click)="addEnrollmentQuestion()"><i class="pi pi-plus"></i> Añadir pregunta</button>
+          }
+        </div>
         <label>¿Quieres un chat para el evento?
           <select name="chatEnabled" [(ngModel)]="vm.newEvent.chatEnabled">
             <option [ngValue]="true">Sí, activar el chat</option>

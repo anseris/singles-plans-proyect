@@ -13,7 +13,13 @@ export class SeatConflict extends Error {}
 
 export const promotionMessage = 'Se ha liberado una plaza y has pasado de la lista de espera a asistentes. Tu asistencia está confirmada.';
 
-export async function activateEventSeat(eventId: string, userId: string, joinGroup = false, promotionNoticeId?: mongoose.Types.ObjectId) {
+export async function activateEventSeat(
+  eventId: string,
+  userId: string,
+  joinGroup = false,
+  promotionNoticeId?: mongoose.Types.ObjectId,
+  answers?: Array<{ questionId: mongoose.Types.ObjectId; answer: string }>,
+) {
   const reserved = await Event.findOneAndUpdate(
     { _id: eventId, status: 'published', startsAt: { $gt: new Date() }, $expr: { $lt: ['$enrolledCount', '$capacity'] } },
     { $inc: { enrolledCount: 1 } },
@@ -27,11 +33,13 @@ export async function activateEventSeat(eventId: string, userId: string, joinGro
   let activated = false;
   try {
     // Si la persona se había desapuntado, se reactiva su reserva anterior.
+    const answerSet = answers && answers.length > 0 ? { answers } : {};
+    const answerUnset = answers && answers.length > 0 ? {} : { answers: 1 };
     await Enrollment.findOneAndUpdate(
       { event: eventId, user: userId, status: 'cancelled' },
       promotionNoticeId
-        ? { $set: { status: 'active', chatSince, chatRead: chatSince, promotionNoticeId }, $unset: { announcements: 1, checkedIn: 1, absent: 1 } }
-        : { $set: { status: 'active', chatSince, chatRead: chatSince }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1 } },
+        ? { $set: { status: 'active', chatSince, chatRead: chatSince, promotionNoticeId, ...answerSet }, $unset: { announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } }
+        : { $set: { status: 'active', chatSince, chatRead: chatSince, ...answerSet }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } },
       { upsert: true, new: true, runValidators: true }
     );
     activated = true;

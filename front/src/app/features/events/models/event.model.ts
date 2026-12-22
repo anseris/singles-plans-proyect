@@ -17,6 +17,14 @@ export interface EventInvitation extends EventPermissions {
   name: string;
 }
 
+export interface EnrollmentQuestion {
+  _id?: string;
+  id?: string;
+  label: string;
+  required: boolean;
+  type: 'text';
+}
+
 export interface EventItem {
   reunionOf?: string;
   chatEnabled?: boolean;
@@ -32,6 +40,9 @@ export interface EventItem {
   timeOfDay?: EventTimeOfDay;
   startsAt: string;
   endsAt: string;
+  registrationOpensAt?: string | null;
+  registrationClosesAt?: string | null;
+  enrollmentQuestions?: EnrollmentQuestion[];
   price: number;
   capacity: number;
   imageUrl: string;
@@ -80,6 +91,9 @@ export interface EventCreateInput {
   timeOfDay: EventTimeOfDay;
   startsAt: string;
   endsAt: string;
+  registrationOpensAt?: string | null;
+  registrationClosesAt?: string | null;
+  enrollmentQuestions?: EnrollmentQuestion[];
   price: number;
   capacity: number;
   imageUrl: string;

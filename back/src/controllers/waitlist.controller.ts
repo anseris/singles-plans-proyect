@@ -18,7 +18,9 @@ export function waitlist(kind: PlanKind) {
     const result = await withPlan(kind, id, state => state.refresh(req.auth?.userId, action));
     if (action === 'join' && !result.position) {
       res.status(409).json({ message: !result.available ? 'Este plan ya no está disponible.' :
-        result.enrolled ? 'Ya tienes plaza.' : 'No se pudo añadir la solicitud. Comprueba el aforo.' });
+        result.enrolled ? 'Ya tienes plaza.' :
+        (result as any).registrationOpen === false ? 'La inscripción no está abierta en este momento.' :
+        'No se pudo añadir la solicitud. Comprueba el aforo.' });
       return;
     }
     res.json(result);

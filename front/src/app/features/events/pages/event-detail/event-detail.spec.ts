@@ -11,10 +11,14 @@ import { EventDetailPage } from './event-detail';
 describe('EventDetailPage', () => {
   let params: BehaviorSubject<ParamMap>;
   let eventDetails: ReturnType<typeof vi.fn>;
+  let enroll: ReturnType<typeof vi.fn>;
+  let openAuth: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     params = new BehaviorSubject(convertToParamMap({ id: 'event-1' }));
     eventDetails = vi.fn((id: string) => of({ _id: id, title: `Plan ${id}`, isEnrolled: false } as EventDetails));
+    enroll = vi.fn().mockResolvedValue(true);
+    openAuth = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         {
@@ -39,9 +43,12 @@ describe('EventDetailPage', () => {
           useValue: {
             isAdmin: true,
             ensureSession: async () => {},
-            user: signal(null),
+            user: signal({ id: 'user-1', name: 'Ana', email: 'ana@example.com', role: 'user' }),
+            interestGroups: signal([]),
             notice: signal(''),
             error: signal(''),
+            openAuth,
+            enroll,
           },
         },
       ],
@@ -72,5 +79,64 @@ describe('EventDetailPage', () => {
 
     expect(eventDetails).toHaveBeenCalledWith('event-2');
     expect(page.event()?._id).toBe('event-2');
+  });
+
+  it('bloquea la inscripción antes de la apertura y después del cierre', () => {
+    const page = TestBed.runInInjectionContext(() => new EventDetailPage());
+    const base = { _id: 'event-1', title: 'Plan', isEnrolled: false, isCreator: false } as EventDetails;
+
+    const notOpen = {
+      ...base,
+      registrationOpensAt: new Date(Date.now() + 3600000).toISOString(),
+    };
+    expect(page.registrationClosed(notOpen)).toBe(true);
+    page.event.set(notOpen);
+    page.requestAttendance();
+    expect(page.attendanceDialogOpen()).toBe(false);
+    expect(page.attendanceError()).toBe('La inscripción aún no está abierta.');
+
+    const closed = {
+      ...base,
+      registrationClosesAt: new Date(Date.now() - 3600000).toISOString(),
+    };
+    expect(page.registrationClosed(closed)).toBe(true);
+    expect(page.registrationMessage(closed)).toBe('La inscripción ya está cerrada.');
+    page.event.set(closed);
+    page.requestAttendance();
+    expect(page.attendanceDialogOpen()).toBe(false);
+    expect(page.attendanceError()).toBe('La inscripción ya está cerrada.');
+  });
+
+  it('pide las respuestas obligatorias y las envía al inscribirse', async () => {
+    const page = TestBed.runInInjectionContext(() => new EventDetailPage());
+    page.event.set({
+      _id: 'event-1',
+      title: 'Plan',
+      isEnrolled: false,
+      isCreator: false,
+      enrollmentQuestions: [
+        { _id: 'q-1', label: '¿Alergias?', required: true, type: 'text' },
+        { _id: 'q-2', label: 'Comentario', required: false, type: 'text' },
+      ],
+    } as EventDetails);
+
+    await page.confirmAttendance(false);
+    expect(page.attendanceError()).toContain('obligatorias');
+    expect(enroll).not.toHaveBeenCalled();
+
+    page.setEnrollmentAnswer('q-1', 'Sin alergias');
+    page.setEnrollmentAnswer('q-2', '  Vengo en coche  ');
+    await page.confirmAttendance(false);
+
+    expect(enroll).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: 'event-1' }),
+      false,
+      undefined,
+      [
+        { questionId: 'q-1', answer: 'Sin alergias' },
+        { questionId: 'q-2', answer: 'Vengo en coche' },
+      ],
+    );
+    expect(page.attendanceError()).toBe('');
   });
 });

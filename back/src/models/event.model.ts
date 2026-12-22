@@ -32,6 +32,15 @@ const recurrenceSchema = new Schema(
   { _id: false },
 );
 
+const enrollmentQuestionSchema = new Schema(
+  {
+    label: { type: String, required: true, trim: true, maxlength: 120 },
+    required: { type: Boolean, default: false },
+    type: { type: String, enum: ['text'], default: 'text' },
+  },
+  { _id: true },
+);
+
 const eventSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 120 },
@@ -44,6 +53,9 @@ const eventSchema = new Schema(
     timeOfDay: { type: String, enum: ['afternoon', 'night', 'all-day'], default: 'afternoon' },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },
+    registrationOpensAt: { type: Date, default: null },
+    registrationClosesAt: { type: Date, default: null },
+    enrollmentQuestions: { type: [enrollmentQuestionSchema], default: [] },
     price: { type: Number, min: 0, default: 0 },
     capacity: { type: Number, min: 1, required: true },
     chatEnabled: { type: Boolean, default: true },

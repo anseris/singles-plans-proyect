@@ -191,6 +191,17 @@ export class EventCreatePage {
     if (this.vm.addEventInterest(this.eventInterestDraft)) this.eventInterestDraft = '';
   }
 
+  addEnrollmentQuestion(): void {
+    const questions = this.vm.newEvent.enrollmentQuestions ?? [];
+    if (questions.length >= 5) return;
+    this.vm.newEvent.enrollmentQuestions = [...questions, { label: '', required: false, type: 'text' }];
+  }
+
+  removeEnrollmentQuestion(index: number): void {
+    const questions = this.vm.newEvent.enrollmentQuestions ?? [];
+    this.vm.newEvent.enrollmentQuestions = questions.filter((_, i) => i !== index);
+  }
+
   cancel(): void {
     const editingId = this.vm.editingId();
     void this.router.navigate(

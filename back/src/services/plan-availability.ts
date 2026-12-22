@@ -8,6 +8,7 @@ import { TripBooking } from '../models/trip-booking.model.js';
 import { User } from '../models/user.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { advanceWaitlist, type WaitlistEntry } from './waitlist.js';
+import { isRegistrationOpen } from './event-input.js';
 import { sendUserNotificationEmailSafe } from './user-notification-email.js';
 
 export type PlanKind = 'events' | 'trips';
@@ -17,7 +18,7 @@ async function planData(kind: PlanKind, id: string) {
   const startsAt = { $gt: new Date() };
   if (kind === 'events') {
     const event = await Event.findOne({ _id: id, status: 'published', startsAt })
-      .select('title startsAt capacity enrolledCount').lean();
+      .select('title startsAt capacity enrolledCount registrationOpensAt registrationClosesAt').lean();
     return event && { ...event, vacancies: event.capacity - event.enrolledCount };
   }
   const trip = await Trip.findOne({ _id: id, startsAt }).select('title startsAt capacity').lean();
@@ -116,6 +117,7 @@ export class PlanState {
     const emails = new Map(accounts.map(u => [String(u._id), u.email]));
     const now = new Date();
     const available = !!plan && plan.startsAt > now;
+    const open = !!plan && isRegistrationOpen(plan as any, now);
     const queue = this.entries.filter(e => available && emails.has(String(e.user)) &&
       !members.has(String(e.user)) && !(action === 'leave' && String(e.user) === userId));
     const deadline = new Date(Math.min(now.getTime() + day, plan?.startsAt.getTime() ?? 0));
@@ -127,9 +129,10 @@ export class PlanState {
       }
     }
     let vacancies = plan?.vacancies ?? 0;
-    const { queue: next, offers } = advanceWaitlist(queue, vacancies, now, deadline);
+    // Fuera de la ventana de inscripción no se asignan ni confirman plazas de la cola.
+    const { queue: next, offers } = advanceWaitlist(queue, open ? vacancies : 0, now, deadline);
     // Solo la plaza de esta baja se confirma. Se respetan las ofertas anteriores.
-    if (action === 'promote' && this.kind === 'events' && plan && offers.length) {
+    if (action === 'promote' && open && this.kind === 'events' && plan && offers.length) {
       const first = offers.shift()!;
       const recipient = String(first.user);
       await activateEventSeat(this.id, recipient, false, first._id);
@@ -148,7 +151,7 @@ export class PlanState {
     const mine = (e: WaitlistEntry) => String(e.user) === userId;
     const enrolled = !!userId && members.has(userId);
     const full = available && vacancies <= next.length;
-    if (action === 'join' && userId && emails.has(userId) && full && !enrolled && !next.some(mine)) {
+    if (action === 'join' && userId && emails.has(userId) && open && full && !enrolled && !next.some(mine)) {
       next.push({ _id: new Types.ObjectId(), user: new Types.ObjectId(userId) });
     }
     if (this.entries.length !== next.length || offers.length || action || shortened) {
@@ -167,7 +170,7 @@ export class PlanState {
     }
     const index = next.findIndex(mine);
     const entry = next[index];
-    return { available, full, enrolled, position: index + 1,
+    return { available, registrationOpen: open, full, enrolled, position: index + 1,
       offerId: entry?.expiresAt ? String(entry._id) : undefined, expiresAt: entry?.expiresAt };
   }
 }
@@ -202,7 +205,7 @@ export async function waitlistNotices(userId: string) {
     const [kind, id] = row._id.split(':');
     const plan = await planData(kind as PlanKind, id);
     const entry = row.entries[0];
-    if (!plan || !entry?.expiresAt) continue;
+    if (!plan || !entry?.expiresAt || !isRegistrationOpen(plan as any, new Date())) continue;
     notices.push({ id: entry._id, read: false, waitlist: true, title: plan.title,
       message: offerMessage(new Date(Math.min(+entry.expiresAt, +plan.startsAt))),
       ...(kind === 'events' ? { eventId: id } : { tripId: id }) });
@@ -224,12 +227,14 @@ export async function readAvailability(kind: PlanKind, id: string, userId?: stri
     planData(kind, id),
     Waitlist.findById(kind + ':' + id.toLowerCase()).select('entries').lean(),
   ]);
-  const entries = plan ? (list?.entries ?? []).filter(e => !e.expiresAt || +e.expiresAt > Date.now()) : [];
+  const now = new Date();
+  const entries = plan ? (list?.entries ?? []).filter(e => !e.expiresAt || +e.expiresAt > +now) : [];
   const index = entries.findIndex(e => String(e.user) === userId);
   const mine = entries[index];
   const enrolled = !!userId && !!plan && (await participants(kind, id, [new Types.ObjectId(userId)])).has(userId);
   return {
-    available: !!plan, full: !!plan && plan.vacancies <= entries.length, enrolled,
+    available: !!plan, registrationOpen: !!plan && isRegistrationOpen(plan as any, now),
+    full: !!plan && plan.vacancies <= entries.length, enrolled,
     position: index + 1,
     offerId: mine?.expiresAt ? String(mine._id) : undefined,
     expiresAt: mine?.expiresAt && plan ? new Date(Math.min(+mine.expiresAt, +plan.startsAt)) : undefined,

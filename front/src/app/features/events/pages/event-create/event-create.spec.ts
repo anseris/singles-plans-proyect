@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { EventsService } from '../../data-access/events.service';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import type { GroupItem } from '../../../groups/models/group.model';
+import type { EventCreateInput } from '../../models/event.model';
 import { EventCreatePage } from './event-create';
 
 describe('EventCreatePage', () => {
@@ -19,7 +20,7 @@ describe('EventCreatePage', () => {
   const facade = {
     groups,
     myEvents: signal([]),
-    newEvent: { groupId: group._id, title: 'Ruta por la sierra' },
+    newEvent: { groupId: group._id, title: 'Ruta por la sierra' } as EventCreateInput,
     planSettings: signal({
       standardPrice: 2,
       standardFreeEvents: 3,
@@ -45,6 +46,7 @@ describe('EventCreatePage', () => {
     facade.submitEvent.mockReset().mockResolvedValue({ status: 'pending' });
     router.navigate.mockClear();
     facade.eventStep.set(1);
+    facade.newEvent.enrollmentQuestions = undefined;
     facade.nextEventStep.mockReset().mockImplementation(() => facade.eventStep.update((step) => step + 1));
     facade.skipEventStep.mockReset().mockImplementation(() => facade.eventStep.update((step) => step + 1));
 
@@ -119,5 +121,17 @@ describe('EventCreatePage', () => {
     facade.nextEventStep.mockImplementation(() => facade.eventStep.update((step) => step + 1));
     page.goToStep(3);
     expect(facade.eventStep()).toBe(3);
+  });
+
+  it('permite hasta cinco preguntas de inscripción y las elimina por índice', () => {
+    const page = TestBed.createComponent(EventCreatePage).componentInstance;
+
+    for (let i = 0; i < 7; i += 1) page.addEnrollmentQuestion();
+
+    expect(facade.newEvent.enrollmentQuestions?.length).toBe(5);
+    expect(facade.newEvent.enrollmentQuestions?.every((q) => q.type === 'text' && !q.required)).toBe(true);
+
+    page.removeEnrollmentQuestion(1);
+    expect(facade.newEvent.enrollmentQuestions?.length).toBe(4);
   });
 });
