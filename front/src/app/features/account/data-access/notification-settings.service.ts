@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Subject, tap } from 'rxjs';
 
 export type Channel = 'requestsBell' | 'requestsEmail' | 'activityBell' | 'activityEmail'
+  | 'eventReminderBell' | 'eventReminderEmail' | 'eventChangeBell' | 'eventChangeEmail'
   | 'wallBell' | 'reunionsBell' | 'remindersBell' | 'remindersEmail' | 'reviewsEmail';
 export type NotificationSettings = Record<Channel, boolean> & {
   quiet: boolean;

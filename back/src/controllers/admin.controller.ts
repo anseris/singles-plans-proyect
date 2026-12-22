@@ -11,6 +11,7 @@ import mongoose from 'mongoose';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unlink } from 'node:fs/promises';
+import { markScheduleChange } from '../services/event-schedule.js';
 import { Event } from '../models/event.model.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
@@ -541,6 +542,7 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
     if (firstPublication && currentEvent.reunionOf) {
       update['reunionUnreadBy'] = await reunionRecipients(currentEvent.reunionOf, String(currentEvent.createdBy));
     }
+    markScheduleChange(currentEvent, update);
     const event = await updatePlan('events', String(currentEvent._id), nextCapacity,
       () => Event.findOneAndUpdate({
         _id: currentEvent._id,

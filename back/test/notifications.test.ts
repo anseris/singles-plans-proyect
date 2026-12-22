@@ -13,6 +13,110 @@ import { profileZone, silent, weeklySlot } from '../src/services/notification-ti
 
 const schedule = { quiet: true, start: '22:30', end: '07:00', weekly: true, weekday: 1, time: '09:00' };
 const zone = 'Europe/Madrid';
+
+async function enrolled(startsAt: Date) {
+  const owner = await createTestUser({ role: 'admin' });
+  const user = await createTestUser();
+  const event = await Event.create({ createdBy: owner._id, group: new Types.ObjectId(), title: 'Evento ficticio',
+    type: 'event', status: 'published', capacity: 5, enrolledCount: 1, description: 'Prueba', location: 'Sala A',
+    startsAt, endsAt: new Date(+startsAt + 3600000) });
+  await Enrollment.create({ user: user._id, event: event._id });
+  const token = tokenFor(user);
+  const notices = async () => (await api('/api/receipts', { token })).body;
+  const edit = async (body: object) => assert.equal((await api('/api/admin/events/' + event.id,
+    { method: 'PATCH', token: tokenFor(owner), body })).status, 200);
+  return { owner, event, user, token, notices, edit };
+}
+
+test('recordatorio único por inicio, lectura privada, reprogramación y cambio de lugar', async t => {
+  const sent = fakeSmtp(t);
+  const now = new Date();
+  const day = 86400000;
+  const { owner, token, notices, edit } = await enrolled(new Date(+now + day));
+  await sendNotificationDigests(new Date(+now - 1));
+  assert.equal(sent.length, 0);
+  await Promise.all([sendNotificationDigests(now), sendNotificationDigests(now)]);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /Recordatorio.*Evento ficticio/);
+  const [first] = await notices();
+  const read = '/api/receipts/' + first.id + '/read';
+  assert.equal((await api(read, { token: tokenFor(owner), method: 'POST' })).status, 409);
+  assert.equal((await api(read, { token, method: 'POST' })).status, 200);
+  await edit({ title: 'Título editado' });
+  assert.deepEqual(await notices(), []);
+  const next = new Date(+now + 3 * day);
+  await edit({ startsAt: next, endsAt: new Date(+next + 3600000) });
+  const [change] = await notices();
+  assert.match(change.title, /Cambios/);
+  await edit({ location: 'Sala B' });
+  const [latest] = await notices();
+  assert.notEqual(latest.id, change.id);
+  await edit({ location: 'Sala B' });
+  assert.deepEqual(await notices(), [latest]);
+  await sendNotificationDigests(new Date());
+  assert.match(sent[1], /Sala B/);
+  assert.doesNotMatch(sent[1], /Sala A|Recordatorio/);
+  await sendNotificationDigests(new Date(+next - day));
+  await sendNotificationDigests(new Date(+next - day));
+  assert.equal(sent.length, 3);
+  assert.match(sent[2], /Recordatorio/);
+});
+
+test('silencio local, baja antes de reanudar y cambios descartados al reinscribirse', async t => {
+  const sent = fakeSmtp(t);
+  const night = new Date('2032-01-05T22:30Z');
+  const morning = new Date('2032-01-06T08:00Z');
+  const { user, token, event, edit, notices } = await enrolled(new Date('2032-01-06T11:00Z'));
+  await User.updateOne({ _id: user._id }, { timezone: 'Atlantic/Canary' });
+  await savePreferences(user.id, { ...defaults, quiet: true });
+  await edit({ location: 'Sala C' });
+  await sendNotificationDigests(night);
+  assert.equal(sent.length, 0);
+  const path = '/api/events/' + event.id + '/enroll';
+  assert.equal((await api(path, { method: 'DELETE', token })).status, 200);
+  await sendNotificationDigests(morning);
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await notices(), []);
+  assert.ok((await api(path, { method: 'POST', token })).status < 300);
+  await sendNotificationDigests(morning);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /11:00.*Atlantic\/Canary/);
+  assert.doesNotMatch(sent[0], /Cambios/);
+});
+
+test('el fallo SMTP deja una sola campana y reintenta el correo al vencer la reserva', async t => {
+  const sent = fakeSmtp(t, true);
+  const now = new Date();
+  const { user, notices } = await enrolled(new Date(+now + 7200000));
+  await savePreferences(user.id, { ...defaults, eventReminderBell: false });
+  assert.deepEqual(await notices(), []);
+  await sendNotificationDigests(now);
+  await sendNotificationDigests(new Date(+now + 60000));
+  assert.equal(sent.length, 1);
+  await savePreferences(user.id, defaults);
+  const bell = await notices();
+  assert.equal(bell.length, 1);
+  await sendNotificationDigests(new Date(+now + 600000));
+  await sendNotificationDigests(new Date(+now + 660000));
+  assert.equal(sent.length, 2);
+  assert.deepEqual(await notices(), bell);
+});
+
+test('resumen semanal de eventos respeta preferencias y omite eventos ya empezados', async t => {
+  const sent = fakeSmtp(t);
+  const { user, edit } = await enrolled(new Date('2032-01-05T11:00Z'));
+  const before = new Date('2032-01-05T07:00Z');
+  await savePreferences(user.id, { ...defaults, weekly: true, eventChangeEmail: false }, before);
+  await edit({ location: 'Sala privada' });
+  await sendNotificationDigests(before);
+  assert.equal(sent.length, 0);
+  await sendNotificationDigests(new Date('2032-01-05T08:00Z'));
+  assert.match(sent[0], /Recordatorios de eventos: 1/);
+  assert.doesNotMatch(sent[0], /Sala privada|Cambios|ficticio/);
+  await savePreferences(user.id, defaults);
+  await sendNotificationDigests(new Date('2032-01-05T11:00Z'));
+  assert.equal(sent.length, 1);
+});
 before(setupTestApi);
 beforeEach(resetDatabase);
 after(teardownTestApi);

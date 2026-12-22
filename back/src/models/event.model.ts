@@ -52,6 +52,7 @@ const eventSchema = new Schema(
     ageRange: { type: ageRangeSchema, required: false, default: null },
     timeOfDay: { type: String, enum: ['afternoon', 'night', 'all-day'], default: 'afternoon' },
     startsAt: { type: Date, required: true },
+    scheduleChangedAt: { type: Date, select: false },
     endsAt: { type: Date, required: true },
     registrationOpensAt: { type: Date, default: null },
     registrationClosesAt: { type: Date, default: null },

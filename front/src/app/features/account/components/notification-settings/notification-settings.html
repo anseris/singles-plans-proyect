@@ -32,6 +32,7 @@
     </table>
     <p>El guion indica que el canal no está disponible. Las quedadas requieren además que actives los avisos en cada muro. Las conversaciones se conservan en Mensajes.</p>
     <p>Zona horaria del perfil · {{ data.zone }}</p>
+    <p>Los avisos de eventos caducan al empezar el evento o al desapuntarte. Si el resumen llega después, no incluirá esos avisos.</p>
     <label><input type="checkbox" [(ngModel)]="prefs.weekly" [ngModelOptions]="{standalone: true}" /> Resumen semanal por correo</label>
     <p>Sustituye los correos opcionales que hayas marcado por un único recuento por tipo cuando haya novedades.</p>
     @if (prefs.weekly || !prefs.time) {

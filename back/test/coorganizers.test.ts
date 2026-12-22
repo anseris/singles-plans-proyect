@@ -27,7 +27,8 @@ test('invitación privada, aceptación explícita y revocación por evento', asy
   await GroupMembership.insertMany(people.map(user => ({ user: user._id, group: group._id })));
   const data = {
     createdBy: creator._id, title: 'Evento de prueba', description: 'Prueba', capacity: 4,
-    startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 90000000),
+    // Fuera de la ventana del recordatorio para aislar invitaciones y anuncios.
+    startsAt: new Date(Date.now() + 172800000), endsAt: new Date(Date.now() + 176400000),
     type: 'event', status: 'published', group: group._id, location: 'Prueba',
   };
   const event = await Event.create({ ...data, enrolledCount: 3 });

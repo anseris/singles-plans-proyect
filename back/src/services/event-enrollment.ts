@@ -35,11 +35,12 @@ export async function activateEventSeat(
     // Si la persona se había desapuntado, se reactiva su reserva anterior.
     const answerSet = answers && answers.length > 0 ? { answers } : {};
     const answerUnset = answers && answers.length > 0 ? {} : { answers: 1 };
+    const activeSince = new Date();
     await Enrollment.findOneAndUpdate(
       { event: eventId, user: userId, status: 'cancelled' },
       promotionNoticeId
-        ? { $set: { status: 'active', chatSince, chatRead: chatSince, promotionNoticeId, ...answerSet }, $unset: { announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } }
-        : { $set: { status: 'active', chatSince, chatRead: chatSince, ...answerSet }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } },
+        ? { $set: { status: 'active', activeSince, chatSince, chatRead: chatSince, promotionNoticeId, ...answerSet }, $unset: { announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } }
+        : { $set: { status: 'active', activeSince, chatSince, chatRead: chatSince, ...answerSet }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } },
       { upsert: true, new: true, runValidators: true }
     );
     activated = true;

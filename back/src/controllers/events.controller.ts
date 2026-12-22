@@ -13,6 +13,7 @@ import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { EventReview } from '../models/event-review.model.js';
+import { markScheduleChange } from '../services/event-schedule.js';
 import { pendingReviewEvents } from '../services/review-reminders.js';
 import { Group } from '../models/group.model.js';
 import { simulatedCreationFee } from '../services/event-payment.js';
@@ -552,6 +553,7 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
     const filter = req.auth?.role === 'admin'
       ? { _id: currentEvent._id }
       : { _id: currentEvent._id, createdBy: req.auth?.userId };
+    markScheduleChange(currentEvent, updatedFields);
     const updatedEvent = await updatePlan('events', String(currentEvent._id), updatedFields.capacity,
       () => Event.findOneAndUpdate({ ...filter, status: currentEvent.status }, updatedFields, { new: true, runValidators: true }).exec());
     if (!updatedEvent) {
@@ -826,6 +828,7 @@ export async function updateEventSeries(req: AuthenticatedRequest, res: Response
       const targetStartsAt = isAnchor ? newStartsAt : new Date(new Date((target as any).startsAt).getTime() + deltaMs);
       const targetEndsAt = isAnchor ? newEndsAt : new Date(targetStartsAt.getTime() + durationMs);
       const perTarget = { ...updatedFields, startsAt: targetStartsAt, endsAt: targetEndsAt } as Record<string, unknown>;
+      markScheduleChange(target, perTarget);
       const result = await updatePlan('events', String((target as any)._id), (perTarget['capacity'] as number), () => Event.findOneAndUpdate({ _id: (target as any)._id, status: (target as any).status } as any, perTarget as any, { new: true, runValidators: true }).exec());
       if (result) updatedCount++;
     }

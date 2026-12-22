@@ -23,6 +23,8 @@ export class NotificationSettingsPanel {
     { label: 'Inscripciones de personas que sigues', bell: 'activityBell', email: 'activityEmail' },
     { label: 'Publicaciones en el muro', bell: 'wallBell' },
     { label: 'Nuevas quedadas de tus muros', bell: 'reunionsBell' },
+    { label: 'Eventos inscritos · 24 horas antes', bell: 'eventReminderBell', email: 'eventReminderEmail' },
+    { label: 'Cambios de horario o lugar', bell: 'eventChangeBell', email: 'eventChangeEmail' },
     { label: 'Recordatorios para valorar', bell: 'remindersBell', email: 'remindersEmail' },
     { label: 'Valoraciones y respuestas', email: 'reviewsEmail' },
   ];

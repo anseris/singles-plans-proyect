@@ -1,4 +1,5 @@
 import { preferences } from '../services/notification-preferences.js';
+import { eventNotices, displayEventNotice } from '../services/event-notices.js';
 import { silent } from '../services/notification-time.js';
 import { SupportTicket } from '../models/support-ticket.model.js';
 import { reunionNotices } from '../services/reunions.js';
@@ -42,8 +43,12 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
       }).lean(),
   ]);
   const { settings, zone } = preferences(user);
-  const show = user && !user.deactivatedAt && !silent(settings, zone, new Date());
+  const now = new Date();
+  const show = user && !user.deactivatedAt && !silent(settings, zone, now);
+  const scheduled = show && (settings.eventReminderBell || settings.eventChangeBell)
+    ? await eventNotices(receiptRecipient, now, 'Read') : [];
   res.json([
+    ...scheduled.filter(item => settings[`${item.kind}Bell`]).map(item => displayEventNotice(item, zone)),
     ...(user && !user.deactivatedAt ? tickets : []).map(ticket => ({
       id: ticket._id, support: true, read: false, title: 'Incidencia resuelta',
       message: 'Tienes una respuesta en el centro de ayuda.',
@@ -141,6 +146,14 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
           { $set: { 'adminNotices.$.read': true } }, { timestamps: false })).matchedCount))) {
     res.json({ ok: true });
     return;
+  }
+  if (action === 'read') {
+    const notice = (await eventNotices(req.auth!.userId, new Date(), 'Read')).find(item => item.id === id);
+    if (notice) {
+      const result = await Enrollment.updateOne({ _id: notice.seat, user: req.auth!.userId, status: 'active' },
+        { $set: { [notice.kind + 'Read']: notice.id } }, { timestamps: false });
+      if (result.modifiedCount) return res.json({ ok: true });
+    }
   }
   res.status(409).json({ message: 'La notificación ya no está disponible.' });
 });

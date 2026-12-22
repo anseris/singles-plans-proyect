@@ -5,6 +5,7 @@ import { NotificationSettingsPanel } from './notification-settings';
 
 it('permite elegir canales independientes y configurar el resumen y el silencio nocturno', async () => {
   const settings = {
+    eventReminderBell: true, eventReminderEmail: true, eventChangeBell: true, eventChangeEmail: true,
     requestsBell: true, requestsEmail: true, activityBell: true, activityEmail: true,
     wallBell: true, reunionsBell: true, remindersBell: true, remindersEmail: true, reviewsEmail: true,
     quiet: false, start: '22:00', end: '08:00', weekly: false, weekday: 1, time: '09:00',
@@ -21,6 +22,8 @@ it('permite elegir canales independientes y configurar el resumen y el silencio 
   fixture.detectChanges();
   await fixture.whenStable();
   expect(root.textContent).toContain('Atlantic/Canary');
+  root.querySelector<HTMLInputElement>('input[aria-label="Eventos inscritos · 24 horas antes por correo"]')!.click();
+  root.querySelector<HTMLInputElement>('input[aria-label="Cambios de horario o lugar en la campana"]')!.click();
   expect(root.querySelectorAll('input[type=time]')).toHaveLength(0);
   root.querySelector<HTMLInputElement>('input[aria-label="Solicitudes de seguimiento por correo"]')!.click();
   for (const box of root.querySelectorAll<HTMLInputElement>('label input[type=checkbox]')) box.click();
@@ -34,6 +37,7 @@ it('permite elegir canales independientes y configurar el resumen y el silencio 
   root.querySelector('button')!.click();
   await fixture.whenStable();
   expect(service.save).toHaveBeenCalledWith(expect.objectContaining({
+    eventReminderBell: true, eventReminderEmail: false, eventChangeBell: false, eventChangeEmail: true,
     quiet: true, weekly: true, weekday: 1, start: '22:00', end: '08:00',
   }));
 });

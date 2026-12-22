@@ -8,6 +8,7 @@ export const availabilitySlots = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun
 export type ContactPermission = 'organizadores' | 'miembros-grupos' | 'cualquiera' | 'nadie';
 
 const notificationSchema = new Schema({
+  eventReminderBell: Boolean, eventReminderEmail: Boolean, eventChangeBell: Boolean, eventChangeEmail: Boolean,
   requestsBell: Boolean, requestsEmail: Boolean,
   activityBell: Boolean, activityEmail: Boolean,
   wallBell: Boolean, reunionsBell: Boolean,

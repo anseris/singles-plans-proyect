@@ -3,6 +3,7 @@ import { profileZone, silent, weeklySlot } from './notification-time.js';
 import { sendUserNotificationEmailSafe, type UserNotificationEmailInput } from './user-notification-email.js';
 
 export const defaults = {
+  eventReminderBell: true, eventReminderEmail: true, eventChangeBell: true, eventChangeEmail: true,
   requestsBell: true, requestsEmail: true, activityBell: true, activityEmail: true,
   wallBell: true, reunionsBell: true, remindersBell: true, remindersEmail: true, reviewsEmail: true,
   quiet: false, start: '22:00', end: '08:00', weekly: false, weekday: 1, time: '09:00',

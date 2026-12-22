@@ -26,6 +26,11 @@ const enrollmentSchema = new Schema(
     },
     promotionNoticeId: { type: Schema.Types.ObjectId, select: false },
     reviewEmailSentAt: { type: Date, select: false },
+    activeSince: { type: Date, select: false },
+    eventReminderRead: { type: String, select: false },
+    eventReminderSent: { type: String, select: false },
+    eventChangeRead: { type: String, select: false },
+    eventChangeSent: { type: String, select: false },
     reviewEmailRetryAt: { type: Date, select: false }
   },
   { timestamps: true }
