@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { RichText } from '../../../../shared/components/rich-text/rich-text';
 import { TripsService } from '../../../trips/data-access/trips.service';
-import type { TravelerDocument } from '../../../trips/models/trip.model';
+import type { TravelerDocument, TravelerTask } from '../../../trips/models/trip.model';
 
 @Component({
   selector: 'app-reservation-panel',
@@ -15,8 +16,35 @@ import type { TravelerDocument } from '../../../trips/models/trip.model';
 })
 export class ReservationPanelPage {
   private readonly trips = inject(TripsService);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-  readonly reservation = rxResource({ stream: () => this.trips.reservation(this.id) });
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap ?? of(this.route.snapshot.paramMap));
+  private readonly auth = inject(AuthService);
+  readonly reservation = rxResource({
+    params: () => ({ id: this.params()?.get('id') ?? '', user: this.auth.user()?.id }),
+    stream: ({ params }) => this.trips.reservation(params.id),
+  });
+  readonly completed = computed(() => this.reservation.value()?.checklist?.filter(t => t.done).length ?? 0);
+  readonly saving = signal(false);
+  readonly taskError = signal('');
+
+  async toggle(task: TravelerTask, checkbox: HTMLInputElement) {
+    const item = this.reservation.value();
+    const done = checkbox.checked;
+    checkbox.checked = task.done;
+    if (!item || this.saving()) return;
+    this.saving.set(true);
+    this.taskError.set('');
+    try {
+      await firstValueFrom(this.trips.setTask(item._id, task.id, done));
+      if (this.reservation.value() === item) {
+        this.reservation.set({ ...item, checklist: item.checklist?.map(t => t.id === task.id ? { ...t, done } : t) });
+      }
+    } catch {
+      this.taskError.set('No se pudo guardar la tarea. Recarga la reserva e inténtalo de nuevo.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
   readonly downloadError = signal('');
   readonly pdfError = signal('');
   readonly downloadingPdf = signal(false);
@@ -44,10 +72,14 @@ export class ReservationPanelPage {
     }
   }
 
+  documentsFor(kind: string) {
+    return this.reservation.value()?.documents.filter(doc => doc.kind === kind) ?? [];
+  }
+
   async download(document: TravelerDocument): Promise<void> {
     this.downloadError.set('');
     try {
-      const blob = await firstValueFrom(this.trips.reservationDocument(this.id, document.id));
+      const blob = await firstValueFrom(this.trips.reservationDocument(this.params()!.get('id')!, document.id));
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement('a');
       link.href = url;

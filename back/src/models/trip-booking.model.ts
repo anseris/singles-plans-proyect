@@ -56,6 +56,8 @@ const bookingDocumentSchema = new Schema({
 
 const tripBookingSchema = new Schema(
   {
+    completedTasks: { type: [Schema.Types.ObjectId], select: false, default: undefined },
+    taskReads: { type: [String], select: false, default: undefined },
     trip: { type: Schema.Types.ObjectId, ref: 'Trip', required: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     status: {

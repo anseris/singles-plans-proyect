@@ -1,4 +1,5 @@
 import { waitlist } from '../controllers/waitlist.controller.js';
+import { toggleTask } from '../controllers/trip-tasks.controller.js';
 import { Router } from 'express';
 import { cancelMyBooking, createTripBooking, myBookings } from '../controllers/trip-bookings.controller.js';
 import { downloadMyDocument, listReservations, reservationPanel } from '../controllers/trip-traveler.controller.js';
@@ -15,6 +16,7 @@ router.get('/interests', requireAuth, listMyTripInterests);
 router.get('/mine/bookings', requireAuth, myBookings);
 router.get('/mine/reservations', requireAuth, listReservations);
 router.get('/mine/reservations/:id', requireAuth, reservationPanel);
+router.patch('/mine/reservations/:id/tasks/:taskId', requireAuth, toggleTask);
 router.get('/mine/reservations/:id/documents/:documentId', requireAuth, downloadMyDocument);
 router.post('/:id/bookings/cancel', requireAuth, cancelMyBooking);
 router.post('/:id/bookings', requireAuth, createTripBooking);

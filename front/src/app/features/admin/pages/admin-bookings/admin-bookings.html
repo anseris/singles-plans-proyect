@@ -260,8 +260,6 @@
           }
           <dt>Contacto</dt>
           <dd>{{ person.email }}<br />{{ person.phone }}</dd>
-          <dt>Documento</dt>
-          <dd>{{ person.documentId }}</dd>
           <dt>Nacimiento</dt>
           <dd>{{ person.birthDate | date: 'dd/MM/yyyy' : 'UTC' }}</dd>
           @if (person.address || person.city || person.postalCode) {

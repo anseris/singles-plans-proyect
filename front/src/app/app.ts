@@ -118,6 +118,11 @@ export class App implements OnInit {
     }
   }
 
+  openReservation(id: string): void {
+    this.closeNotice();
+    void this.router.navigate(['/cuenta/reservas', id]);
+  }
+
   openSupport(id: string): void {
     this.closeNotice();
     void this.router.navigate(['/ayuda'], { queryParams: { incidencia: id } });

@@ -103,6 +103,16 @@ export const operations = ['pending', 'confirmed', 'waitlist', 'closed', 'cancel
 
 const tripSchema = new Schema(
   {
+    checklistRevision: { type: Schema.Types.ObjectId, select: false },
+    checklist: {
+      type: [{
+        title: { type: String, required: true, maxlength: 120 },
+        dueDate: { type: String, required: true },
+        documentKind: { type: String, enum: ['', 'voucher', 'document'], default: '' },
+        revision: { type: Schema.Types.ObjectId, required: true },
+      }],
+      select: false, default: undefined,
+    },
     publication: { type: String, enum: publications, default: 'published', required: true },
     operation: { type: String, enum: operations },
     modality: { type: String, trim: true, maxlength: 100 },

@@ -33,6 +33,7 @@ export interface PaymentNotice {
   waitlist?: boolean;
   wallPost?: boolean;
   support?: boolean;
+  reservationId?: string;
   tripId?: string;
   cancelled?: boolean;
   eventId?: string;
@@ -105,6 +106,11 @@ export class TripsService {
 
   removeFavoriteTrip(id: string): Observable<void> {
     return this.http.delete<void>(`/api/trips/${encodeURIComponent(id)}/favorite`);
+  }
+
+  setTask(id: string, taskId: string, done: boolean) {
+    return this.http.patch('/api/trips/mine/reservations/' + encodeURIComponent(id) +
+      '/tasks/' + encodeURIComponent(taskId), { done });
   }
 
   reservation(id: string): Observable<TravelerReservation> {

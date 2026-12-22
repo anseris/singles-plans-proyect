@@ -1,3 +1,5 @@
+import { taskNotices, taskStatus } from '../services/trip-tasks.js';
+import { profileZone } from '../services/notification-time.js';
 import { preferences } from '../services/notification-preferences.js';
 import { eventNotices, displayEventNotice } from '../services/event-notices.js';
 import { silent } from '../services/notification-time.js';
@@ -51,6 +53,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
   const scheduled = show && (settings.eventReminderBell || settings.eventChangeBell)
     ? await eventNotices(receiptRecipient, now, 'Read') : [];
   res.json([
+    ...(show ? await taskNotices(receiptRecipient, zone, now) : []),
     ...cancelledTrips.map(item => ({
       id: item.departureNoticeId, read: false, title: 'Salida cancelada · ' + (item.trip?.title ?? 'Viaje'),
       message: 'Se ha cancelado tu reserva para la salida del ' +
@@ -160,6 +163,13 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     return;
   }
   if (action === 'read') {
+    const user = await User.findById(req.auth!.userId).select('timezone').lean();
+    const task = (await taskNotices(req.auth!.userId, profileZone(user?.timezone), new Date())).find(item => item.id === id);
+    if (task) {
+      const saved = await TripBooking.updateOne({ _id: task.reservationId, user: req.auth!.userId, status: taskStatus },
+        { $addToSet: { taskReads: task.id } }, { timestamps: false });
+      if (saved.matchedCount) return res.json({ ok: true });
+    }
     const notice = (await eventNotices(req.auth!.userId, new Date(), 'Read')).find(item => item.id === id);
     if (notice) {
       const result = await Enrollment.updateOne({ _id: notice.seat, user: req.auth!.userId, status: 'active' },

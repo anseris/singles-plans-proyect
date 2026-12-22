@@ -17,6 +17,7 @@ import type {
   AdminTripInsurancePlan,
   AdminTripSeason,
 } from '../../models/admin-trip.model';
+import { TripChecklistEditor } from './trip-checklist-editor';
 import { AdminTripCreateWizard } from './admin-trip-create/admin-trip-create';
 import { departureLabel, publicationLabels } from '../../../trips/models/trip.model';
 
@@ -46,6 +47,7 @@ type AdminTripsPageView =
     UiButton,
     UiDialog,
     UiInputText,
+    TripChecklistEditor,
     AdminTripCreateWizard,
   ],
   templateUrl: './admin-trips.html',

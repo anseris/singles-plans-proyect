@@ -91,6 +91,36 @@ describe('ReservationPanelPage', () => {
     expect(fixture.componentInstance.downloadingPdf()).toBe(false);
   });
 
+  it('muestra la lista vacía sin progreso ni casillas', async () => {
+    const { http, fixture } = setup();
+    http.expectOne('/api/trips/mine/reservations/r1').flush({ ...reservation, checklist: [], documents: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No hay tareas para esta salida');
+    expect(fixture.nativeElement.querySelector('progress')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.task')).toBeNull();
+  });
+
+  it('guarda el progreso propio y muestra si falta el bono', async () => {
+    const { http, fixture } = setup();
+    const path = '/api/trips/mine/reservations/r1';
+    const task = { id: 'a', title: 'Revisar el bono', dueDate: '2030-04-01', documentKind: 'voucher', done: false };
+    http.expectOne(path).flush({ ...reservation, checklist: [task], documents: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Todavía no hay bonos');
+    expect(fixture.nativeElement.textContent).toContain('01/04/2030');
+    fixture.nativeElement.querySelector('.task input').click();
+    const patch = http.expectOne(path + '/tasks/a');
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ done: true });
+    patch.flush({ ok: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('progress').value).toBe(1);
+    expect(fixture.nativeElement.querySelector('.task input').checked).toBe(true);
+  });
+
   it('avisa si la reserva no es accesible', async () => {
     const { http, fixture } = setup();
     http

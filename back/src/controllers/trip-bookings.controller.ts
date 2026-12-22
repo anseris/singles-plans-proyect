@@ -316,7 +316,11 @@ export async function createTripBooking(
               : preReserve ? { status: { $ne: 'active' as const } } : {}),
           },
           {
-            $unset: { departureNoticeId: 1, paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
+            $unset: {
+              ...(existing?.status === 'cancelled' && { completedTasks: 1, taskReads: 1 }),
+              departureNoticeId: 1, paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1,
+              receiptId: 1, receiptRecipient: 1, receiptRead: 1,
+            },
             $set: {
               status: preReserve ? 'pre_reserved' : 'active',
               paidAt: preReserve ? null : new Date(),

@@ -30,6 +30,33 @@
       </div>
     </header>
 
+    <section aria-labelledby="tasks-title">
+      <h2 id="tasks-title">Mis tareas</h2>
+      @if (item.checklist?.length) {
+        <progress aria-label="Progreso personal" [value]="completed()" [max]="item.checklist!.length"></progress>
+        <span aria-live="polite"> {{ completed() }} de {{ item.checklist!.length }} completadas</span>
+      }
+      @for (task of item.checklist; track task.id) {
+        <div class="task">
+          <label>
+            <input #box type="checkbox" [checked]="task.done" [disabled]="saving()" (change)="toggle(task, box)" />
+            {{ task.title }}
+          </label>
+          <small>Fecha límite · {{ task.dueDate + 'T00:00:00Z' | date:'dd/MM/yyyy':'UTC' }}</small>
+          @if (task.documentKind) {
+            @for (doc of documentsFor(task.documentKind); track doc.id) {
+              <button type="button" (click)="download(doc)">Descargar {{ doc.name }}</button>
+            } @empty {
+              <small>Todavía no hay {{ task.documentKind === 'voucher' ? 'bonos' : 'documentos' }} para esta reserva.</small>
+            }
+          }
+        </div>
+      } @empty {
+        <p class="hint">No hay tareas para esta salida.</p>
+      }
+      @if (taskError()) { <p role="alert">{{ taskError() }}</p> }
+    </section>
+
     <section aria-labelledby="pay-title">
       <h2 id="pay-title">Pagos</h2>
       <dl>

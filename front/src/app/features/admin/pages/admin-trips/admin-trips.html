@@ -23,6 +23,9 @@
     @if (tripEditLoading()) {
       <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando viaje...</p></div>
     } @else if (tripToEdit(); as trip) {
+      @for (id of [trip._id]; track id) {
+        <app-trip-checklist-editor [tripId]="id" />
+      }
       <app-admin-trip-create [trip]="trip" [departures]="departures()" (updated)="onTripUpdated($event)" />
     }
   } @else if (page() === 'trip-manage' || page() === 'trip-categories' || page() === 'trip-seasons' || page() === 'trip-insurances') {

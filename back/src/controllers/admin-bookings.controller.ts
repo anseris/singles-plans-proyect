@@ -46,7 +46,7 @@ export async function listBookings(req: Request, res: Response): Promise<void> {
 export async function bookingDetails(req: Request, res: Response): Promise<void> {
   const id = req.params['id'];
   const booking = isObjectIdOrHexString(id)
-    ? await TripBooking.findById(id).select('-__v').populate('trip', tripFields).lean()
+    ? await TripBooking.findById(id).select('-__v -personalData.documentId -documents.fileName').populate('trip', tripFields).lean()
     : null;
   if (!booking) {
     res.status(404).json(missing);

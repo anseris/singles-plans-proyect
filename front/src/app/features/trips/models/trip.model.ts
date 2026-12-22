@@ -163,7 +163,25 @@ export interface TravelerDocument {
   uploadedAt: string;
 }
 
+export interface DepartureTask {
+  id?: string;
+  title: string;
+  dueDate: string;
+  documentKind: '' | 'document' | 'voucher';
+}
+
+export interface DepartureChecklist {
+  revision: string | null;
+  tasks: DepartureTask[];
+}
+
+export interface TravelerTask extends DepartureTask {
+  id: string;
+  done: boolean;
+}
+
 export interface TravelerReservation {
+  checklist?: TravelerTask[];
   _id: string;
   status: 'active' | 'pre_reserved';
   createdAt: string;

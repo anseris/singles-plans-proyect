@@ -26,6 +26,10 @@ function localClock(date: Date, zone: string) {
   return { day, time: fields['hour'] + ':' + fields['minute'] };
 }
 
+export function localDate(now: Date, zone: string) {
+  return localClock(now, zone).day.toISOString().slice(0, 10);
+}
+
 export function silent(schedule: NotificationSchedule, zone: string, now: Date) {
   if (!schedule.quiet) return false;
   const { time } = localClock(now, zone);

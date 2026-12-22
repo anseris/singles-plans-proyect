@@ -17,7 +17,7 @@ export interface BookingSummary {
 }
 
 export interface BookingDetails extends BookingSummary {
-  personalData: TripBookingPersonalData;
+  personalData: Omit<TripBookingPersonalData, 'documentId'>;
   basePrice: number;
   insuranceTotal: number;
   insurances: { name: string; price: number }[];

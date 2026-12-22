@@ -3,6 +3,7 @@ import type {
 } from '../models/admin-booking.model';
 import type { AdminPayment, AdminPaymentList, PaymentKind } from '../models/admin-payment.model';
 import { HttpClient } from '@angular/common/http';
+import type { DepartureChecklist } from '../../trips/models/trip.model';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type { AvatarOption } from '../../account/models/avatar-option.model';
@@ -167,6 +168,14 @@ export class AdminService {
 
   departureOptions() {
     return this.http.get<Pick<AdminTrip, '_id' | 'title' | 'startsAt' | 'seriesId'>[]>('/api/admin/trips?summary=1');
+  }
+
+  departureChecklist(id: string) {
+    return this.http.get<DepartureChecklist>('/api/admin/trips/' + encodeURIComponent(id) + '/checklist');
+  }
+
+  saveChecklist(id: string, checklist: DepartureChecklist) {
+    return this.http.put<DepartureChecklist>('/api/admin/trips/' + encodeURIComponent(id) + '/checklist', checklist);
   }
 
   listTrips(): Observable<AdminTrip[]> {

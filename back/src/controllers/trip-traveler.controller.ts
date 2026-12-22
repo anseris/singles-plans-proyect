@@ -1,3 +1,4 @@
+import { taskView, type TripTask } from '../services/trip-tasks.js';
 import type { Response } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -27,10 +28,10 @@ export async function reservationPanel(req: AuthenticatedRequest, res: Response)
   const id = req.params['id'];
   const booking = isObjectIdOrHexString(id)
     ? await TripBooking.findOne({ _id: id, user: req.auth!.userId, status: visibleStatus })
-        .select('trip status insurances busStop room basePrice insuranceTotal busTotal roomTotal totalPrice paymentMethod paidAt documents createdAt updatedAt')
+        .select('trip completedTasks status insurances busStop room basePrice insuranceTotal busTotal roomTotal totalPrice paymentMethod paidAt documents createdAt updatedAt')
         .populate({
           path: 'trip',
-          select: 'title destination startsAt endsAt days imageUrl detailImageUrl itinerary hotel cancellationPolicy coordinator +coordinatorContact',
+          select: 'title destination startsAt endsAt days imageUrl detailImageUrl itinerary hotel cancellationPolicy coordinator +coordinatorContact checklist',
         })
         .lean()
     : null;
@@ -44,7 +45,7 @@ export async function reservationPanel(req: AuthenticatedRequest, res: Response)
     res.status(404).json(missing);
     return;
   }
-  const { coordinatorContact, hotel, ...publicTrip } = trip;
+  const { coordinatorContact, hotel, checklist, ...publicTrip } = trip;
   const contact = trip.coordinator ? coordinatorContact : undefined;
   res.json({
     _id: booking._id,
@@ -65,6 +66,9 @@ export async function reservationPanel(req: AuthenticatedRequest, res: Response)
     insurances: booking.insurances,
     busStop: booking.busStop,
     room: booking.room ?? null,
+    checklist: ((checklist ?? []) as TripTask[]).map(task => ({
+      ...taskView(task), done: booking.completedTasks?.some(done => done.equals(task._id)) ?? false,
+    })),
     documents: booking.documents.map((document) => ({
       id: document._id,
       kind: document.kind,
