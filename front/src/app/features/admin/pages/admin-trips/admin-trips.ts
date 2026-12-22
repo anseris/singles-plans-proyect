@@ -12,11 +12,13 @@ import { AdminService } from '../../data-access/admin.service';
 import type { AdminTripInsuranceInput } from '../../data-access/admin.service';
 import type {
   AdminTrip,
+  DepartureOption,
   AdminTripCategory,
   AdminTripInsurancePlan,
   AdminTripSeason,
 } from '../../models/admin-trip.model';
 import { AdminTripCreateWizard } from './admin-trip-create/admin-trip-create';
+import { departureLabel, publicationLabels } from '../../../trips/models/trip.model';
 
 type AdminTripsPageView =
   | 'trip-manage'
@@ -50,12 +52,15 @@ type AdminTripsPageView =
   styleUrl: './admin-trips.scss',
 })
 export class AdminTripsPage {
+  readonly publicationLabels = publicationLabels;
+  readonly departureLabel = departureLabel;
   private readonly adminApi = inject(AdminService);
   private readonly router = inject(Router);
 
   readonly page = input.required<AdminTripsPageView>();
   readonly tripId = input<string | null>(null);
   readonly trips = signal<AdminTrip[]>([]);
+  readonly departures = signal<DepartureOption[]>([]);
   readonly conversions = signal<import('../../../../features/trips/models/trip.model').TripConversion[]>([]);
   readonly conversionsLoading = signal(false);
   readonly tripToEdit = signal<AdminTrip | null>(null);
@@ -87,6 +92,7 @@ export class AdminTripsPage {
   constructor() {
     effect(() => {
       if (this.page() === 'trip-list') void this.loadTrips();
+      if (this.page() === 'trip-create') void this.loadDepartures();
       const tripId = this.tripId();
       if (this.page() === 'trip-edit' && tripId) void this.loadTripForEdit(tripId);
       if (this.page() === 'trip-category-list') void this.loadCategories();
@@ -132,6 +138,7 @@ export class AdminTripsPage {
   }
 
   onTripCreated(trip: AdminTrip): void {
+    this.departures.update(items => [...items, trip]);
     this.error.set('');
     this.notice.set(`Viaje «${trip.title}» añadido correctamente.`);
   }
@@ -141,11 +148,20 @@ export class AdminTripsPage {
     void this.router.navigate(['/administracion/viajes/listado']);
   }
 
+  private async loadDepartures() {
+    try {
+      this.departures.set(await firstValueFrom(this.adminApi.departureOptions()));
+    } catch {
+      this.error.set('No se pudieron cargar las salidas para vincular fechas.');
+    }
+  }
+
   async loadTripForEdit(id: string): Promise<void> {
     this.tripEditLoading.set(true);
     this.error.set('');
     try {
       const trips = await firstValueFrom(this.adminApi.listTrips());
+      this.departures.set(trips.filter(item => item._id !== id));
       const trip = trips.find((item) => item._id === id);
       if (!trip) {
         this.tripToEdit.set(null);

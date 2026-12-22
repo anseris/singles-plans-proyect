@@ -15,6 +15,7 @@ import { GroupMembership } from '../models/group-membership.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
 import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
 import { Trip } from '../models/trip.model.js';
+import { migrateTrips } from '../services/trip-departures.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripCategory } from '../models/trip-category.model.js';
 import { TripSeason } from '../models/trip-season.model.js';
@@ -95,6 +96,7 @@ export async function connectDatabase(): Promise<void> {
   // Las reservas y los grupos anteriores al estado de cancelación se consideran activos.
   await Promise.all([
     Enrollment.updateMany({ status: { $exists: false } }, { $set: { status: 'active' } }),
+    migrateTrips(),
     Group.updateMany({ status: { $exists: false } }, { $set: { status: 'active' } })
   ]);
   console.log('Conectado a MongoDB.');

@@ -1,13 +1,14 @@
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Trip } from '../models/trip.model.js';
+import { published } from '../services/trip-departures.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { User } from '../models/user.model.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
 
-async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capacity: number }>(trips: T[]) {
+async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capacity: number; operation?: string | null }>(trips: T[]) {
   if (!trips.length) return [];
   const ids = trips.map(trip => trip._id);
   const [bookings, queues] = await Promise.all([
@@ -32,18 +33,26 @@ async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capaci
     return {
       ...trip,
       bookedCount: count?.confirmed ?? 0,
-      availableSeats: Math.max(0, trip.capacity - (count?.taken ?? 0) - reserved),
+      availableSeats: trip.operation === 'closed' || trip.operation === 'cancelled'
+        ? 0 : Math.max(0, trip.capacity - (count?.taken ?? 0) - reserved),
     };
   });
 }
 
 export async function listPublicTrips(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const trips = await Trip.find({ startsAt: { $gte: new Date() } })
+    const trips = await Trip.find({ ...published, startsAt: { $gte: new Date() } })
       .select('-createdBy')
       .sort({ startsAt: 1, createdAt: -1 })
       .lean();
-    res.json(await withAvailability(trips));
+    const counts = new Map<string, number>();
+    for (const trip of trips) {
+      const key = String(trip.seriesId ?? trip._id);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    res.json((await withAvailability(trips)).map(trip => ({
+      ...trip, departureCount: counts.get(String(trip.seriesId ?? trip._id)),
+    })));
   } catch (error) {
     next(error);
   }
@@ -55,7 +64,7 @@ export async function listFavoriteTrips(req: AuthenticatedRequest, res: Response
     res.status(404).json({ message: 'Usuario no encontrado.' });
     return;
   }
-  const trips = await Trip.find({ _id: { $in: user.favoriteTrips ?? [] } })
+  const trips = await Trip.find({ ...published, _id: { $in: user.favoriteTrips ?? [] } })
     .select('-createdBy')
     .sort({ startsAt: 1 })
     .lean();
@@ -64,7 +73,7 @@ export async function listFavoriteTrips(req: AuthenticatedRequest, res: Response
 
 export async function addFavoriteTrip(req: AuthenticatedRequest, res: Response): Promise<void> {
   const id = typeof req.params['id'] === 'string' ? req.params['id'] : '';
-  const trip = mongoose.isValidObjectId(id) ? await Trip.findById(id).select('_id').lean() : null;
+  const trip = mongoose.isValidObjectId(id) ? await Trip.findOne({ _id: id, ...published }).select('_id').lean() : null;
   if (!trip) {
     res.status(404).json({ message: 'No se encontró el viaje.' });
     return;
@@ -101,7 +110,7 @@ export async function shareTripByEmail(req: Request, res: Response): Promise<voi
     res.status(400).json({ message: 'Escribe una dirección de correo válida.' });
     return;
   }
-  const trip = await Trip.findById(id).select('title destination startsAt').lean();
+  const trip = await Trip.findOne({ _id: id, ...published }).select('title destination startsAt').lean();
   if (!trip) {
     res.status(404).json({ message: 'No se encontró el viaje.' });
     return;
@@ -130,15 +139,15 @@ export async function getPublicTrip(req: Request, res: Response, next: NextFunct
       return;
     }
 
-    const trip = await Trip.findById(id).select('-createdBy').lean();
+    const trip = await Trip.findOne({ _id: id, ...published }).select('-createdBy').lean();
     if (!trip) {
       res.status(404).json({ message: 'No se encontró el viaje.' });
       return;
     }
 
-    const [taken, confirmed, singleTaken, sharedTaken] = await Promise.all([
-      TripBooking.countDocuments({ trip: trip._id, status: { $in: ['active', 'pre_reserved'] } }),
-      TripBooking.countDocuments({ trip: trip._id, status: 'active' }),
+    const [others, singleTaken, sharedTaken] = await Promise.all([
+      Trip.find({ ...published, seriesId: trip.seriesId ?? trip._id, _id: { $ne: trip._id }, startsAt: { $gt: new Date() } })
+        .select('startsAt endsAt price capacity origin modality operation').sort({ startsAt: 1 }).lean(),
       TripBooking.countDocuments({ trip: trip._id, status: { $in: ['active', 'pre_reserved'] }, 'room.type': 'single' }),
       TripBooking.countDocuments({ trip: trip._id, status: { $in: ['active', 'pre_reserved'] }, 'room.type': 'shared' }),
     ]);
@@ -157,7 +166,8 @@ export async function getPublicTrip(req: Request, res: Response, next: NextFunct
           },
         }
       : { enabled: false, single: { supplement: 0, available: 0, remaining: 0 }, shared: { supplement: 0, available: 0, remaining: 0 } };
-    res.json({ ...trip, rooming, bookedCount: confirmed, availableSeats: Math.max(0, trip.capacity - taken) });
+    const [current, ...departures] = await withAvailability([trip, ...others]);
+    res.json({ ...current, rooming, departures });
   } catch (error) {
     next(error);
   }

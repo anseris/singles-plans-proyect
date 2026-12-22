@@ -5,6 +5,7 @@ import { SinglesPlansFacade } from '../../../core/application/singles-plans.faca
 import { TripsService } from '../../../features/trips/data-access/trips.service';
 
 export interface WaitlistStatus {
+  waitOnly?: boolean;
   available: boolean;
   full: boolean;
   enrolled: boolean;

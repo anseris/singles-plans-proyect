@@ -74,6 +74,7 @@ const tripBookingSchema = new Schema(
     roomTotal: { type: Number, min: 0, default: 0 },
     totalPrice: { type: Number, min: 0, required: true },
     paymentCancelled: { type: Boolean, select: false },
+    departureNoticeId: { type: Schema.Types.ObjectId, select: false },
     paymentChecked: { type: Boolean, select: false },
     paymentArchived: { type: Boolean, select: false },
     receiptId: { type: Schema.Types.ObjectId, select: false },

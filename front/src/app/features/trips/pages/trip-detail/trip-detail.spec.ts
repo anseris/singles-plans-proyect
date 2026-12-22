@@ -86,6 +86,21 @@ describe('TripDetailPage', () => {
     return fixture;
   }
 
+  it('muestra otras fechas y bloquea la inscripción a una salida cancelada', async () => {
+    const fixture = await render({
+      ...sampleTrip, operation: 'cancelled', origin: 'Origen de prueba', modality: 'Circuito',
+      departures: [{ _id: 'trip-2', startsAt: '2027-08-03T08:00:00Z', endsAt: '2027-08-05T18:00:00Z',
+        price: 180, availableSeats: 2, operation: 'confirmed' }],
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Salida cancelada');
+    expect(page.textContent).toContain('Origen de prueba');
+    expect(page.textContent).toContain('Circuito');
+    expect(page.querySelector('nav a')?.getAttribute('href')).toBe('/viajes/detalles/trip-2');
+    expect(page.querySelector('app-waitlist')).toBeNull();
+    expect(page.textContent).not.toContain('Apuntarme');
+  });
+
   it('muestra la reserva y las condiciones antes de cancelar', async () => {
     const fixture = await render(
       { ...sampleTrip, cancellationPolicy: '<p>Hasta siete días antes</p>' },

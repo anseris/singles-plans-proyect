@@ -3,7 +3,10 @@ import { WaitlistService } from '../../../../shared/components/waitlist/waitlist
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { departureLabel, isClosed } from '../../models/trip.model';
 import { RichText } from '../../../../shared/components/rich-text/rich-text';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
 import { BookingBadge } from '../../components/booking-badge/booking-badge';
@@ -39,11 +42,14 @@ interface TripRoomOptionView extends TripRoomOption {
 @Component({
   selector: 'app-trip-detail',
   providers: [WaitlistService],
-  imports: [Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
+  imports: [DatePipe, Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })
 export class TripDetailPage {
+  readonly departureLabel = departureLabel;
+  readonly isClosed = isClosed;
+  private revision = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly tripsApi = inject(TripsService);
@@ -111,6 +117,7 @@ export class TripDetailPage {
     const trip = this.trip();
     if (!trip) return '';
     const left = trip.availableSeats;
+    if (isClosed(trip) || trip.operation === 'waitlist') return departureLabel(trip);
     if (left === undefined) return `${trip.capacity} plazas`;
     return left > 0
       ? `${left} de ${trip.capacity} plazas disponibles`
@@ -227,8 +234,28 @@ export class TripDetailPage {
   );
   readonly totalLabel = computed(() => this.formatPrice(this.totalPrice()));
 
-  async ngOnInit(): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('id');
+  constructor() {
+    (this.route.paramMap ?? of(this.route.snapshot.paramMap)).pipe(takeUntilDestroyed())
+      .subscribe(params => void this.loadDeparture(params.get('id')));
+  }
+
+  private async loadDeparture(id: string | null) {
+    const revision = ++this.revision;
+    this.loading.set(true);
+    this.trip.set(null);
+    this.error.set('');
+    this.cancelOpen.set(false);
+    this.cancelError.set('');
+    this.cancelled.set(false);
+    this.interested.set(false);
+    this.interestNotice.set('');
+    this.activeTab.set(null);
+    this.activeMoreInfo.set(null);
+    this.openDay.set(0);
+    this.selectedInsuranceId.set(null);
+    this.selectedBusStopIndex.set(null);
+    this.busEnabled.set(false);
+    this.selectedRoomType.set(null);
     if (!id) {
       this.error.set('No se encontró el viaje.');
       this.loading.set(false);
@@ -237,18 +264,20 @@ export class TripDetailPage {
 
     try {
       const trip = await firstValueFrom(this.tripsApi.getPublic(id));
+      if (revision !== this.revision) return;
       this.trip.set(trip);
       void firstValueFrom(this.tripsApi.myInterests())
-        .then((ids) => this.interested.set(ids.includes(trip._id)))
+        .then((ids) => { if (revision === this.revision) this.interested.set(ids.includes(trip._id)); })
         .catch(() => undefined);
     } catch (error) {
+      if (revision !== this.revision) return;
       this.error.set(
         error instanceof HttpErrorResponse && error.status === 404
           ? 'No se encontró el viaje.'
           : 'No se pudo cargar el viaje. Inténtalo de nuevo más tarde.',
       );
     } finally {
-      this.loading.set(false);
+      if (revision === this.revision) this.loading.set(false);
     }
   }
 
@@ -319,7 +348,7 @@ export class TripDetailPage {
 
   startBooking(offerId?: string): void {
     const trip = this.trip();
-    if (!trip) return;
+    if (!trip || isClosed(trip) || (trip.operation === 'waitlist' && !offerId)) return;
 
     const insuranceIds = this.selectedInsurances().map((insurance) => insurance.id);
     const busStopIndex = this.selectedBusStopIndex();

@@ -27,7 +27,7 @@
       (onClick)="queue.change('DELETE')"
     />
   } @else if (state.full && !state.enrolled) {
-    <p role="status">Aforo completo</p>
+    <p role="status">{{ state.waitOnly ? 'Las plazas se ofrecen por orden de solicitud.' : 'Aforo completo' }}</p>
     @if (kind() === 'events') {
       <p>Si alguien se desapunta y te toca, tu asistencia se confirmará automáticamente.</p>
     }

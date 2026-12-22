@@ -21,7 +21,6 @@ import { followViews } from './features/account/models/follow.model';
 import { FollowsPage } from './features/account/pages/follows/follows';
 import { MessagesPage } from './features/messages/pages/messages-page/messages-page';
 import { TripBookingPage } from './features/trips/pages/trip-booking/trip-booking';
-import { TripDetailPage } from './features/trips/pages/trip-detail/trip-detail';
 
 export const routes: Routes = [
   {
@@ -60,7 +59,7 @@ export const routes: Routes = [
   })),
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
   { path: 'viajes/detalles/:id/inscripcion', component: TripBookingPage },
-  { path: 'viajes/detalles/:id', component: TripDetailPage },
+  { path: 'viajes/detalles/:id', loadComponent: () => import('./features/trips/pages/trip-detail/trip-detail').then(m => m.TripDetailPage) },
   { path: 'viajes', component: EventsList, data: { section: 'trips' } },
   { path: 'eventos/todos', component: AllEventsPage },
   { path: 'eventos/crear/pago', component: GroupPaymentPage, data: { paymentMode: 'event' } },

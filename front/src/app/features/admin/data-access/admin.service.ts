@@ -165,6 +165,10 @@ export class AdminService {
     return this.http.delete<void>(`/api/admin/avatars/${encodeURIComponent(id)}`);
   }
 
+  departureOptions() {
+    return this.http.get<Pick<AdminTrip, '_id' | 'title' | 'startsAt' | 'seriesId'>[]>('/api/admin/trips?summary=1');
+  }
+
   listTrips(): Observable<AdminTrip[]> {
     return this.http.get<AdminTrip[]>('/api/admin/trips');
   }

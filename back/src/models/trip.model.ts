@@ -1,4 +1,4 @@
-import { Schema, model } from 'mongoose';
+import { Schema, Types, model } from 'mongoose';
 
 const imageField = { type: String, trim: true, maxlength: 8_000_000, default: '' };
 const richTextField = { type: String, trim: true, maxlength: 20_000, default: '' };
@@ -98,8 +98,16 @@ const ageRangeSchema = new Schema(
   { _id: false },
 );
 
+export const publications = ['draft', 'published', 'archived'] as const;
+export const operations = ['pending', 'confirmed', 'waitlist', 'closed', 'cancelled'] as const;
+
 const tripSchema = new Schema(
   {
+    publication: { type: String, enum: publications, default: 'published', required: true },
+    operation: { type: String, enum: operations },
+    modality: { type: String, trim: true, maxlength: 100 },
+    origin: { type: String, trim: true, maxlength: 160 },
+    seriesId: { type: Schema.Types.ObjectId, default: () => new Types.ObjectId() },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, required: true, trim: true, maxlength: 20_000 },
     category: { type: String, trim: true, maxlength: 80, default: '' },
@@ -129,5 +137,8 @@ const tripSchema = new Schema(
 );
 
 tripSchema.index({ startsAt: 1 });
+tripSchema.index({ seriesId: 1, startsAt: 1 }, {
+  unique: true, partialFilterExpression: { seriesId: { $type: 'objectId' } },
+});
 
 export const Trip = model('Trip', tripSchema);

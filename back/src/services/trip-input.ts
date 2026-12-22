@@ -4,6 +4,8 @@ import {
   sanitizeDescription,
 } from './description.js';
 
+import { operations, publications } from '../models/trip.model.js';
+
 const MAX_IMAGE_LENGTH = 8_000_000;
 const MAX_TRIP_DAYS = 60;
 const MAX_BUS_STOPS = 30;
@@ -17,6 +19,10 @@ function tripDayCount(startsAt: Date, endsAt: Date): number {
 }
 
 export interface TripInputFields {
+  publication?: typeof publications[number];
+  operation?: typeof operations[number] | null;
+  origin?: string;
+  modality?: string;
   title: string;
   description: string;
   category: string;
@@ -73,6 +79,23 @@ export function parseTripInput(input: Record<string, unknown>): {
   fields: TripInputFields;
 } {
   let valid = true;
+  const extra: Partial<Pick<TripInputFields, 'publication' | 'operation' | 'origin' | 'modality'>> = {};
+  if ('publication' in input) {
+    const value = publications.find(key => input.publication === key);
+    if (value) extra.publication = value;
+    else valid = false;
+  }
+  if ('operation' in input) {
+    const value = operations.find(key => input.operation === key);
+    if (value || input.operation === null) extra.operation = value ?? null;
+    else valid = false;
+  }
+  for (const key of ['origin', 'modality'] as const) {
+    if (!(key in input)) continue;
+    const value = input[key];
+    if (typeof value !== 'string' || value.trim().length > (key === 'origin' ? 160 : 100)) valid = false;
+    else extra[key] = value.trim();
+  }
 
   const text = (value: unknown, maxLength: number, required = false): string => {
     if (typeof value !== 'string') {
@@ -362,6 +385,7 @@ export function parseTripInput(input: Record<string, unknown>): {
   return {
     valid,
     fields: {
+      ...extra,
       title,
       description,
       category,

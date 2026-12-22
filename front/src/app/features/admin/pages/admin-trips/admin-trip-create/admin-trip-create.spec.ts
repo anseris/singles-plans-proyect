@@ -120,6 +120,18 @@ describe('AdminTripCreateWizard', () => {
     expect(updateTrip).not.toHaveBeenCalled();
   });
 
+  it('prepara otra salida vinculada sin heredar fechas ni confirmación operativa', () => {
+    const { wizard } = setup();
+    wizard.draft = { ...createdTrip, operation: 'confirmed' };
+    wizard.createdTrip.set(createdTrip);
+    wizard.addDeparture();
+    expect(wizard.draft.linkedTripId).toBe(createdTrip._id);
+    expect(wizard.draft.operation).toBeNull();
+    expect(wizard.draft.startsAt).toBe('');
+    expect(wizard.draft.endsAt).toBe('');
+    expect(wizard.createdTrip()).toBeNull();
+  });
+
   it('mantiene el avance secuencial al crear un viaje', () => {
     const { wizard } = setup();
     wizard.goToStep(9);

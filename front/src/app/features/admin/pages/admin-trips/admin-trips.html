@@ -18,12 +18,12 @@
   }
 
   @if (page() === 'trip-create') {
-    <app-admin-trip-create (created)="onTripCreated($event)" />
+    <app-admin-trip-create [departures]="departures()" (created)="onTripCreated($event)" />
   } @else if (page() === 'trip-edit') {
     @if (tripEditLoading()) {
       <div class="empty-state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><p>Cargando viaje...</p></div>
     } @else if (tripToEdit(); as trip) {
-      <app-admin-trip-create [trip]="trip" (updated)="onTripUpdated($event)" />
+      <app-admin-trip-create [trip]="trip" [departures]="departures()" (updated)="onTripUpdated($event)" />
     }
   } @else if (page() === 'trip-manage' || page() === 'trip-categories' || page() === 'trip-seasons' || page() === 'trip-insurances') {
     <section class="trip-management-grid" [attr.aria-label]="page() === 'trip-manage' ? 'Gestión de viajes' : page() === 'trip-categories' ? 'Gestión de categorías' : page() === 'trip-seasons' ? 'Gestión de épocas del año' : 'Gestión de seguros'">
@@ -302,14 +302,16 @@
               }
               <div class="admin-trip-copy">
                 <h3>{{ trip.title }}</h3>
+                <p>{{ publicationLabels[trip.publication ?? 'published'] }} · {{ departureLabel(trip) || 'Operación sin indicar' }}</p>
+                @if (trip.modality) { <small>{{ trip.modality }}</small> }
                 @if (trip.category) {
                   <span class="admin-trip-category">{{ trip.category }}</span>
                 }
-                <p><i class="pi pi-map-marker" aria-hidden="true"></i> {{ trip.destination }}</p>
+                <p><i class="pi pi-map-marker" aria-hidden="true"></i> {{ trip.origin ? trip.origin + ' → ' : '' }}{{ trip.destination }}</p>
                 <p><i class="pi pi-calendar" aria-hidden="true"></i> {{ formatDate(trip.startsAt) }} – {{ formatDate(trip.endsAt) }}</p>
                 <small>{{ trip.price | number:'1.2-2' }} € por persona · {{ trip.capacity }} plazas</small>
               </div>
-              <a class="icon-action" [routerLink]="['/viajes/detalles', trip._id]" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Ver viaje ' + trip.title">
+              <a class="icon-action" [routerLink]="trip.publication && trip.publication !== 'published' ? null : ['/viajes/detalles', trip._id]" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Ver viaje ' + trip.title" [style.visibility]="trip.publication && trip.publication !== 'published' ? 'hidden' : null">
                 <i class="pi pi-eye" aria-hidden="true"></i>
               </a>
               <a class="icon-action" [routerLink]="['/administracion/viajes/editar', trip._id]" [attr.aria-label]="'Editar viaje ' + trip.title">

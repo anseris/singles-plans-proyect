@@ -66,7 +66,28 @@ export interface TripCoordinatorContact {
   email: string;
 }
 
+export const publicationLabels = { draft: 'Borrador', published: 'Publicada', archived: 'Archivada' };
+export const operationLabels = {
+  pending: 'Pendiente de confirmación', confirmed: 'Confirmada', waitlist: 'Lista de espera',
+  closed: 'Inscripciones cerradas', cancelled: 'Salida cancelada',
+};
+
+export function departureLabel(trip: Pick<TripItem, 'operation'>) {
+  return trip.operation ? operationLabels[trip.operation] : '';
+}
+
+export function isClosed(trip: Pick<TripItem, 'operation'>) {
+  return trip.operation === 'cancelled' || trip.operation === 'closed';
+}
+
 export interface TripItem {
+  seriesId?: string;
+  publication?: keyof typeof publicationLabels;
+  operation?: keyof typeof operationLabels | null;
+  origin?: string;
+  modality?: string;
+  departureCount?: number;
+  departures?: Pick<TripItem, '_id' | 'startsAt' | 'endsAt' | 'price' | 'origin' | 'modality' | 'operation' | 'availableSeats'>[];
   _id: string;
   title: string;
   description: string;

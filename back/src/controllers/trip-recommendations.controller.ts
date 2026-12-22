@@ -5,6 +5,7 @@ import { Event } from '../models/event.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
+import { bookable } from '../services/trip-departures.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripInterest } from '../models/trip-interest.model.js';
@@ -104,7 +105,7 @@ export async function listRecommendedTrips(req: AuthenticatedRequest, res: Respo
 
   const now = new Date();
   const [trips, myInterests, myBookings] = await Promise.all([
-    Trip.find({ startsAt: { $gte: now } }).select('-createdBy -coordinatorContact').sort({ startsAt: 1 }).lean(),
+    Trip.find({ ...bookable, startsAt: { $gte: now } }).select('-createdBy -coordinatorContact').sort({ startsAt: 1 }).lean(),
     TripInterest.find({ user: userId }).select('trip').lean(),
     TripBooking.find({ user: userId, status: { $in: ['active', 'pre_reserved'] } }).select('trip status').lean(),
   ]);
@@ -142,7 +143,7 @@ export async function expressTripInterest(req: AuthenticatedRequest, res: Respon
     res.status(404).json({ message: 'No se encontró el viaje.' });
     return;
   }
-  const trip = await Trip.findById(id).select('_id startsAt').lean();
+  const trip = await Trip.findOne({ _id: id, ...bookable }).select('_id startsAt').lean();
   if (!trip) {
     res.status(404).json({ message: 'No se encontró el viaje.' });
     return;

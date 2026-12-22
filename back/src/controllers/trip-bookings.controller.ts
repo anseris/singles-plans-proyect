@@ -4,6 +4,7 @@ import type { NextFunction, Response } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { TripBooking } from '../models/trip-booking.model.js';
+import { published } from '../services/trip-departures.js';
 import { Trip } from '../models/trip.model.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -151,9 +152,13 @@ export async function createTripBooking(
       return;
     }
 
-    const trip = await Trip.findById(id);
+    const trip = await Trip.findOne({ _id: id, ...published });
     if (!trip) {
       res.status(404).json({ message: 'No se encontró el viaje.' });
+      return;
+    }
+    if (trip.operation === 'cancelled' || trip.operation === 'closed') {
+      res.status(409).json({ message: 'Esta salida no admite nuevas reservas.' });
       return;
     }
     if (trip.startsAt.getTime() <= Date.now()) {
@@ -311,7 +316,7 @@ export async function createTripBooking(
               : preReserve ? { status: { $ne: 'active' as const } } : {}),
           },
           {
-            $unset: { paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
+            $unset: { departureNoticeId: 1, paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1, receiptId: 1, receiptRecipient: 1, receiptRead: 1 },
             $set: {
               status: preReserve ? 'pre_reserved' : 'active',
               paidAt: preReserve ? null : new Date(),

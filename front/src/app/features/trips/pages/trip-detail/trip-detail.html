@@ -74,7 +74,9 @@
           </div>
 
           <div class="trip-detail-meta">
-            <span><i class="pi pi-map-marker"></i>{{ item.destination }}</span>
+            <span><i class="pi pi-map-marker"></i>{{ item.origin ? item.origin + ' → ' : '' }}{{ item.destination }}</span>
+            @if (item.modality) { <span>{{ item.modality }}</span> }
+            @if (item.operation === 'confirmed' || item.operation === 'pending') { <strong>{{ departureLabel(item) }}</strong> }
             <span><i class="pi pi-calendar"></i>{{ dateRange() }}</span>
             <span>
               <i class="pi pi-sun"></i>{{ item.days }} {{ item.days === 1 ? 'día' : 'días' }}
@@ -95,6 +97,20 @@
               </span>
             }
           </div>
+          @if (item.departures?.length) {
+            <nav aria-label="Otras salidas del viaje">
+              <strong>Otras fechas</strong>
+              @for (other of item.departures; track other._id) {
+                <p><a [routerLink]="['/viajes/detalles', other._id]">
+                  {{ other.startsAt | date:'dd/MM/yyyy HH:mm' }} – {{ other.endsAt | date:'dd/MM/yyyy' }}
+                  · {{ formatPrice(other.price) }}
+                  @if (other.origin) { · {{ other.origin }} }
+                  @if (other.operation) { · {{ departureLabel(other) }} }
+                  @if (!isClosed(other) && other.operation !== 'waitlist') { · {{ other.availableSeats }} plazas libres }
+                </a></p>
+              }
+            </nav>
+          }
         </header>
 
         <div class="trip-detail-description">
@@ -463,6 +479,8 @@
           </p>
           <strong>{{ formatPrice(booked.totalPrice) }}</strong>
           <p-button label="Cancelar reserva" severity="danger" (onClick)="cancelOpen.set(true)" />
+        } @else if (isClosed(item)) {
+          <strong>{{ departureLabel(item) }}</strong>
         } @else {
           <div class="trip-booking-base">
             <span>Precio base<small>por persona</small></span>
@@ -518,7 +536,7 @@
           @if (interestNotice()) {
             <p class="trip-interest-note" aria-live="polite">{{ interestNotice() }}</p>
           }
-          <app-waitlist kind="trips" [planId]="item._id" (accept)="startBooking()">
+          <app-waitlist kind="trips" [planId]="item._id" (accept)="startBooking($event)">
             <p-button
               label="Apuntarme"
               icon="pi pi-arrow-right"
@@ -538,6 +556,8 @@
       @if (booking(); as booked) {
         <strong>{{ formatPrice(booked.totalPrice) }}</strong>
         <p-button label="Cancelar reserva" severity="danger" (onClick)="cancelOpen.set(true)" />
+      } @else if (isClosed(item)) {
+        <strong>{{ departureLabel(item) }}</strong>
       } @else if (!mine.isLoading() && !mine.error()) {
         <div>
           <small>Total por persona</small>

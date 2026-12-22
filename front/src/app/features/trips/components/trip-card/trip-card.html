@@ -34,14 +34,19 @@
       <app-booking-badge [pending]="reservation.status === 'pre_reserved'" />
     }
     <h3>{{ trip().title }}</h3>
-    <p class="trip-card-location"><i class="pi pi-map-marker"></i>{{ trip().destination }}</p>
+    <p class="trip-card-location"><i class="pi pi-map-marker"></i>{{ trip().origin ? trip().origin + ' → ' : '' }}{{ trip().destination }}</p>
+    @if (trip().modality) { <span>{{ trip().modality }}</span> }
+    @if (trip().operation) { <strong>{{ departureLabel(trip()) }}</strong> }
+    @if ((trip().departureCount ?? 0) > 1) {
+      <a [routerLink]="['/viajes/detalles', trip()._id]">Ver las {{ trip().departureCount }} fechas</a>
+    }
     <p class="trip-card-dates"><i class="pi pi-calendar"></i>{{ dateRange() }}</p>
     <p class="trip-card-attendees">
       <i class="pi pi-users"></i>{{ attendeesLabel() }}
     </p>
-    @if (full()) {
+    @if (!isClosed(trip()) && (full() || trip().operation === 'waitlist')) {
       <div class="trip-card-full">
-        <strong>Completo</strong>
+        @if (trip().operation !== 'waitlist') { <strong>Completo</strong> }
         @if (!booking()) {
           <a [routerLink]="['/viajes/detalles', trip()._id]">Apúntate a la lista de espera</a>
         }

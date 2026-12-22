@@ -332,7 +332,14 @@ export class TripBookingPage implements OnInit {
 
   private async loadTrip(id: string): Promise<void> {
     try {
-      this.trip.set(await firstValueFrom(this.tripsApi.getPublic(id)));
+      const trip = await firstValueFrom(this.tripsApi.getPublic(id));
+      if (trip.operation === 'closed' || trip.operation === 'cancelled') {
+        this.error.set('Esta salida no admite reservas.');
+      } else if (trip.operation === 'waitlist' && !this.route.snapshot.queryParamMap.get('oferta')) {
+        this.error.set('Acepta primero una plaza en la lista de espera de esta salida.');
+      } else {
+        this.trip.set(trip);
+      }
     } catch (error) {
       this.error.set(
         error instanceof HttpErrorResponse && error.status === 404

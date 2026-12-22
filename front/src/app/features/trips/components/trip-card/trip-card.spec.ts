@@ -46,6 +46,16 @@ describe('TripCard', () => {
     }).compileComponents();
   });
 
+  it('distingue una salida cerrada del aforo completo y enlaza las fechas', () => {
+    const fixture = TestBed.createComponent(TripCard);
+    fixture.componentRef.setInput('trip', { ...sampleTrip, availableSeats: 0, operation: 'closed', departureCount: 3 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Inscripciones cerradas');
+    expect(fixture.nativeElement.textContent).toContain('Ver las 3 fechas');
+    expect(fixture.nativeElement.textContent).not.toContain('Completo');
+    expect(fixture.nativeElement.querySelector('.trip-card-full')).toBeNull();
+  });
+
   it('enlaza a la lista desde la ficha cuando se agotan las plazas', () => {
     const fixture = TestBed.createComponent(TripCard);
     const card = fixture.nativeElement as HTMLElement;

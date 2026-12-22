@@ -114,7 +114,7 @@ export function tokenFor(user: { _id: unknown; role: string }): string {
 }
 
 interface ApiOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   token?: string;
   body?: unknown;
   form?: FormData;

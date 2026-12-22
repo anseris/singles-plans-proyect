@@ -33,6 +33,7 @@ import {
   sanitizeDescription,
 } from '../services/description.js';
 import { parseTripInput } from '../services/trip-input.js';
+import { cancelDeparture, duplicateDeparture, resolveSeries } from '../services/trip-departures.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { PlanSettings } from '../models/plan-settings.model.js';
 import { UserReport } from '../models/user-report.model.js';
@@ -612,9 +613,10 @@ export async function restoreEvent(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function listTrips(_req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function listTrips(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const trips = await Trip.find().select('+coordinatorContact').sort({ startsAt: 1, createdAt: -1 }).lean();
+    const trips = await Trip.find().select(req.query.summary === '1' ? 'title startsAt seriesId' : '+coordinatorContact')
+      .sort({ startsAt: 1, createdAt: -1 }).lean();
     res.json(trips);
   } catch (error) {
     next(error);
@@ -628,12 +630,16 @@ export async function createTrip(req: AuthenticatedRequest, res: Response, next:
       res.status(400).json({ message: 'Revisa el nombre, destino, descripción, fechas, precio, plazas y el resto de datos del viaje.' });
       return;
     }
+    const series = await resolveSeries(req.body.linkedTripId);
+    if (!series) return void res.status(400).json({ message: 'Selecciona una salida existente para vincularla.' });
     const trip = await Trip.create({
+      ...series,
       ...input.fields,
       createdBy: req.auth?.userId,
     });
     res.status(201).json(trip);
   } catch (error) {
+    if (duplicateDeparture(error)) return void res.status(409).json({ message: 'Ya hay una salida vinculada con esa fecha y hora.' });
     next(error);
   }
 }
@@ -650,14 +656,22 @@ export async function updateTrip(req: Request, res: Response, next: NextFunction
       res.status(400).json({ message: 'Revisa el nombre, destino, descripción, fechas, precio, plazas y el resto de datos del viaje.' });
       return;
     }
+    const series = await resolveSeries(req.body.linkedTripId, String(id));
+    if (!series) return void res.status(400).json({ message: 'Selecciona otra salida existente para vincularla.' });
     const trip = await updatePlan('trips', String(id), input.fields.capacity,
-      () => Trip.findByIdAndUpdate(id, input.fields, { new: true, runValidators: true }).select('+coordinatorContact').exec());
+      async () => {
+        const saved = await Trip.findByIdAndUpdate(id, { ...input.fields, ...series },
+          { new: true, runValidators: true }).select('+coordinatorContact');
+        if (saved?.operation === 'cancelled') await cancelDeparture(saved._id);
+        return saved;
+      });
     if (!trip) {
       res.status(404).json({ message: 'No se encontró el viaje.' });
       return;
     }
     res.json(trip);
   } catch (error) {
+    if (duplicateDeparture(error)) return void res.status(409).json({ message: 'Ya hay una salida vinculada con esa fecha y hora.' });
     if (error instanceof SeatConflict) {
       res.status(409).json({ message: error.message });
       return;

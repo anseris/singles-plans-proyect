@@ -43,11 +43,20 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
       }).lean(),
   ]);
   const { settings, zone } = preferences(user);
+  const cancelledTrips = await TripBooking.find({ user: receiptRecipient, status: 'cancelled',
+    departureNoticeId: { $exists: true } }).select('departureNoticeId trip')
+    .populate<{ trip: { title: string; startsAt: Date } | null }>('trip', 'title startsAt').lean();
   const now = new Date();
   const show = user && !user.deactivatedAt && !silent(settings, zone, now);
   const scheduled = show && (settings.eventReminderBell || settings.eventChangeBell)
     ? await eventNotices(receiptRecipient, now, 'Read') : [];
   res.json([
+    ...cancelledTrips.map(item => ({
+      id: item.departureNoticeId, read: false, title: 'Salida cancelada · ' + (item.trip?.title ?? 'Viaje'),
+      message: 'Se ha cancelado tu reserva para la salida del ' +
+        (item.trip?.startsAt.toLocaleString('es-ES', { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' }) ?? 'viaje') +
+        '. No se ha realizado ningún reembolso automático.',
+    })),
     ...scheduled.filter(item => settings[`${item.kind}Bell`]).map(item => displayEventNotice(item, zone)),
     ...(user && !user.deactivatedAt ? tickets : []).map(ticket => ({
       id: ticket._id, support: true, read: false, title: 'Incidencia resuelta',
@@ -85,6 +94,9 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
     return;
   }
   if (action === 'read') {
+    const departure = await TripBooking.updateOne({ user: req.auth!.userId, departureNoticeId: id },
+      { $unset: { departureNoticeId: 1 } }, { timestamps: false });
+    if (departure.modifiedCount) return res.json({ ok: true });
     const ticket = await SupportTicket.updateOne({ _id: id, owner: req.auth!.userId, unread: true },
       { $unset: { unread: 1 } }, { timestamps: false });
     if (ticket.modifiedCount) return res.json({ ok: true });

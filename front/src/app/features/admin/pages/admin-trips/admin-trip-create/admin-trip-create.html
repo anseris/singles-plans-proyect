@@ -22,13 +22,14 @@
         <div>
           <p class="eyebrow">{{ trip() ? 'VIAJE ACTUALIZADO' : 'VIAJE AÑADIDO' }}</p>
           <h2>{{ savedTrip.title }}</h2>
-          <p>El viaje se ha {{ trip() ? 'actualizado correctamente' : 'guardado correctamente y ya forma parte del catálogo de viajes' }}.</p>
+          <p>Salida guardada correctamente. {{ savedTrip.publication === 'published' ? 'Ficha publicada.' : 'Ficha fuera del catálogo público.' }}</p>
         </div>
         <div class="trip-success-actions">
           <a class="trip-secondary-action" routerLink="/administracion/viajes/listado">
             Volver a los viajes
           </a>
           @if (!trip()) {
+            <button type="button" class="trip-secondary-action" (click)="addDeparture()">Añadir otra salida de este viaje</button>
             <button type="button" class="trip-text-action" (click)="startAnotherTrip()">
             <i class="pi pi-plus" aria-hidden="true"></i> Añadir otro viaje
             </button>
@@ -50,7 +51,50 @@
             <label>Destino
               <input pInputText name="destination" [(ngModel)]="draft.destination" maxlength="160" required placeholder="Ciudad o lugar" />
             </label>
+            <label>Origen
+              <input pInputText name="origin" [(ngModel)]="draft.origin" maxlength="160" placeholder="Lugar de salida, si se conoce" />
+            </label>
+            <label>Modalidad
+              <input pInputText name="modality" [(ngModel)]="draft.modality" maxlength="100" placeholder="Ej. Circuito en grupo" />
+            </label>
+            <label>Publicación de esta salida
+              <select name="publication" [(ngModel)]="draft.publication">
+                <option value="draft">Borrador</option>
+                <option value="published">Publicada</option>
+                <option value="archived">Archivada</option>
+              </select>
+            </label>
+            <label>Estado operativo
+              <select name="operation" [(ngModel)]="draft.operation">
+                <option [ngValue]="null">Sin indicar</option>
+                <option value="pending">Pendiente de confirmación</option>
+                <option value="confirmed">Confirmada</option>
+                <option value="waitlist">Lista de espera</option>
+                <option value="closed">Inscripciones cerradas</option>
+                <option value="cancelled">Salida cancelada</option>
+              </select>
+            </label>
+            @if (draft.operation === 'cancelled') {
+              <p class="trip-field-wide" role="alert">Al guardar se cancelarán todas las reservas y prerreservas de esta salida, sin reembolso automático. Las demás fechas no cambiarán.</p>
+            }
 
+            @if (departures().length) {
+              <label class="trip-field-wide">Fechas vinculadas
+                <select name="linkedTripId" [(ngModel)]="draft.linkedTripId">
+                  <option [ngValue]="undefined">{{ linked().length ? 'Mantener las fechas vinculadas' : 'Viaje independiente' }}</option>
+                  @if (linked().length) { <option value="">Separar esta salida del resto</option> }
+                  @for (option of departures(); track option._id) {
+                    @if (!trip()?.seriesId || option.seriesId !== trip()?.seriesId) {
+                      <option [value]="option._id">{{ option.title }} · {{ formatDate(option.startsAt) }}</option>
+                    }
+                  }
+                </select>
+                <small class="trip-help">Selecciona otra salida del mismo viaje. Cada fecha conserva sus plazas, precio y reservas.</small>
+                @for (other of linked(); track other._id) {
+                  <small>{{ other.title }} · {{ formatDate(other.startsAt) }}</small>
+                }
+              </label>
+            }
             <label class="trip-field-wide">Intereses relacionados (separados por comas)
               <input pInputText name="interests" [(ngModel)]="interestsText" maxlength="400" placeholder="Ej. senderismo, playa, gastronomía" />
               <small class="trip-help">Sirven para recomendar esta escapada a miembros de grupos activos con intereses afines. No envía avisos.</small>

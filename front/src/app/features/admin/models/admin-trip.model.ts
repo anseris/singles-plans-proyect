@@ -16,7 +16,8 @@ export type AdminTripAgeRange = TripAgeRange;
 export type AdminTripBusStop = TripBusStop;
 export type AdminTripBus = TripBus;
 export type AdminTrip = Omit<TripItem, 'rooming'> & { rooming: TripRooming };
-export type CreateAdminTripInput = Omit<AdminTrip, '_id' | 'createdAt'>;
+export type CreateAdminTripInput = Omit<AdminTrip, '_id' | 'createdAt'> & { linkedTripId?: string };
+export type DepartureOption = Pick<AdminTrip, '_id' | 'title' | 'startsAt' | 'seriesId'>;
 
 export interface AdminTripCategory {
   _id: string;

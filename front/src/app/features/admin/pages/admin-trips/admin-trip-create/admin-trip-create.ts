@@ -13,6 +13,7 @@ import type { PhotonPlaceSuggestion } from '../../../../events/models/photon.typ
 import { AdminService } from '../../../data-access/admin.service';
 import type {
   AdminTrip,
+  DepartureOption,
   AdminTripBusStop,
   AdminTripCategory,
   AdminTripHotel,
@@ -103,6 +104,7 @@ function emptyBusStop(): AdminTripBusStop {
 
 function emptyTrip(): CreateAdminTripInput {
   return {
+    publication: 'published', operation: null, modality: '', origin: '',
     title: '',
     description: '',
     category: '',
@@ -211,6 +213,9 @@ export class AdminTripCreateWizard {
   readonly created = output<AdminTrip>();
   readonly updated = output<AdminTrip>();
   readonly trip = input<AdminTrip | null>(null);
+  readonly departures = input<DepartureOption[]>([]);
+  readonly linked = computed(() => this.departures().filter(item =>
+    !!item.seriesId && item.seriesId === this.trip()?.seriesId));
 
   draft = emptyTrip();
   busStopDraft = emptyBusStop();
@@ -376,7 +381,7 @@ export class AdminTripCreateWizard {
   onDatesChanged(): void {
     const count = tripDayCount(this.draft.startsAt, this.draft.endsAt);
     this.dayCount.set(count);
-    if (!count && this.trip()) return;
+    if (!count && (this.trip() || this.draft.linkedTripId)) return;
     this.syncItinerary();
     this.currentDayIndex.update((index) => Math.min(index, Math.max(0, count - 1)));
   }
@@ -562,8 +567,21 @@ export class AdminTripCreateWizard {
     this.ageRangeEnabled.set(enabled);
   }
 
+  addDeparture(): void {
+    const saved = this.createdTrip();
+    if (!saved || this.trip()) return;
+    this.draft = { ...this.draft, linkedTripId: saved._id, startsAt: '', endsAt: '', operation: null };
+    this.createdTrip.set(null);
+    this.currentStepIndex.set(0);
+    this.maxStepReached.set(0);
+    this.currentDayIndex.set(0);
+    this.dayCount.set(0);
+    this.error.set('');
+  }
+
   startAnotherTrip(): void {
     this.draft = emptyTrip();
+    this.interestsText = '';
     this.busStopDraft = emptyBusStop();
     this.selectedInsuranceIds.set([]);
     this.ageRangeEnabled.set(false);
@@ -732,6 +750,8 @@ export class AdminTripCreateWizard {
   }
 
   private async save(): Promise<void> {
+    if (this.trip() && this.trip()?.operation !== 'cancelled' && this.draft.operation === 'cancelled' &&
+        !window.confirm('¿Cancelar esta salida y todas sus reservas y prerreservas? Se retirará la lista de espera. No se harán reembolsos automáticos.')) return;
     this.submitting.set(true);
     this.error.set('');
     try {
