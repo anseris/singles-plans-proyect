@@ -6,7 +6,7 @@
   .group-tabs:has(> a:only-child) { margin: 0 0 8px; border: 0; }
   .community-groups .section-heading { margin-bottom: 8px; }
   @media (min-width: 1051px) {
-    .public-home-section:has(app-event-card):not(:has(app-event-card:nth-child(4))) .public-home-carousel-controls {
+    .public-home-carousel:not(:has(app-event-card:nth-child(4))) .public-home-carousel-control {
       display: none;
     }
   }
