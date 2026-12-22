@@ -23,6 +23,15 @@ const ageRangeSchema = new Schema(
   { _id: false }
 );
 
+const recurrenceSchema = new Schema(
+  {
+    frequency: { type: String, enum: ['weekly', 'monthly'], required: true },
+    interval: { type: Number, min: 1, max: 4, default: 1 },
+    count: { type: Number, min: 2, max: 12, required: true },
+  },
+  { _id: false },
+);
+
 const eventSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 120 },
@@ -42,6 +51,8 @@ const eventSchema = new Schema(
     creatorChatRead: { type: Number, select: false },
     reunionOf: { type: Schema.Types.ObjectId, ref: 'Event', select: false },
     reunionUnreadBy: { type: [Schema.Types.ObjectId], default: undefined, select: false },
+    seriesId: { type: Schema.Types.ObjectId, ref: 'Event', default: null, index: true },
+    recurrence: { type: recurrenceSchema, default: null },
     coorganizers: {
       type: [{
         user: { type: Schema.Types.ObjectId, ref: 'User', required: true },

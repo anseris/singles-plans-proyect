@@ -18,6 +18,7 @@ import { Group } from '../models/group.model.js';
 import { simulatedCreationFee } from '../services/event-payment.js';
 import { areValidInterests, eventFields, isValidEventInput } from '../services/event-input.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
+import { parseRecurrenceRule, previewRecurrenceDates } from '../services/event-recurrence.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
 import { User } from '../models/user.model.js';
@@ -689,6 +690,138 @@ export async function listPendingReviews(req: AuthenticatedRequest, res: Respons
     next(error);
   }
 }
+function canManageEvent(event: { createdBy: unknown }, req: AuthenticatedRequest) {
+  return String(event.createdBy) === req.auth?.userId || req.auth?.role === 'admin';
+}
+
+export async function previewEventRecurrence(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const rule = parseRecurrenceRule((req.body as Record<string, unknown>)?.['recurrence']);
+  if (rule === undefined || rule === null) {
+    res.status(400).json({ message: 'Indica una regla de recurrencia válida (semanal o mensual, 2-12 ocurrencias).' });
+    return;
+  }
+  const startsAt = new Date(String((req.body as Record<string, unknown>)?.['startsAt'] ?? ''));
+  if (Number.isNaN(startsAt.getTime())) {
+    res.status(400).json({ message: 'Indica una fecha de inicio válida.' });
+    return;
+  }
+  const dates = previewRecurrenceDates(startsAt, rule);
+  res.json({ rule, dates: dates.map((date) => date.toISOString()) });
+}
+
+export async function duplicateCommunityEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    const source = await Event.findById(id).lean();
+    if (!source) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    if (!canManageEvent(source, req)) { res.status(403).json({ message: 'Solo quien creó el evento puede duplicarlo.' }); return; }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const startsAt = body['startsAt'] ? new Date(String(body['startsAt'])) : new Date(source.startsAt);
+    if (Number.isNaN(startsAt.getTime())) { res.status(400).json({ message: 'Indica una fecha de inicio válida.' }); return; }
+    const duration = new Date(source.endsAt).getTime() - new Date(source.startsAt).getTime();
+    const endsAt = body['endsAt'] ? new Date(String(body['endsAt'])) : new Date(startsAt.getTime() + Math.max(duration, 3600000));
+    if (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) { res.status(400).json({ message: 'La fecha de fin debe ser posterior al inicio.' }); return; }
+
+    const duplicated = await Event.create({
+      title: source.title, description: source.description, type: source.type, location: source.location,
+      meetingPoint: source.meetingPoint, interests: source.interests ?? [], ageRange: source.ageRange ?? null,
+      timeOfDay: source.timeOfDay ?? 'afternoon', startsAt, endsAt, price: source.price ?? 0, capacity: source.capacity,
+      chatEnabled: source.chatEnabled !== false, imageUrl: source.imageUrl ?? '', group: source.group,
+      status: 'pending', createdBy: req.auth!.userId, enrolledCount: 0, seriesId: null, recurrence: null,
+    });
+    res.status(201).json(duplicated.toObject({ useProjection: true }));
+  } catch (error) { next(error); }
+}
+
+export async function createEventSeries(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const input = req.body as Record<string, unknown>;
+    const rule = parseRecurrenceRule(input['recurrence']);
+    if (!rule) { res.status(400).json({ message: 'Indica una regla de recurrencia válida (semanal o mensual, 2-12 ocurrencias).' }); return; }
+    if (!isValidEventInput(input, ['event']) || !areValidInterests(input)) { res.status(400).json({ message: 'Revisa los datos del evento antes de crear la serie.' }); return; }
+    const group = await Group.findOne({ _id: input['groupId'], createdBy: req.auth?.userId, status: 'active' });
+    if (!group) { res.status(403).json({ message: 'Solo puedes crear eventos dentro de un grupo activo que hayas creado.' }); return; }
+    const saveAsDraft = input['status'] === 'draft';
+    const options = await creationOptions(input, req.auth!.userId);
+    if (!options) { res.status(400).json({ message: 'Revisa el chat, los coorganizadores y sus permisos.' }); return; }
+    const reunion = await reunionOptions(input['reunionOf'], req.auth!.userId, req.auth!.role === 'admin');
+    if (!reunion) { res.status(403).json({ message: 'No puedes proponer una quedada desde ese evento.' }); return; }
+    const fields = eventFields(input);
+    const startsAt = fields['startsAt'] as Date;
+    const endsAt = fields['endsAt'] as Date;
+    const duration = endsAt.getTime() - startsAt.getTime();
+    const dates = previewRecurrenceDates(startsAt, rule);
+    const seriesId = new mongoose.Types.ObjectId();
+    const docs = dates.map((date) => ({
+      ...reunion, ...fields, startsAt: date, endsAt: new Date(date.getTime() + duration), ...options,
+      simulatedCreationFee: 0, status: saveAsDraft ? 'draft' : 'pending', createdBy: req.auth?.userId,
+      enrolledCount: 0, seriesId, recurrence: rule,
+    }));
+    const created = await Event.insertMany(docs);
+    if (!saveAsDraft) {
+      await Enrollment.insertMany(created.map((event) => ({ event: event._id, user: req.auth?.userId, status: 'active' })));
+      await Event.updateMany({ _id: { $in: created.map((event) => event._id) } }, { $set: { enrolledCount: 1 } });
+    }
+    res.status(201).json({ seriesId: String(seriesId), items: created.map((event) => ({ _id: String(event._id), startsAt: event.startsAt, endsAt: event.endsAt, status: event.status })) });
+  } catch (error) { next(error); }
+}
+
+export async function cancelEventOccurrence(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    const scope = (req.body as any)?.scope === 'future' ? 'future' : 'single';
+    const filter = req.auth?.role === 'admin' ? { _id: id } : { _id: id, createdBy: req.auth?.userId };
+    const existing = await Event.findOne(filter).select('status title createdBy startsAt seriesId');
+    if (!existing) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    const targetFilter: Record<string, unknown> = scope === 'future' && existing.seriesId
+      ? { seriesId: existing.seriesId, createdBy: existing.createdBy, status: { $ne: 'cancelled' as const }, startsAt: { $gte: existing.startsAt } }
+      : { _id: existing._id, status: { $ne: 'cancelled' as const } };
+    const toCancel = await Event.find(targetFilter as any).select('_id title createdBy').lean();
+    if (!toCancel.length) { res.json({ cancelledCount: 0, event: existing }); return; }
+    await Event.updateMany({ _id: { $in: toCancel.map((e) => e._id) } }, { $set: { status: 'cancelled' } });
+    const senderId = req.auth?.userId ?? String(existing.createdBy);
+    for (const event of toCancel) { try { await notifyAttendeesAboutEvent(String(event._id), senderId, String((event as any).title ?? ''), 'event-cancelled'); } catch { /* ignore */ } }
+    const cancelled = await Event.findById(existing._id);
+    res.json({ cancelledCount: toCancel.length, event: cancelled });
+  } catch (error) { next(error); }
+}
+
+export async function updateEventSeries(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params['id'];
+    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    const scope = (req.body as any)?.scope === 'future' ? 'future' : 'single';
+    const currentEvent = await Event.findById(id);
+    if (!currentEvent) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    if (!canManageEvent(currentEvent, req)) { res.status(403).json({ message: 'Solo quien creó el evento puede editarlo.' }); return; }
+    const input = req.body as Record<string, unknown>;
+    if (!isValidEventInput(input, ['event']) || !areValidInterests(input)) { res.status(400).json({ message: 'Revisa los datos del evento antes de guardar los cambios.' }); return; }
+    const updatedFields = eventFields(input) as Record<string, unknown>;
+    const newStartsAt = updatedFields['startsAt'] as Date;
+    const newEndsAt = updatedFields['endsAt'] as Date;
+    const deltaMs = newStartsAt.getTime() - new Date(currentEvent.startsAt).getTime();
+    const durationMs = newEndsAt.getTime() - newStartsAt.getTime();
+    const targets = scope === 'future' && currentEvent.seriesId
+      ? await Event.find({ seriesId: currentEvent.seriesId, createdBy: currentEvent.createdBy, startsAt: { $gte: currentEvent.startsAt }, status: { $ne: 'archived' as const } } as any).sort({ startsAt: 1 })
+      : [currentEvent];
+    for (const target of targets) {
+      if ((updatedFields['capacity'] as number) < ((target as any).enrolledCount ?? 0)) { res.status(400).json({ message: 'El aforo no puede ser inferior al número de plazas reservadas en una de las ocurrencias.' }); return; }
+    }
+    let updatedCount = 0;
+    for (const target of targets) {
+      const isAnchor = String((target as any)._id) === String(currentEvent._id);
+      const targetStartsAt = isAnchor ? newStartsAt : new Date(new Date((target as any).startsAt).getTime() + deltaMs);
+      const targetEndsAt = isAnchor ? newEndsAt : new Date(targetStartsAt.getTime() + durationMs);
+      const perTarget = { ...updatedFields, startsAt: targetStartsAt, endsAt: targetEndsAt } as Record<string, unknown>;
+      const result = await updatePlan('events', String((target as any)._id), (perTarget['capacity'] as number), () => Event.findOneAndUpdate({ _id: (target as any)._id, status: (target as any).status } as any, perTarget as any, { new: true, runValidators: true }).exec());
+      if (result) updatedCount++;
+    }
+    res.json({ updatedCount, scope, seriesId: currentEvent.seriesId ? String(currentEvent.seriesId) : null });
+  } catch (error) { if (error instanceof SeatConflict) { res.status(409).json({ message: error.message }); return; } next(error); }
+}
+
 export async function enroll(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!mongoose.isValidObjectId(req.params['id'])) {
