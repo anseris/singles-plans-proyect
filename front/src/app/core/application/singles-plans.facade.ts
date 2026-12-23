@@ -3,11 +3,13 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { sanitizeRichText } from '../../shared/utils/rich-text';
 import { AuthService } from '../auth/auth.service';
+import { enrollInEvent } from '../../features/events/application/enroll-in-event';
 import { EventsService } from '../../features/events/data-access/events.service';
 import { GroupsService } from '../../features/groups/data-access/groups.service';
 import { TripsService } from '../../features/trips/data-access/trips.service';
 import type { TripItem } from '../../features/trips/models/trip.model';
 import type {
+  EnrollmentAnswer,
   EventCreateInput,
   EventItem,
   EventMeetingPoint,
@@ -748,19 +750,10 @@ export class SinglesPlansFacade {
     event: EventItem,
     joinGroup = false,
     offerId?: string,
-    answers?: Array<{ questionId: string; answer: string }>,
+    answers?: EnrollmentAnswer[],
   ): Promise<boolean> {
-    if (!this.user()) {
-      this.openAuth('login');
-      return false;
-    }
-    this.error.set('');
-    this.notice.set('');
     try {
-      const result = await firstValueFrom(this.eventsApi.enroll(event._id, joinGroup, offerId, answers));
-      this.notice.set(result.message);
-      await this.loadEvents();
-      return true;
+      return await enrollInEvent({ eventId: event._id, joinGroup, offerId, answers }, this.eventsApi, this);
     } catch (error) {
       this.error.set(this.errorMessage(error));
       return false;

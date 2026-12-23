@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { Enrollment } from '../src/models/enrollment.model.js';
 import { Event } from '../src/models/event.model.js';
+import { GroupMembership } from '../src/models/group-membership.model.js';
 import { Group } from '../src/models/group.model.js';
 import { Waitlist } from '../src/models/waitlist.model.js';
 import { api, createTestUser, resetDatabase, setupTestApi, teardownTestApi, tokenFor } from './helpers.js';
@@ -10,6 +11,49 @@ import { api, createTestUser, resetDatabase, setupTestApi, teardownTestApi, toke
 before(async () => { await setupTestApi(); });
 beforeEach(async () => { await resetDatabase(); });
 after(async () => { await teardownTestApi(); });
+
+test('POST enroll conserva el contrato, el orden de validación y la última plaza', async () => {
+  const [owner, first, second] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
+  const group = await makeGroup(owner._id);
+  const event = await Event.create({
+    group: group._id, createdBy: owner._id, status: 'published', type: 'event',
+    title: 'Paseo', description: 'Paseo por el parque', location: 'Madrid', capacity: 1,
+    startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 90000000),
+    enrollmentQuestions: [{ label: 'Turno', required: true }],
+  });
+  const url = '/api/events/' + event.id + '/enroll';
+  const token = tokenFor(first);
+  const post = (body: unknown, user = token) => api(url, { method: 'POST', token: user, body });
+  const questionId = String(event.enrollmentQuestions[0]._id);
+  const answer = { questionId, answer: '  Mañana  ' };
+  const answers = [answer];
+  assert.equal((await api(url, { method: 'POST' })).status, 401);
+  assert.deepEqual(await api('/api/events/mal/enroll', { method: 'POST', token }), {
+    status: 404, body: { message: 'No se encontrÃ³ el plan.' },
+  });
+  for (const invalid of [null, {}, [answer, answer], [{ questionId, answer: 'x'.repeat(501) }]]) {
+    assert.equal((await post({ answers: invalid })).status, 400);
+  }
+  assert.equal((await post({ answers, offerId: 'caducada' })).status, 409);
+  assert.equal(await Enrollment.countDocuments({ event: event._id }), 0);
+  const results = await Promise.all([post({ answers, joinGroup: true }), post({ answers, joinGroup: true }, tokenFor(second))]);
+  assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+  const winner = results[0].status === 201 ? first : second;
+  assert.deepEqual(results.find(r => r.status === 201)?.body, {
+    message: 'Â¡Plaza reservada! Ya formas parte del grupo.', joinedGroup: true,
+  });
+  assert.ok(await GroupMembership.exists({ group: group._id, user: winner._id }));
+  assert.equal((await Event.findById(event.id))?.enrolledCount, 1);
+  assert.equal((await post({}, tokenFor(winner))).status, 400);
+  assert.equal((await post({ answers }, tokenFor(winner))).status, 409);
+  const seat = await Enrollment.findOne({ event: event.id, user: winner._id }).select('+answers');
+  assert.equal(seat?.answers?.[0].answer, 'Mañana');
+  assert.equal((await api(url, { method: 'DELETE', token: tokenFor(winner) })).status, 200);
+  assert.deepEqual(await post({ answers, joinGroup: 'true' }, tokenFor(winner)), {
+    status: 201, body: { message: 'Â¡Plaza reservada! Te esperamos.', joinedGroup: false },
+  });
+  assert.equal(await Enrollment.countDocuments({ event: event.id }), 1);
+});
 
 async function makeGroup(ownerId: mongoose.Types.ObjectId) {
   return Group.create({ name: `Grupo ${Date.now()}-${Math.random()}`, description: 'Grupo de prueba', city: 'Madrid', status: 'active', plan: 'standard', createdBy: ownerId });

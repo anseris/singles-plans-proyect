@@ -2,6 +2,8 @@
 
 API REST con Express, TypeScript y MongoDB/Mongoose.
 
+Consulta el contrato de [inscripción en un evento](docs/inscripcion-evento.md).
+
 ## Puesta en marcha
 
 1. Copia `.env.example` a `.env` y configura `MONGODB_URI` y un `JWT_SECRET` aleatorio de al menos 32 caracteres. El `.env.example` apunta a MongoDB local; adapta la URI si utilizas Atlas.

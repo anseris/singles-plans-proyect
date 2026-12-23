@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthService, type AppUser } from '../auth/auth.service';
 import { EventsService } from '../../features/events/data-access/events.service';
 import { GroupsService } from '../../features/groups/data-access/groups.service';
@@ -140,6 +140,30 @@ describe('SinglesPlansFacade registro de eventos', () => {
       expect.objectContaining({ registrationOpensAt: opensAt, registrationClosesAt: closesAt, enrollmentQuestions: questions }),
       false,
     );
+  });
+
+  it('pide sesión antes de inscribir y conserva los avisos si no hay sesión', async () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    user.set(null);
+    const login = vi.spyOn(facade, 'openAuth').mockImplementation(() => {});
+    facade.notice.set('Anterior');
+    expect(await facade.enroll(savedEvent)).toBe(false);
+    expect(login).toHaveBeenCalledWith('login');
+    expect(facade.notice()).toBe('Anterior');
+    expect(enroll).not.toHaveBeenCalled();
+  });
+
+  it('recarga una vez al reservar y muestra los conflictos sin volver a cargar', async () => {
+    const facade = TestBed.inject(SinglesPlansFacade);
+    const load = vi.spyOn(facade, 'loadEvents').mockResolvedValue();
+    expect(await facade.enroll(savedEvent, true)).toBe(true);
+    expect(facade.notice()).toBe('ok');
+    expect(enroll).toHaveBeenCalledWith(savedEvent._id, true, undefined, undefined);
+    enroll.mockReturnValueOnce(throwError(() => ({ error: { message: 'Sin plazas' } })));
+    expect(await facade.enroll(savedEvent)).toBe(false);
+    expect(facade.notice()).toBe('');
+    expect(facade.error()).toBe('Sin plazas');
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it('reenvía las respuestas de inscripción a la API', async () => {

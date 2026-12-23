@@ -183,7 +183,7 @@ export function validateEnrollmentAnswers(
   }
   const byId = new Map<string, { _id: mongoose.Types.ObjectId; required: boolean }>();
   for (const q of questions) {
-    const id = String((q as any)._id ?? (q as any).id ?? '');
+    const id = String(q._id ?? q.id ?? '');
     if (mongoose.isValidObjectId(id)) byId.set(id, { _id: new mongoose.Types.ObjectId(id), required: q.required === true });
   }
   const seen = new Set<string>();

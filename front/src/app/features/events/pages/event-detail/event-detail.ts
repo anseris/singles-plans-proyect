@@ -12,6 +12,7 @@ import { SinglesPlansFacade } from '../../../../core/application/singles-plans.f
 import { EventDetailView } from '../../../../shared/components/event-detail-view/event-detail-view';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
+import { enrollmentFormSchema, registrationMessage } from '../../utils/enrollment-form';
 import { EventsService } from '../../data-access/events.service';
 import { AttendanceConfirmationService } from '../../data-access/attendance-confirmation.service';
 import { WallPage } from '../../../wall/pages/wall/wall';
@@ -290,20 +291,10 @@ export class EventDetailPage {
   readonly enrollmentAnswers = signal<Record<string, string | undefined>>({});
 
   registrationClosed(event: EventDetails | null): boolean {
-    if (!event) return false;
-    const now = Date.now();
-    if (event.registrationOpensAt && now < Date.parse(event.registrationOpensAt)) return true;
-    if (event.registrationClosesAt && now > Date.parse(event.registrationClosesAt)) return true;
-    return false;
+    return !!registrationMessage(event);
   }
 
-  registrationMessage(event: EventDetails | null): string {
-    if (!event) return '';
-    const now = Date.now();
-    if (event.registrationOpensAt && now < Date.parse(event.registrationOpensAt)) return 'La inscripción aún no está abierta.';
-    if (event.registrationClosesAt && now > Date.parse(event.registrationClosesAt)) return 'La inscripción ya está cerrada.';
-    return '';
-  }
+  readonly registrationMessage = registrationMessage;
 
   setEnrollmentAnswer(questionId: string, value: string): void {
     this.enrollmentAnswers.update((current) => ({ ...current, [questionId]: value }));
@@ -323,12 +314,7 @@ export class EventDetailPage {
       this.attendanceError.set(this.registrationMessage(event));
       return;
     }
-    const initial: Record<string, string> = {};
-    for (const q of (event.enrollmentQuestions ?? [])) {
-      const id = String((q as any)._id ?? (q as any).id ?? '');
-      if (id) initial[id] = '';
-    }
-    this.enrollmentAnswers.set(initial);
+    this.enrollmentAnswers.set(enrollmentFormSchema.initial(event.enrollmentQuestions ?? []));
     const groupId = event.group?._id ?? event.groupId;
     const isGroupMember =
       !!groupId && this.vm.interestGroups().some((group) => group._id === groupId);
@@ -412,21 +398,15 @@ export class EventDetailPage {
   async confirmAttendance(joinGroup: boolean): Promise<void> {
     const event = this.event();
     if (!event) return;
-    const answers = Object.entries(this.enrollmentAnswers())
-      .filter(([, answer]) => !!answer?.trim())
-      .map(([questionId, answer]) => ({ questionId, answer: answer!.trim() }));
-    const missing = (event.enrollmentQuestions ?? []).find((q) => {
-      const id = String((q as any)._id ?? (q as any).id ?? '');
-      return q.required && !answers.some((a) => a.questionId === id);
-    });
-    if (missing) {
-      this.attendanceError.set('Responde a las preguntas obligatorias antes de inscribirte.');
+    const parsed = enrollmentFormSchema.parse(event.enrollmentQuestions ?? [], this.enrollmentAnswers());
+    if ('error' in parsed) {
+      this.attendanceError.set(parsed.error);
       return;
     }
     this.attendanceSubmitting.set(true);
     this.attendanceError.set('');
     this.attendanceNotice.set('');
-    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId, answers);
+    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId, parsed.answers);
     if (enrolled) {
       this.event.set({
         ...event,

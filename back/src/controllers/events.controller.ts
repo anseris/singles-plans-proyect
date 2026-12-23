@@ -6,8 +6,9 @@ import { creationOptions } from '../services/coorganizers.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { eventAccess } from '../services/coorganizers.js';
 import { isBlockedBetween } from '../services/user-blocks.js';
-import { withPlan, reservePlace, SeatConflict, updatePlan } from '../services/plan-availability.js';
-import { activateEventSeat, notifyEventEnrollment } from '../services/event-enrollment.js';
+import { withPlan, SeatConflict, updatePlan } from '../services/plan-availability.js';
+import { eventIdSchema } from '../schemas/event-enrollment.js';
+import { enrollInEvent } from '../use-cases/enroll-in-event.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
@@ -18,7 +19,7 @@ import { markScheduleChange } from '../services/event-schedule.js';
 import { pendingReviewEvents } from '../services/review-reminders.js';
 import { Group } from '../models/group.model.js';
 import { simulatedCreationFee } from '../services/event-payment.js';
-import { areValidEnrollmentQuestions, areValidInterests, eventFields, isRegistrationOpen, isValidEventInput, isValidRegistrationWindow, validateEnrollmentAnswers } from '../services/event-input.js';
+import { areValidEnrollmentQuestions, areValidInterests, eventFields, isValidEventInput, isValidRegistrationWindow } from '../services/event-input.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
 import { parseRecurrenceRule, previewRecurrenceDates } from '../services/event-recurrence.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -859,46 +860,25 @@ export async function updateEventSeries(req: AuthenticatedRequest, res: Response
 
 export async function enroll(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    if (!mongoose.isValidObjectId(req.params['id'])) {
+    const id = eventIdSchema.parse(req.params['id']);
+    if (!id) {
       res.status(404).json({ message: 'No se encontrÃ³ el plan.' });
       return;
     }
-    const event = await Event.findOne({
-      _id: req.params['id'],
-      status: 'published',
-      startsAt: { $gt: new Date() }
-    }).select('+enrollmentQuestions');
-    if (!event) {
+    const result = await enrollInEvent(id, req.auth!.userId, req.body);
+    if (result.kind === 'unavailable') {
       res.status(404).json({ message: 'Este plan ya no estÃ¡ disponible.' });
       return;
     }
-    if (!isRegistrationOpen(event as any)) {
-      res.status(409).json({ message: 'La inscripciÃ³n no estÃ¡ abierta en este momento.' });
+    if (result.kind === 'invalid-answers') {
+      res.status(400).json({ message: result.message });
       return;
     }
-    const parsedAnswers = validateEnrollmentAnswers((event as any).enrollmentQuestions ?? [], (req.body as any)?.answers);
-    if ('error' in parsedAnswers) {
-      res.status(400).json({ message: parsedAnswers.error });
-      return;
-    }
-    const alreadyEnrolled = await Enrollment.exists({
-      event: event._id,
-      user: req.auth?.userId,
-      status: { $ne: 'cancelled' }
-    });
-    if (alreadyEnrolled) {
-      res.status(409).json({ message: 'Ya tienes una plaza en este plan.' });
-      return;
-    }
-    await reservePlace('events', String(event._id), req.auth!.userId, req.body?.offerId, async () => {
-      await activateEventSeat(String(event._id), req.auth!.userId, req.body?.['joinGroup'] === true, undefined, parsedAnswers.answers);
-    });
-    await notifyEventEnrollment(String(event._id), event.title, req.auth!.userId);
     res.status(201).json({
-      message: req.body?.['joinGroup'] === true
+      message: result.joinedGroup
         ? 'Â¡Plaza reservada! Ya formas parte del grupo.'
         : 'Â¡Plaza reservada! Te esperamos.',
-      joinedGroup: req.body?.['joinGroup'] === true
+      joinedGroup: result.joinedGroup
     });
   } catch (error) {
     if (error instanceof SeatConflict) {

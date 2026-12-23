@@ -17,6 +17,11 @@ export interface EventInvitation extends EventPermissions {
   name: string;
 }
 
+export interface EnrollmentAnswer {
+  questionId: string;
+  answer: string;
+}
+
 export interface EnrollmentQuestion {
   _id?: string;
   id?: string;
