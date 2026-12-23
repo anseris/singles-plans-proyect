@@ -216,6 +216,78 @@
         <button type="button" (click)="favoriteTripsRetryRequested.emit()">Reintentar</button>
       </div>
     }
+    @if (activeSection() === 'trips' && !adminView() && authenticated() && tripView() === 'all') {
+      <section class="recommendations-block" aria-label="Viajes recomendados para ti">
+        <div class="recommendations-block__head">
+          <div>
+            <p class="eyebrow">Para ti</p>
+            <h2>Recomendados según tus intereses</h2>
+            <p>Usamos solo los intereses y la disponibilidad que has indicado en tu perfil.</p>
+          </div>
+          <div class="recommendations-block__actions">
+            <button type="button" class="outline-button" (click)="showRecommendations.set(!showRecommendations())">
+              {{ showRecommendations() ? 'Ocultar recomendaciones' : 'Mostrar recomendaciones' }}
+            </button>
+            <button type="button" class="outline-button" (click)="recommendedTripsRetryRequested.emit()">Actualizar</button>
+          </div>
+        </div>
+
+        @if (recommendationNotice()) {
+          <div class="alert success" role="status"><i class="pi pi-check-circle"></i>{{ recommendationNotice() }}</div>
+        }
+        @if (recommendedTripsError()) {
+          <div class="alert error" role="alert">
+            {{ recommendedTripsError() }}
+            <button type="button" (click)="recommendedTripsRetryRequested.emit()">Reintentar</button>
+          </div>
+        }
+
+        @if (showRecommendations()) {
+          @if (recommendedTripsLoading()) {
+            <p role="status"><i class="pi pi-spin pi-spinner"></i> Buscando recomendaciones...</p>
+          } @else if (recommendedTrips().length === 0) {
+            <div class="empty-state recommendations-empty">
+              <i class="pi pi-compass"></i>
+              <h3>Aún no tenemos recomendaciones para ti</h3>
+              <p>Añade intereses en tu perfil o marca tu disponibilidad para ver viajes que encajen contigo.</p>
+              <a class="outline-button" routerLink="/cuenta/configuracion">Ajustar mis intereses</a>
+            </div>
+          } @else {
+            <div class="plan-grid recommendations-grid">
+              @for (trip of recommendedTrips(); track trip._id) {
+                <article class="recommendation-card">
+                  <app-trip-card
+                    [trip]="trip"
+                    [isFavorite]="favoriteTripIds().has(trip._id)"
+                    [favoriteDisabled]="savingFavoriteTripId() !== null || (authenticated() && (favoriteTripsLoading() || !!favoriteTripsError()))"
+                    (favoriteToggleRequested)="favoriteTripToggleRequested.emit($event)"
+                    (shareRequested)="openTripShareDialog($event)"
+                  />
+                  <div class="recommendation-card__meta">
+                    @if (trip.reasons?.length) {
+                      <ul class="recommendation-card__reasons" aria-label="Motivos de la recomendación">
+                        @for (reason of trip.reasons; track reason) {
+                          <li><i class="pi pi-sparkles" aria-hidden="true"></i>{{ reason }}</li>
+                        }
+                      </ul>
+                    }
+                    <button
+                      type="button"
+                      class="outline-button recommendation-card__interest"
+                      [disabled]="savingInterestTripId() === trip._id"
+                      [attr.aria-pressed]="trip.interested"
+                      (click)="tripInterestToggleRequested.emit(trip)"
+                    >
+                      {{ savingInterestTripId() === trip._id ? 'Guardando...' : (trip.interested ? 'Quitar interés' : 'Me interesa') }}
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
     <div class="discovery-toolbar">
       <span class="result-context"
         >{{ activeSection() === 'trips' && !adminView() ? visibleTrips().length : filteredEvents().length }}

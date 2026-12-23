@@ -42,3 +42,25 @@
 .event-share-notice { color:var(--sea); }
 .event-share-error { color:#a4412b; }
 @media(max-width:480px) { .event-share-options { grid-template-columns:1fr; } }
+
+
+.recommendations-block { margin: 0 0 28px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, #f7fbfa 0%, #fff 100%); }
+.recommendations-block__head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap; }
+.recommendations-block__head h2 { margin:4px 0 6px; color:var(--ink); font:800 24px/1.2 Inter,sans-serif; }
+.recommendations-block__head p { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+.recommendations-block__actions { display:flex; gap:10px; flex-wrap:wrap; }
+.recommendations-block .outline-button { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:8px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--sea); cursor:pointer; font:700 12px Inter,sans-serif; text-decoration:none; }
+.recommendations-block .outline-button:hover { background:var(--brand-soft); }
+.recommendations-grid { margin-top: 8px; }
+.recommendation-card { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.recommendation-card__meta { display:flex; flex-direction:column; gap:10px; padding:0 4px; }
+.recommendation-card__reasons { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.recommendation-card__reasons li { display:flex; gap:8px; align-items:flex-start; color:var(--muted); font-size:12px; line-height:1.45; }
+.recommendation-card__reasons .pi { color:var(--sea); margin-top:2px; font-size:12px; }
+.recommendation-card__interest { align-self:flex-start; }
+.recommendation-card__interest[aria-pressed="true"] { border-color:var(--sea); background:var(--brand-soft); }
+.recommendations-empty { min-height: 160px; }
+@media (max-width: 620px) {
+  .recommendations-block { padding:16px; }
+  .recommendations-block__head { flex-direction:column; }
+}

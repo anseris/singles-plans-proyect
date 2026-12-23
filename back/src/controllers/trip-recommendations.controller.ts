@@ -1,4 +1,4 @@
-﻿import type { Response } from 'express';
+import type { Response } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { Event } from '../models/event.model.js';
@@ -9,6 +9,7 @@ import { bookable } from '../services/trip-departures.js';
 import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripInterest } from '../models/trip-interest.model.js';
+import { User } from '../models/user.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 
 function normalizeInterest(value: string): string {
@@ -50,21 +51,45 @@ async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capaci
   });
 }
 
+const weekendSlots = new Set(['sat-morning', 'sat-afternoon', 'sat-evening', 'sun-morning', 'sun-afternoon', 'sun-evening', 'weekends']);
+
+function hasWeekendAvailability(availability: string[]) {
+  return availability.some((slot) => weekendSlots.has(slot) || slot === 'any-day');
+}
+
+function availabilityReason(availability: string[], startsAt: Date) {
+  if (!availability.length) return null;
+  const day = startsAt.getUTCDay();
+  const isWeekendTrip = day === 0 || day === 6;
+  if (availability.includes('any-day')) return 'Encaja con tu disponibilidad.';
+  if (isWeekendTrip && hasWeekendAvailability(availability)) return 'Encaja con tu disponibilidad de fin de semana.';
+  return null;
+}
+
 async function userInterestProfile(userId: string) {
-  const memberships = await GroupMembership.find({ user: userId })
-    .select('group')
-    .lean();
+  const [user, memberships] = await Promise.all([
+    User.findById(userId).select('interests availability').lean() as Promise<{ interests?: string[]; availability?: string[] } | null>,
+    GroupMembership.find({ user: userId }).select('group').lean(),
+  ]);
+
+  const interests = new Set<string>();
+  for (const interest of user?.interests ?? []) {
+    const normalized = normalizeInterest(interest);
+    if (normalized) interests.add(normalized);
+  }
+  const availability = [...new Set((user?.availability ?? []).filter((value): value is string => typeof value === 'string' && value.length > 0))];
+
   const groupIds = memberships.map((membership) => membership.group);
   if (!groupIds.length) {
-    return { activeGroupIds: [] as string[], interests: new Set<string>() };
+    return { interests, availability };
   }
 
-  const [groups, enrollments] = await Promise.all([
+  const [groups, enrollments, createdEvents] = await Promise.all([
     Group.find({ _id: { $in: groupIds }, status: 'active' }).select('_id interests').lean(),
     Enrollment.find({ user: userId, status: 'active' }).select('event').lean(),
+    Event.find({ createdBy: userId }).select('interests').lean(),
   ]);
-  const activeGroupIds = groups.map((group) => String(group._id));
-  const interests = new Set<string>();
+
   for (const group of groups) {
     for (const interest of group.interests ?? []) {
       const normalized = normalizeInterest(interest);
@@ -83,8 +108,6 @@ async function userInterestProfile(userId: string) {
     }
   }
 
-  // También incluye intereses de eventos creados por el usuario (organizador activo).
-  const createdEvents = await Event.find({ createdBy: userId }).select('interests').lean();
   for (const event of createdEvents) {
     for (const interest of event.interests ?? []) {
       const normalized = normalizeInterest(interest);
@@ -92,13 +115,13 @@ async function userInterestProfile(userId: string) {
     }
   }
 
-  return { activeGroupIds, interests };
+  return { interests, availability };
 }
 
 export async function listRecommendedTrips(req: AuthenticatedRequest, res: Response): Promise<void> {
   const userId = req.auth!.userId;
-  const { activeGroupIds, interests } = await userInterestProfile(userId);
-  if (!activeGroupIds.length || !interests.size) {
+  const { interests, availability } = await userInterestProfile(userId);
+  if (!interests.size) {
     res.json([]);
     return;
   }
@@ -117,10 +140,18 @@ export async function listRecommendedTrips(req: AuthenticatedRequest, res: Respo
     .map((trip) => {
       const tripInterests = (trip.interests ?? []).map(normalizeInterest).filter(Boolean);
       const matchedInterests = [...new Set(tripInterests.filter((interest) => interests.has(interest)))];
+      const reasons: string[] = [];
+      if (matchedInterests.length) {
+        const label = matchedInterests.slice(0, 3).join(', ');
+        reasons.push(`Coincide con tus intereses: ${label}.`);
+      }
+      const timing = availabilityReason(availability, trip.startsAt);
+      if (timing) reasons.push(timing);
       return {
         ...trip,
         matchedInterests,
         matchCount: matchedInterests.length,
+        reasons,
         interested: interestedIds.has(String(trip._id)),
         myBookingStatus: bookedStatus.get(String(trip._id)) ?? null,
       };

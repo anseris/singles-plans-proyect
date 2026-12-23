@@ -7,7 +7,7 @@ import { SinglesPlansFacade } from '../../../../core/application/singles-plans.f
 import { IpGeolocationService } from '../../data-access/ip-geolocation.service';
 import { selectFeaturedEvents, selectNearbyEvents } from '../../utils/guest-home-events';
 import { TripsService } from '../../../trips/data-access/trips.service';
-import type { TripItem } from '../../../trips/models/trip.model';
+import type { RecommendedTrip, TripItem } from '../../../trips/models/trip.model';
 import { SpontaneousPlans } from '../../components/spontaneous-plans/spontaneous-plans';
 
 @Component({
@@ -24,6 +24,12 @@ export class EventsList {
   });
   readonly savingFavoriteTripId = signal<string | null>(null);
   readonly favoriteTripError = signal('');
+  readonly recommendedTrips = rxResource({
+    params: () => this.vm.activeSection() === 'trips' ? this.vm.user()?.id : undefined,
+    stream: () => this.tripsApi.recommended(),
+  });
+  readonly savingInterestTripId = signal<string | null>(null);
+  readonly recommendationNotice = signal('');
   readonly ipLocation = inject(IpGeolocationService);
   readonly locationName = computed(() => {
     const location = this.ipLocation.location();
@@ -69,6 +75,40 @@ export class EventsList {
   retryFavoriteTrips(): void {
     this.favoriteTripError.set('');
     this.favoriteTrips.reload();
+  }
+
+  retryRecommendations(): void {
+    this.recommendationNotice.set('');
+    this.recommendedTrips.reload();
+  }
+
+  async toggleTripInterest(trip: RecommendedTrip): Promise<void> {
+    if (!this.vm.user()) {
+      this.vm.openAuth('login');
+      return;
+    }
+    if (this.savingInterestTripId() || !this.recommendedTrips.hasValue()) return;
+    const userId = this.vm.user()?.id;
+    const nextInterested = !trip.interested;
+    this.savingInterestTripId.set(trip._id);
+    this.recommendationNotice.set('');
+    try {
+      await firstValueFrom(
+        nextInterested ? this.tripsApi.expressInterest(trip._id) : this.tripsApi.removeInterest(trip._id),
+      );
+      if (this.vm.user()?.id === userId && this.recommendedTrips.hasValue()) {
+        this.recommendedTrips.update((items) =>
+          items.map((item) => item._id === trip._id ? { ...item, interested: nextInterested } : item),
+        );
+      }
+      this.recommendationNotice.set(nextInterested
+        ? 'Guardamos tu interés. Te avisaremos cuando haya novedades del viaje.'
+        : 'Has quitado tu interés en este viaje.');
+    } catch {
+      this.recommendationNotice.set('No se pudo actualizar tu interés. Inténtalo de nuevo.');
+    } finally {
+      this.savingInterestTripId.set(null);
+    }
   }
 
   async toggleFavoriteTrip(trip: TripItem): Promise<void> {
