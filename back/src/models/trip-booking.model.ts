@@ -66,6 +66,7 @@ const tripBookingSchema = new Schema(
       default: 'active',
       required: true,
     },
+    activeSince: { type: Date, select: false },
     firstTimeGuide: { type: Boolean, select: false },
     introductionOptIn: { type: Boolean, select: false },
     personalData: { type: personalDataSchema, required: true },

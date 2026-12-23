@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import { bookingStatuses } from '../services/participation-metrics.js';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { Event } from '../models/event.model.js';
@@ -210,7 +211,7 @@ export async function listTripConversions(_req: AuthenticatedRequest, res: Respo
   const ids = trips.map((trip) => trip._id);
   const [interests, bookings] = await Promise.all([
     TripInterest.find({ trip: { $in: ids } }).select('trip user').lean(),
-    TripBooking.find({ trip: { $in: ids }, status: { $in: ['active', 'pre_reserved'] } }).select('trip user status').lean(),
+    TripBooking.find({ trip: { $in: ids }, status: { $in: [...bookingStatuses] } }).select('trip user status').lean(),
   ]);
 
   const interestedByTrip = new Map<string, Set<string>>();

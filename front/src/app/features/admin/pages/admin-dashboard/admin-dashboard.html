@@ -30,6 +30,7 @@
       <a routerLink="/administracion/eventos/intereses"><span aria-hidden="true"><i class="pi pi-star"></i></span>
         Intereses<strong>{{ loading() ? '…' : interests().length }}</strong></a>
     </section>
+    <app-cohorts />
     <h2 class="overview-title">Áreas de gestión</h2>
     <section class="admin-navigation-grid" aria-label="Áreas de administración">
       <a class="admin-navigation-card" routerLink="/administracion/eventos">

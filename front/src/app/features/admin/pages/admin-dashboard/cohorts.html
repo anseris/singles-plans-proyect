@@ -1,0 +1,83 @@
+<section aria-labelledby="cohort-title">
+  <header>
+    <div>
+      <h2 id="cohort-title">Cohortes de usuarios</h2>
+      <p>Compara la actividad de las cuentas según su semana de alta.</p>
+    </div>
+    <button type="button" [disabled]="loading()" (click)="load()">
+      {{ loading() ? 'Calculando…' : report() ? 'Actualizar cohortes' : 'Ver cohortes' }}
+    </button>
+  </header>
+  @if (failed()) {
+    <p role="alert">No se pudieron consultar las cohortes. Comprueba tu sesión e inténtalo de nuevo.</p>
+  }
+  @if (report(); as data) {
+    <div class="toolbar">
+      <div role="group" aria-label="Ventana desde el alta">
+        <button type="button" [attr.aria-pressed]="window() === 'd7'" (click)="window.set('d7')">7 días</button>
+        <button type="button" [attr.aria-pressed]="window() === 'd30'" (click)="window.set('d30')">30 días</button>
+      </div>
+      <small>Últimas {{ data.weeks }} semanas · {{ data.asOf | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC</small>
+    </div>
+    @if (data.rows.length) {
+      <div class="scroll" tabindex="0" role="region" aria-label="Resultados por semana de alta">
+        <table>
+          <caption>Primeros {{ window() === 'd7' ? 7 : 30 }} días desde el alta</caption>
+          <thead>
+            <tr>
+              <th scope="col">Semana del</th><th scope="col">Altas</th>
+              @for (column of columns; track column.key) { <th scope="col">{{ column.label }}</th> }
+              <th scope="col">Sin asistencia registrada</th>
+              <th scope="col">Bajas de planes</th>
+              <th scope="col">Datos incompletos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.rows; track row.week) {
+              <tr>
+                <th scope="row">{{ row.week | date:'dd/MM/yy':'UTC' }}</th>
+                @if (row.accounts === null) {
+                  <td colspan="8">Menos de {{ data.minimum }} altas · resultados ocultos</td>
+                } @else {
+                  <td>{{ row.accounts }}</td>
+                  @if (row[window()]; as metrics) {
+                    @for (column of columns; track column.key) {
+                      @let rate = metrics[column.key];
+                      <td>
+                        @if (rate.percent !== null) {
+                          <strong>{{ rate.percent | number:'1.0-1' }} %</strong>
+                          <div class="bar" aria-hidden="true"><div [style.width.%]="rate.percent"></div></div>
+                          <small>{{ rate.count }} de {{ rate.base }}</small>
+                        } @else { <small>Sin base</small> }
+                      </td>
+                    }
+                    <td>{{ metrics.unrecorded }}</td>
+                    <td>{{ metrics.cancelled }}</td>
+                    <td>{{ row.missing }}</td>
+                  } @else {
+                    <td colspan="7">Ventana en curso</td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p>No hay altas de cuentas activas en este periodo.</p>
+    }
+    <details>
+      <summary>Cómo se calculan las tasas</summary>
+      <p>Las semanas empiezan el lunes a las 00:00 UTC. Cada ventana incluye el alta y termina antes de cumplirse 7 o 30 días de 24 horas. Se publica cuando ha pasado ese plazo desde el final de la semana.</p>
+      <dl>
+        <dt>Activación</dt><dd>Cuentas con al menos una inscripción, reserva o prerreserva vigente iniciada en la ventana, sobre las altas de la semana.</dd>
+        <dt>Repetición</dt><dd>Cuentas con dos o más planes distintos en la ventana, sobre las activadas.</dd>
+        <dt>Asistencia</dt><dd>Presencias sobre presencias y ausencias expresas en eventos finalizados dentro de la ventana. Cada persona cuenta una vez por evento. Los registros sin confirmar se muestran aparte.</dd>
+        <dt>Conversión de viajes</dt><dd>Intereses con reserva o prerreserva vigente del mismo viaje y cuenta desde que se marcó el interés, sobre los intereses vigentes. Ambas acciones deben caer en la ventana.</dd>
+        <dt>Bajas de planes</dt><dd>Inscripciones y reservas iniciadas en la ventana que hoy están canceladas. Al volver a apuntarse cuenta la última alta. En registros antiguos se usa la creación si falta la fecha de reingreso.</dd>
+        <dt>Datos incompletos</dt><dd>Observaciones de la cohorte sin fecha o estado válido. Se excluyen del indicador afectado y se cuentan aparte, sin asignarles ventana. Sin base significa que no hay denominador.</dd>
+      </dl>
+      <p>Se recalcula con el estado actual. Se excluyen cuentas eliminadas, desactivadas, administradores, altas sin fecha, planes propios y planes cancelados o sin publicar. Retirar un interés o una inscripción puede cambiar tasas anteriores.</p>
+    </details>
+  }
+</section>

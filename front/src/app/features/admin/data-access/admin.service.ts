@@ -2,6 +2,7 @@ import type {
   BookingAction, BookingChannel, BookingDetails, BookingList,
 } from '../models/admin-booking.model';
 import type { AdminPayment, AdminPaymentList, PaymentKind } from '../models/admin-payment.model';
+import type { CohortReport } from '../models/cohorts.model';
 import { HttpClient } from '@angular/common/http';
 import type { DepartureChecklist } from '../../trips/models/trip.model';
 import { Injectable, inject } from '@angular/core';
@@ -192,6 +193,10 @@ export class AdminService {
 
   deleteTrip(id: string): Observable<void> {
     return this.http.delete<void>(`/api/admin/trips/${encodeURIComponent(id)}`);
+  }
+
+  cohorts() {
+    return this.http.get<CohortReport>('/api/admin/cohorts');
   }
 
   listTripConversions(): Observable<TripConversion[]> {

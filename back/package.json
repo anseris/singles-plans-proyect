@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "node --import tsx --test --test-concurrency=1 test/account.test.ts test/admin-workflow.test.ts test/avatars.test.ts test/event-drafts.test.ts test/event-series.test.ts test/event-registration.test.ts test/favorites.test.ts test/public-profile.test.ts test/reviews.test.ts test/first-time.test.ts test/circles.test.ts test/spontaneous-plans.test.ts test/subscriptions.test.ts test/waitlist.test.ts test/agenda.test.ts test/notifications.test.ts test/support.test.ts test/organizer-performance.test.ts test/coorganizers.test.ts test/event-chat.test.ts test/group-chat.test.ts test/traveler.test.ts test/room-preferences.test.ts test/trip-recommendations.test.ts test/posts.test.ts test/search.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/account.test.ts test/admin-workflow.test.ts test/avatars.test.ts test/event-drafts.test.ts test/event-series.test.ts test/event-registration.test.ts test/favorites.test.ts test/public-profile.test.ts test/reviews.test.ts test/first-time.test.ts test/circles.test.ts test/spontaneous-plans.test.ts test/subscriptions.test.ts test/waitlist.test.ts test/agenda.test.ts test/notifications.test.ts test/support.test.ts test/cohorts.test.ts test/organizer-performance.test.ts test/coorganizers.test.ts test/event-chat.test.ts test/group-chat.test.ts test/traveler.test.ts test/room-preferences.test.ts test/trip-recommendations.test.ts test/posts.test.ts test/search.test.ts",
     "seed:admin": "tsx src/scripts/create-admin.ts",
     "seed:events": "tsx src/scripts/seed-random-events.ts",
     "seed:organizers": "tsx src/scripts/seed-organizers.ts"

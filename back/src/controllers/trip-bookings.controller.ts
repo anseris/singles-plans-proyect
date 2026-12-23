@@ -323,6 +323,7 @@ export async function createTripBooking(
               receiptId: 1, receiptRecipient: 1, receiptRead: 1,
             },
             $set: {
+              ...((!existing || existing.status === 'cancelled') && { activeSince: new Date() }),
               status: preReserve ? 'pre_reserved' : 'active',
               paidAt: preReserve ? null : new Date(),
               adminPending: true,

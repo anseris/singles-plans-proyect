@@ -75,4 +75,5 @@ const userSchema = new Schema(
   { timestamps: true }
 );
 
+userSchema.index({ role: 1, deactivatedAt: 1, createdAt: 1 });
 export const User = model('User', userSchema);

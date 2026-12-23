@@ -1,4 +1,5 @@
 ﻿import { preferences } from '../services/notification-preferences.js';
+import { activeEnrollment, attendanceFields } from '../services/participation-metrics.js';
 import { silent } from '../services/notification-time.js';
 import { reunionOptions } from '../services/reunions.js';
 import { creationOptions } from '../services/coorganizers.js';
@@ -138,11 +139,11 @@ export async function listMine(req: AuthenticatedRequest, res: Response, next: N
     const totals = ids.length ? await Enrollment.aggregate<{
       _id: mongoose.Types.ObjectId; present: number; absent: number; total: number;
     }>([
-      { $match: { event: { $in: ids }, status: 'active',
+      { $match: { event: { $in: ids }, ...activeEnrollment,
         user: { $nin: hiddenArray.map(id => new mongoose.Types.ObjectId(id)) } } },
       { $group: { _id: '$event', total: { $sum: 1 },
-        present: { $sum: { $cond: ['$checkedIn', 1, 0] } },
-        absent: { $sum: { $cond: ['$absent', 1, 0] } },
+        present: { $sum: { $cond: ['$' + attendanceFields.present, 1, 0] } },
+        absent: { $sum: { $cond: ['$' + attendanceFields.absent, 1, 0] } },
       } },
     ]) : [];
     const stats = new Map(totals.map(({ _id, ...counts }) => [String(_id), counts]));

@@ -2,6 +2,7 @@ import { listBookings, bookingDetails, updateBooking, contactBooking, addBooking
 import { listPayments, paymentAction } from '../controllers/admin-payments.controller.js';
 import { activeSupportAdmin, listTickets, updateTicket } from '../controllers/support.controller.js';
 import { departureTasks } from '../controllers/trip-tasks.controller.js';
+import { cohorts } from '../controllers/cohorts.controller.js';
 import { Router } from 'express';
 import { reportedComments, reportedPosts, reviewComment, reviewPost } from '../controllers/posts.controller.js';
 import { listTripConversions } from '../controllers/trip-recommendations.controller.js';
@@ -53,6 +54,7 @@ import {
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
+router.get('/cohorts', cohorts);
 router.get('/support', activeSupportAdmin, listTickets(true));
 router.patch('/support/:id', activeSupportAdmin, updateTicket);
 router.get('/posts/reports', reportedPosts);
