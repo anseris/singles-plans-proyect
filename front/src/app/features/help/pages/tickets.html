@@ -24,6 +24,22 @@
   }
   @if (notice()) { <p role="status">{{ notice() }}</p> }
   @if (error()) { <p role="alert">{{ error() }}</p> }
+
+  @if (admin() && list.value()?.metrics; as metrics) {
+    <section class="card" aria-label="Métricas de soporte">
+      <h2>Métricas</h2>
+      <p>Datos agregados, sin información personal.</p>
+      <div class="tools">
+        <span><strong>Total:</strong> {{ metrics.total }}</span>
+        <span><strong>Abiertas:</strong> {{ metrics.open }}</span>
+        <span><strong>En curso:</strong> {{ metrics.assigned }}</span>
+        <span><strong>Resueltas:</strong> {{ metrics.resolved }}</span>
+        <span><strong>Vencidas:</strong> {{ metrics.overdue }}</span>
+        <span><strong>Tiempo medio de respuesta:</strong> {{ metrics.avgResponseHours === null ? 'Sin datos' : metrics.avgResponseHours + ' h' }}</span>
+      </div>
+    </section>
+  }
+
   <section class="card">
     <h2>{{ admin() ? 'Bandeja de ayuda' : 'Mis incidencias' }}</h2>
     <div class="tools">
@@ -38,12 +54,37 @@
             <option value="resolved">Resueltas</option>
           </select>
         </label>
+        @if (admin()) {
+          <label>Prioridad
+            <select [ngModel]="priority()" (ngModelChange)="page.set(1); priority.set($event)">
+              <option value="">Todas</option>
+              @for (key of priorityKeys; track key) { <option [value]="key">{{ priorities[key] }}</option> }
+            </select>
+          </label>
+          <label>Responsable
+            <select [ngModel]="assignee()" (ngModelChange)="page.set(1); assignee.set($event)">
+              <option value="">Todos</option>
+              <option value="none">Sin asignar</option>
+              @for (person of list.value()?.agents ?? []; track person._id) {
+                <option [value]="person._id">{{ person.name }}{{ person._id === account() ? ' (yo)' : '' }}</option>
+              }
+            </select>
+          </label>
+          <label>Vencimiento
+            <select [ngModel]="due()" (ngModelChange)="page.set(1); due.set($event)">
+              <option value="">Todos</option>
+              <option value="overdue">Vencidas</option>
+              <option value="scheduled">Con fecha</option>
+              <option value="none">Sin fecha</option>
+            </select>
+          </label>
+        }
       }
       <p-button type="button" severity="secondary" label="Actualizar" [disabled]="saving() || list.isLoading()"
         (onClick)="error.set(''); notice.set(''); list.reload()" />
     </div>
     @if (list.isLoading()) {
-      <p role="status">Cargando incidencias…</p>
+      <p role="status">Cargando incidencias...</p>
     } @else if (list.error()) {
       <p role="alert">No se pudieron cargar las incidencias. Revisa tu sesión y pulsa Actualizar.</p>
     } @else if (list.value(); as data) {
@@ -51,35 +92,109 @@
         <details [open]="!!ticketId()">
           <summary>
             <small>{{ topics[item.topic] }} · {{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
-            {{ item.subject }} <span>{{ states[item.status] }}</span>
+            {{ item.subject }}
+            <span>{{ states[item.status] }}</span>
+            @if (admin()) {
+              <span> · {{ priorityLabel(item.priority) }}</span>
+              @if (item.dueAt) { <span> · Vence {{ dueLabel(item.dueAt) }}</span> }
+              @if (isOverdue(item)) { <span> · Vencida</span> }
+            }
           </summary>
           <p class="message">{{ item.description }}</p>
           @if (admin()) {
-            <p>Responsable · {{ agentName(item.assignee) }}</p>
+            <p>Responsable: {{ agentName(item.assignee) }}</p>
+            <p>Prioridad: {{ priorityLabel(item.priority) }} · Vencimiento objetivo: {{ dueLabel(item.dueAt) }}</p>
           }
           @if (item.status === 'resolved') {
             <strong>Respuesta del equipo · {{ item.resolvedAt | date:'dd/MM/yyyy HH:mm' }}</strong>
             <p class="message">{{ item.response }}</p>
-          } @else if (admin()) {
-            <div class="tools">
-              <label>Asignar a
-                <select #agent ngModel>
-                  <option value="">Elige responsable</option>
-                  @for (person of data.agents; track person._id) {
-                    <option [value]="person._id">{{ person.name }}{{ person._id === account() ? ' (yo)' : '' }}</option>
+          }
+          @if (admin()) {
+            <div class="card">
+              <h3>Gestión interna</h3>
+
+              <div class="tools">
+                <label>Prioridad
+                  <select #prioritySel [ngModel]="item.priority || 'normal'">
+                    @for (key of priorityKeys; track key) { <option [value]="key">{{ priorities[key] }}</option> }
+                  </select>
+                </label>
+                <p-button label="Guardar prioridad" type="button" [disabled]="saving()"
+                  (onClick)="save(item, 'priority', prioritySel.value)" />
+              </div>
+
+              <div class="tools">
+                <label>Vencimiento objetivo
+                  <input #dueInput type="date" [value]="item.dueAt ? (item.dueAt | date:'yyyy-MM-dd':'UTC') : ''" />
+                </label>
+                <p-button label="Guardar vencimiento" type="button" [disabled]="saving()"
+                  (onClick)="save(item, 'due', dueInput.value)" />
+                <p-button label="Quitar fecha" type="button" severity="secondary" [disabled]="saving() || !item.dueAt"
+                  (onClick)="save(item, 'due', '')" />
+              </div>
+
+              @if (item.status !== 'resolved') {
+                <div class="tools">
+                  <label>Asignar a
+                    <select #agent [ngModel]="item.assignee || ''">
+                      <option value="">Elige responsable</option>
+                      @for (person of data.agents; track person._id) {
+                        <option [value]="person._id">{{ person.name }}{{ person._id === account() ? ' (yo)' : '' }}</option>
+                      }
+                    </select>
+                  </label>
+                  <p-button label="Asignar" type="button" [disabled]="saving() || !agent.value || item.assignee === agent.value"
+                    (onClick)="save(item, 'assign', agent.value)" />
+                </div>
+              }
+
+              @if (item.status === 'assigned' && item.assignee === account()) {
+                <label>Respuesta para la persona que abrió la incidencia
+                  <textarea #reply ngModel rows="4" maxlength="2000"></textarea>
+                </label>
+                <p-button label="Responder y resolver" type="button" [disabled]="saving() || !reply.value.trim()"
+                  (onClick)="save(item, 'resolve', reply.value)" />
+              }
+
+              @if (item.status === 'resolved') {
+                <label>Motivo de reapertura (queda registrado)
+                  <textarea #reopenReason ngModel rows="3" maxlength="500"></textarea>
+                </label>
+                <p-button label="Reabrir incidencia" type="button" severity="secondary" [disabled]="saving() || !reopenReason.value.trim()"
+                  (onClick)="save(item, 'reopen', reopenReason.value)" />
+              }
+
+              <label>Nota interna de gestión (no visible para la persona usuaria)
+                <textarea #noteText ngModel rows="3" maxlength="2000"></textarea>
+              </label>
+              <p-button label="Añadir nota" type="button" severity="secondary" [disabled]="saving() || !noteText.value.trim()"
+                (onClick)="save(item, 'note', noteText.value)" />
+
+              @if (item.managementNotes?.length) {
+                <div>
+                  <strong>Notas internas</strong>
+                  @for (note of item.managementNotes; track note.createdAt + note.author) {
+                    <p class="message">
+                      <small>{{ note.createdAt | date:'dd/MM/yyyy HH:mm' }} · {{ agentName(note.author) }}</small><br />
+                      {{ note.text }}
+                    </p>
                   }
-                </select>
-              </label>
-              <p-button label="Asignar" type="button" [disabled]="saving() || !agent.value || item.assignee === agent.value"
-                (onClick)="save(item, 'assign', agent.value)" />
+                </div>
+              }
+
+              @if (item.audit?.length) {
+                <details>
+                  <summary>Historial de gestión</summary>
+                  @for (entry of item.audit; track entry.at + entry.action + entry.by) {
+                    <p>
+                      <small>{{ entry.at | date:'dd/MM/yyyy HH:mm' }}</small>
+                      — {{ entry.action }} · {{ agentName(entry.by) }}
+                      @if (entry.meta) { <span> ({{ entry.meta }})</span> }
+                    </p>
+                  }
+                </details>
+              }
             </div>
-            @if (item.assignee === account()) {
-              <label>Respuesta para la persona que abrió la incidencia
-                <textarea #reply ngModel rows="4" maxlength="2000"></textarea>
-              </label>
-              <p-button label="Responder y resolver" type="button" [disabled]="saving() || !reply.value.trim()"
-                (onClick)="save(item, 'resolve', reply.value)" />
-            }
           }
         </details>
       } @empty {

@@ -6,8 +6,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { UiButton } from '../../../shared/design-system';
-import { SupportService } from '../data-access/support.service';
-import { states, topics, type Ticket, type Topic } from '../models/support.model';
+import { SupportService, type SupportUpdate } from '../data-access/support.service';
+import { priorities, states, topics, type Ticket, type TicketPriority, type Topic } from '../models/support.model';
 
 @Component({
   selector: 'app-tickets',
@@ -24,20 +24,39 @@ export class Tickets {
   readonly topics = topics;
   readonly keys = Object.keys(topics) as Topic[];
   readonly states = states;
+  readonly priorities = priorities;
+  readonly priorityKeys = Object.keys(priorities) as TicketPriority[];
   readonly page = signal(1);
   readonly status = signal('');
+  readonly priority = signal('');
+  readonly assignee = signal('');
+  readonly due = signal('');
   readonly saving = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
   topic: Topic | '' = '';
   subject = '';
   description = '';
+
   readonly list = rxResource({
     params: () => ({
-      account: this.account(), admin: this.admin(), id: this.ticketId(),
-      page: this.ticketId() ? 1 : this.page(), status: this.ticketId() ? '' : this.status(),
+      account: this.account(),
+      admin: this.admin(),
+      id: this.ticketId(),
+      page: this.ticketId() ? 1 : this.page(),
+      status: this.ticketId() ? '' : this.status(),
+      priority: this.ticketId() ? '' : this.priority(),
+      assignee: this.ticketId() ? '' : this.assignee(),
+      due: this.ticketId() ? '' : this.due(),
     }),
-    stream: ({ params }) => this.api.list(params.admin, params.page, params.status, params.id),
+    stream: ({ params }) => this.api.list(params.admin, {
+      page: params.page,
+      status: params.status,
+      id: params.id,
+      priority: params.priority,
+      assignee: params.assignee,
+      due: params.due,
+    }),
   });
 
   agentName(id?: string) {
@@ -45,16 +64,30 @@ export class Tickets {
     return this.list.value()?.agents?.find(agent => agent._id === id)?.name ?? 'Cuenta no disponible';
   }
 
-  async save(ticket?: Ticket, action?: 'assign' | 'resolve', value = '') {
+  priorityLabel(value?: string) {
+    return priorities[(value as TicketPriority) || 'normal'] ?? priorities.normal;
+  }
+
+  dueLabel(value?: string) {
+    if (!value) return 'Sin vencimiento';
+    return new Date(value).toLocaleDateString('es-ES');
+  }
+
+  isOverdue(ticket: Ticket) {
+    return ticket.status !== 'resolved' && !!ticket.dueAt && new Date(ticket.dueAt).getTime() < Date.now();
+  }
+
+  async save(ticket?: Ticket, action?: SupportUpdate['action'], value = '') {
     if (this.saving()) return;
     this.error.set('');
     this.notice.set('');
     this.saving.set(true);
     try {
       if (ticket && action) {
-        await firstValueFrom(this.api.update(ticket, action === 'assign'
-          ? { action, assignee: value } : { action, response: value.trim() }));
-        this.notice.set(action === 'assign' ? 'Responsable asignado.' : 'Incidencia resuelta. Aviso enviado a la campana.');
+        const change = this.buildChange(action, value);
+        if (!change) return;
+        await firstValueFrom(this.api.update(ticket, change));
+        this.notice.set(this.noticeFor(action));
         this.changed.emit();
       } else {
         if (!this.topic || !this.subject.trim() || !this.description.trim()) {
@@ -71,9 +104,44 @@ export class Tickets {
     } catch (error) {
       this.error.set(error instanceof HttpErrorResponse && error.status === 409
         ? 'La incidencia ha cambiado. Actualiza la lista antes de continuar.'
-        : 'No se pudo guardar la incidencia. Revisa los datos y vuelve a intentarlo.');
+        : error instanceof HttpErrorResponse && error.error?.message
+          ? String(error.error.message)
+          : 'No se pudo guardar la incidencia. Revisa los datos y vuelve a intentarlo.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  private buildChange(action: SupportUpdate['action'], value: string): SupportUpdate | null {
+    switch (action) {
+      case 'assign':
+        if (!value) { this.error.set('Elige un responsable.'); return null; }
+        return { action, assignee: value };
+      case 'resolve':
+        if (!value.trim()) { this.error.set('Escribe una respuesta.'); return null; }
+        return { action, response: value.trim() };
+      case 'reopen':
+        if (!value.trim()) { this.error.set('Indica el motivo de reapertura.'); return null; }
+        return { action, reason: value.trim() };
+      case 'priority':
+        if (!value) { this.error.set('Elige una prioridad.'); return null; }
+        return { action, priority: value as TicketPriority };
+      case 'due':
+        return { action, dueAt: value || null };
+      case 'note':
+        if (!value.trim()) { this.error.set('Escribe una nota de gestión.'); return null; }
+        return { action, note: value.trim() };
+    }
+  }
+
+  private noticeFor(action: SupportUpdate['action']): string {
+    switch (action) {
+      case 'assign': return 'Responsable asignado.';
+      case 'resolve': return 'Incidencia resuelta. Aviso enviado a la campana.';
+      case 'reopen': return 'Incidencia reabierta. La reapertura ha quedado registrada.';
+      case 'priority': return 'Prioridad actualizada.';
+      case 'due': return 'Vencimiento objetivo actualizado.';
+      case 'note': return 'Nota interna guardada.';
     }
   }
 }
