@@ -2,6 +2,20 @@
 
 Interfaz pública y administrativa construida con Angular 21, PrimeNG, PrimeFlex y SCSS.
 
+## PWA en producción
+
+Ejecuta `npm run build` desde `front`. El paso posterior a Angular genera `sw.js` con las huellas de los estáticos. Publica el contenido de `dist/front/browser` en la raíz de un origen HTTPS o localhost. El registro está desactivado en desarrollo con `npm start`.
+
+Sirve los archivos existentes directamente, con el tipo MIME correcto y sin transformar su contenido. Configura `sw.js` e `index.html` para revalidar en cada petición. Mantén las rutas de la API y las subidas separadas. Redirige internamente las demás navegaciones de la aplicación a `index.html` para admitir rutas profundas. Publica los archivos de cada versión juntos.
+
+Tras la primera carga con conexión, una navegación sin red muestra una pantalla pública para reintentar la misma URL. No se guardan páginas de usuario, datos de la API ni archivos subidos en Cache Storage. Al detectar una versión instalada en espera aparece «Actualizar». Guarda los formularios antes de pulsarlo, ya que recarga la pestaña.
+
+### Comprobación local
+
+Después de compilar ejecuta `node scripts/pwa-check.mjs` con Node 22 actualizado. Usa Chrome instalado en la ruta habitual de Windows o define `CHROME_PATH` con la ruta del ejecutable. La prueba usa un perfil temporal y un servidor local con respuestas ficticias. Comprueba los requisitos de instalación, el ancho móvil, el contenido de la caché, la actualización, la pérdida de conexión y la recuperación de una ruta profunda.
+
+Para comprobar la instalación en un teléfono, abre la web desplegada por HTTPS, elige instalar o añadir a la pantalla de inicio y ábrela desde el icono. Comprueba el modo independiente, activa el modo avión y vuelve a abrirla. Desactiva el modo avión y pulsa «Reintentar».
+
 ## Desarrollo
 
 ```powershell

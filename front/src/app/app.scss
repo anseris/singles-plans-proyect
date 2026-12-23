@@ -2,6 +2,26 @@
   display: block;
 }
 
+.version-notice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: .6rem;
+  background: #fff8ee;
+  color: #063d32;
+
+  button {
+    background: #006e68;
+    color: white;
+    padding: .75rem 1rem;
+    border: 0;
+    border-radius: var(--control-radius);
+    cursor: pointer;
+  }
+}
+
 .skip-main {
   position: fixed;
   inset: 8px auto auto 8px;

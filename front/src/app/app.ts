@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Pwa } from './core/pwa';
 import { UsersService } from './features/account/data-access/users.service';
 import { Welcome } from './features/account/components/welcome/welcome';
 import { RichText } from './shared/components/rich-text/rich-text';
@@ -44,6 +45,7 @@ import type { EventItem } from './features/events/models/event.model';
   styleUrl: './app.scss'
 })
 export class App implements OnInit {
+  protected readonly pwa = inject(Pwa);
   readonly vm = inject(SinglesPlansFacade);
   readonly dismissedWelcome = signal('');
   readonly welcomeCatalog = computed(() => this.vm.availableGroupInterests().map(item => item.name));

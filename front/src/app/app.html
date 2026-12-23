@@ -12,6 +12,12 @@
   (registerRequested)="vm.openAuth('register')"
   (logoutRequested)="vm.logout()"
 />
+@if (pwa.updateReady()) {
+  <div class="version-notice" role="status">
+    Nueva versión disponible
+    <button type="button" (click)="pwa.apply()">Actualizar</button>
+  </div>
+}
 
 <main #content tabindex="-1">
   <router-outlet />
