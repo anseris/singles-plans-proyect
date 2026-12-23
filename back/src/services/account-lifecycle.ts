@@ -4,6 +4,10 @@ import { ChatMessage } from '../models/chat-message.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { Group } from '../models/group.model.js';
+import {
+  cancelOwnedSpontaneousPlansForDeactivation,
+  restoreOwnedSpontaneousPlansForReactivation,
+} from './spontaneous-plan-notices.js';
 
 type NotificationKind = 'cancelled' | 'reactivated' | 'deleted';
 type NotificationMessageKind = 'event-cancelled' | 'event-reactivated' | 'event-deleted';
@@ -154,6 +158,7 @@ export async function cancelOwnedPlansForDeactivation(userId: string): Promise<v
   }
 
   await notifyEnrolledUsers(ownerId, events, 'cancelled');
+  await cancelOwnedSpontaneousPlansForDeactivation(userId);
 }
 
 /**
@@ -230,6 +235,7 @@ export async function restoreOwnedPlansForReactivation(userId: string): Promise<
   }
 
   await notifyEnrolledUsers(ownerId, upcoming, 'reactivated');
+  await restoreOwnedSpontaneousPlansForReactivation(userId);
 }
 
 /**
@@ -250,6 +256,7 @@ export async function notifyOwnedEventAttendeesBeforeDeletion(userId: string): P
 
   const events = await Event.find(eventFilter).select('_id title').lean();
   await notifyEnrolledUsers(ownerId, events, 'deleted');
+  await cancelOwnedSpontaneousPlansForDeactivation(userId);
 }
 
 export async function notifyAttendeesAboutEvent(

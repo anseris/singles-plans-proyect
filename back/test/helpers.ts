@@ -25,6 +25,7 @@ import { TripInterest } from '../src/models/trip-interest.model.js';
 import { TripCategory } from '../src/models/trip-category.model.js';
 import { TripInsurancePlan } from '../src/models/trip-insurance.model.js';
 import { SpontaneousPlan } from '../src/models/spontaneous-plan.model.js';
+import { SpontaneousPlanEnrollment } from '../src/models/spontaneous-plan-enrollment.model.js';
 import { createAppToken } from '../src/services/auth-token.js';
 
 export const TEST_PASSWORD = 'Password123!';
@@ -51,6 +52,7 @@ const MODELS = [
   ChatMessage,
   EventChatMessage,
   SpontaneousPlan,
+  SpontaneousPlanEnrollment,
 ];
 
 let mongo: MongoMemoryServer | undefined;

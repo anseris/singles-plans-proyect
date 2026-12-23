@@ -13,6 +13,7 @@ import { Follow } from '../models/follow.model.js';
 import { followNotices } from '../services/follows.js';
 import { readPostNotice } from '../services/wall-access.js';
 import { postNotices } from '../services/post-notices.js';
+import { markSpontaneousPlanNoticeRead, spontaneousPlanNotices } from '../services/spontaneous-plan-notices.js';
 import { User } from '../models/user.model.js';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
@@ -25,7 +26,7 @@ router.use(requireAuth);
 
 router.get('/', async (req: AuthenticatedRequest, res) => {
   const receiptRecipient = req.auth!.userId;
-  const [user, tickets, bookings, events, follows, offers, invitations, posts, reunions, notices] = await Promise.all([
+  const [user, tickets, bookings, events, follows, offers, invitations, posts, reunions, notices, planNotices] = await Promise.all([
     User.findById(receiptRecipient).select('adminNotices deactivatedAt notifications timezone').lean(),
     SupportTicket.find({ owner: receiptRecipient, status: 'resolved', unread: true }).select('_id').lean(),
     TripBooking.find({ receiptRecipient, user: receiptRecipient, $or: [{ status: 'active' }, { paymentCancelled: true }] })
@@ -43,6 +44,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
       .populate<{ event: { _id: unknown; title: string } | null }>({
         path: 'event', select: 'title', match: { status: 'published' },
       }).lean(),
+    spontaneousPlanNotices(receiptRecipient),
   ]);
   const { settings, zone } = preferences(user);
   const cancelledTrips = await TripBooking.find({ user: receiptRecipient, status: 'cancelled',
@@ -73,6 +75,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
     }] : []),
     ...invitations,
     ...offers,
+    ...(show ? planNotices : []),
     ...(show && settings.wallBell ? posts : []),
     ...(show && settings.reunionsBell ? reunions : []),
     ...(show ? follows.filter(item => item.followRequest ? settings.requestsBell : settings.activityBell) : []),
@@ -128,6 +131,10 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
       { $unset: { promotionNoticeId: 1 } }, { timestamps: false },
     );
     if (promotion.modifiedCount) {
+      res.json({ ok: true });
+      return;
+    }
+    if (await markSpontaneousPlanNoticeRead(req.auth!.userId, String(id))) {
       res.json({ ok: true });
       return;
     }

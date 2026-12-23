@@ -4,7 +4,8 @@
       <p class="eyebrow">PLANES ESPONTÁNEOS</p>
       <h2 id="spontaneous-plans-title">¿Un plan rápido para hoy?</h2>
       <p class="spontaneous-plans-copy">
-        Publica una actividad con hora, zona aproximada y aforo. Caduca automáticamente.
+        Publica una actividad con hora, zona aproximada y aforo. El punto de encuentro solo lo ven
+        quienes organizan o se apuntan. Caduca automáticamente.
       </p>
     </div>
     <button type="button" class="spontaneous-plans-toggle" (click)="toggleForm()">
@@ -39,6 +40,12 @@
           placeholder="Ej. Malasaña" />
       </label>
       <label>
+        Punto de encuentro (privado)
+        <input type="text" name="meetingPoint" maxlength="200" required
+          [ngModel]="meetingPoint()" (ngModelChange)="meetingPoint.set($event)"
+          placeholder="Ej. Puerta del metro, junto al quiosco" />
+      </label>
+      <label>
         Aforo
         <input type="number" name="capacity" min="1" max="500" required
           [ngModel]="capacity()" (ngModelChange)="capacity.set($event)" />
@@ -62,9 +69,15 @@
             <div class="spontaneous-plan-meta">
               <span class="spontaneous-plan-time"><i class="pi pi-clock" aria-hidden="true"></i> {{ plan.startsAt | date: 'HH:mm' }}</span>
               <span class="spontaneous-plan-zone"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ plan.zone }}</span>
-              <span class="spontaneous-plan-capacity"><i class="pi pi-users" aria-hidden="true"></i> {{ plan.capacity }} plazas</span>
+              <span class="spontaneous-plan-capacity"><i class="pi pi-users" aria-hidden="true"></i> {{ plan.availableSeats }} libres de {{ plan.capacity }} plazas</span>
             </div>
             <h3>{{ plan.activity }}</h3>
+            @if (plan.meetingPoint) {
+              <p class="spontaneous-plan-meeting-point">
+                <i class="pi pi-map-marker" aria-hidden="true"></i>
+                Punto de encuentro: {{ plan.meetingPoint }}
+              </p>
+            }
             <div class="spontaneous-plan-owner">
               <app-user-avatar [name]="plan.createdBy.name" [avatarUrl]="plan.createdBy.avatarUrl" size="small" />
               <span class="spontaneous-plan-owner-name">{{ plan.createdBy.name }}</span>
@@ -75,6 +88,17 @@
             @if (plan.isMine) {
               <button type="button" class="spontaneous-plan-secondary" (click)="cancel(plan)">Cancelar</button>
             } @else if (isAuthenticated()) {
+              @if (plan.isEnrolled) {
+                <button type="button" class="spontaneous-plans-primary"
+                  [disabled]="enrollingId() === plan._id" (click)="leave(plan)">
+                  {{ enrollingId() === plan._id ? 'Saliendo...' : 'Darme de baja' }}
+                </button>
+              } @else {
+                <button type="button" class="spontaneous-plans-primary"
+                  [disabled]="!canJoin(plan) || enrollingId() === plan._id" (click)="enroll(plan)">
+                  {{ enrollingId() === plan._id ? 'Apuntando...' : plan.availableSeats ? 'Apuntarme' : 'Completo' }}
+                </button>
+              }
               <button type="button" class="spontaneous-plan-secondary" (click)="openReport(plan)">Denunciar</button>
             }
           </div>

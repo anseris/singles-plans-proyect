@@ -24,6 +24,7 @@ export class SpontaneousPlans {
   readonly notice = signal('');
   readonly formOpen = signal(false);
   readonly saving = signal(false);
+  readonly enrollingId = signal<string | null>(null);
   readonly reportingId = signal<string | null>(null);
   readonly reportReason = signal('');
   readonly reportError = signal('');
@@ -32,6 +33,7 @@ export class SpontaneousPlans {
   readonly activity = signal('');
   readonly time = signal('');
   readonly zone = signal('');
+  readonly meetingPoint = signal('');
   readonly capacity = signal<number | null>(4);
 
   readonly isAuthenticated = computed(() => !!this.auth.user());
@@ -40,6 +42,7 @@ export class SpontaneousPlans {
     return !this.saving()
       && this.activity().trim().length > 0
       && this.zone().trim().length > 0
+      && this.meetingPoint().trim().length > 0
       && this.time().trim().length > 0
       && Number.isInteger(this.capacity()) && (this.capacity() ?? 0) >= 1;
   });
@@ -85,6 +88,7 @@ export class SpontaneousPlans {
       const created = await firstValueFrom(this.api.create({
         activity: this.activity().trim(),
         zone: this.zone().trim(),
+        meetingPoint: this.meetingPoint().trim(),
         startsAt,
         capacity: this.capacity() ?? 1,
       }));
@@ -92,9 +96,10 @@ export class SpontaneousPlans {
       this.activity.set('');
       this.time.set('');
       this.zone.set('');
+      this.meetingPoint.set('');
       this.capacity.set(4);
       this.formOpen.set(false);
-      this.notice.set('Plan publicado. Caducará automáticamente.');
+      this.notice.set('Plan publicado. Solo tú y quienes se apunten veréis el punto de encuentro.');
     } catch (error: any) {
       this.error.set(error?.error?.message ?? 'No se pudo crear el plan.');
     } finally {
@@ -102,13 +107,65 @@ export class SpontaneousPlans {
     }
   }
 
+  canJoin(plan: SpontaneousPlan): boolean {
+    return this.isAuthenticated()
+      && !plan.isMine
+      && !plan.isEnrolled
+      && plan.availableSeats > 0
+      && !this.isExpired(plan);
+  }
+
+  async enroll(plan: SpontaneousPlan): Promise<void> {
+    if (!this.canJoin(plan) || this.enrollingId()) return;
+    this.enrollingId.set(plan._id);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      const updated = await firstValueFrom(this.api.enroll(plan._id));
+      this.replacePlan(updated);
+      this.notice.set('Te has apuntado. Ya puedes ver el punto de encuentro.');
+    } catch (error: any) {
+      this.error.set(error?.error?.message ?? 'No se pudo apuntar al plan.');
+    } finally {
+      this.enrollingId.set(null);
+    }
+  }
+
+  async leave(plan: SpontaneousPlan): Promise<void> {
+    if (this.enrollingId()) return;
+    this.enrollingId.set(plan._id);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      const response = await firstValueFrom(this.api.leave(plan._id));
+      if (response.plan) {
+        this.replacePlan(response.plan);
+      } else {
+        this.plans.update((items) => items.map((item) => item._id === plan._id
+          ? {
+              ...item,
+              isEnrolled: false,
+              meetingPoint: undefined,
+              enrolledCount: Math.max(0, item.enrolledCount - 1),
+              availableSeats: item.availableSeats + 1,
+            }
+          : item));
+      }
+      this.notice.set(response.message || 'Has dejado el plan.');
+    } catch (error: any) {
+      this.error.set(error?.error?.message ?? 'No se pudo dar de baja del plan.');
+    } finally {
+      this.enrollingId.set(null);
+    }
+  }
+
   async cancel(plan: SpontaneousPlan): Promise<void> {
     this.error.set('');
     this.notice.set('');
     try {
-      await firstValueFrom(this.api.cancel(plan._id));
+      const response = await firstValueFrom(this.api.cancel(plan._id));
       this.plans.update((items) => items.filter((item) => item._id !== plan._id));
-      this.notice.set('Plan cancelado.');
+      this.notice.set(response.message || 'Plan cancelado.');
     } catch (error: any) {
       this.error.set(error?.error?.message ?? 'No se pudo cancelar el plan.');
     }
@@ -151,6 +208,10 @@ export class SpontaneousPlans {
 
   minutesLeft(plan: SpontaneousPlan): number {
     return Math.max(0, Math.ceil((Date.parse(plan.expiresAt) - Date.now()) / 60000));
+  }
+
+  private replacePlan(plan: SpontaneousPlan): void {
+    this.plans.update((items) => items.map((item) => item._id === plan._id ? plan : item));
   }
 
   private buildStartsAt(time: string): string | null {

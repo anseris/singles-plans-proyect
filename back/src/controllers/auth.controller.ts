@@ -22,6 +22,7 @@ import { GroupMembership } from '../models/group-membership.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripInterest } from '../models/trip-interest.model.js';
 import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
+import { SpontaneousPlanEnrollment } from '../models/spontaneous-plan-enrollment.model.js';
 import { removeSupportData } from '../models/support-ticket.model.js';
 import { User, availabilityOptions, availabilitySlots, type ContactPermission } from '../models/user.model.js';
 import { createAppToken } from '../services/auth-token.js';
@@ -814,7 +815,7 @@ export async function deleteAccount(
             ...(conversationIds.length ? [{ conversation: { $in: conversationIds } }] : []),
           ],
         },
-        { kind: { $nin: ['event-cancelled', 'event-reactivated', 'event-deleted'] } },
+        { kind: { $nin: ['event-cancelled', 'event-reactivated', 'event-deleted', 'spontaneous-plan-cancelled'] } },
       ],
     });
 
@@ -880,6 +881,15 @@ export async function deleteAccount(
     const tripWaitlists = await accountTripWaitlists(user._id);
     await TripBooking.deleteMany({ user: user._id });
     await TripInterest.deleteMany({ user: user._id });
+    const ownedSpontaneousPlans = await SpontaneousPlan.find({ createdBy: user._id }).select('_id').lean();
+    await SpontaneousPlanEnrollment.deleteMany({
+      $or: [
+        { user: user._id },
+        ...(ownedSpontaneousPlans.length
+          ? [{ plan: { $in: ownedSpontaneousPlans.map(plan => plan._id) } }]
+          : []),
+      ],
+    });
     await SpontaneousPlan.deleteMany({ createdBy: user._id });
     await deleteStoredAvatar(user.avatarUrl ?? '');
     await removeFollows(String(user._id));

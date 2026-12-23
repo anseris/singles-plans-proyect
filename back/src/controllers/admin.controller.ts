@@ -17,6 +17,7 @@ import { Trip } from '../models/trip.model.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { TripInterest } from '../models/trip-interest.model.js';
 import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
+import { SpontaneousPlanEnrollment } from '../models/spontaneous-plan-enrollment.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { EventReview } from '../models/event-review.model.js';
 import { Group } from '../models/group.model.js';
@@ -763,6 +764,15 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
     ],
   });
   await Trip.deleteMany({ createdBy: user._id });
+  const ownedSpontaneousPlans = await SpontaneousPlan.find({ createdBy: user._id }).select('_id').lean();
+  await SpontaneousPlanEnrollment.deleteMany({
+    $or: [
+      { user: user._id },
+      ...(ownedSpontaneousPlans.length
+        ? [{ plan: { $in: ownedSpontaneousPlans.map(plan => plan._id) } }]
+        : []),
+    ],
+  });
   await SpontaneousPlan.deleteMany({ createdBy: user._id });
   if (ownedTripIds.length) {
     await User.updateMany({ favoriteTrips: { $in: ownedTripIds } }, { $pull: { favoriteTrips: { $in: ownedTripIds } } });
@@ -787,7 +797,7 @@ async function purgeUserAccount(userId: string): Promise<boolean> {
           ...(conversationIds.length ? [{ conversation: { $in: conversationIds } }] : []),
         ],
       },
-      { kind: { $nin: ['event-cancelled', 'event-reactivated', 'event-deleted'] } },
+      { kind: { $nin: ['event-cancelled', 'event-reactivated', 'event-deleted', 'spontaneous-plan-cancelled'] } },
     ],
   });
 

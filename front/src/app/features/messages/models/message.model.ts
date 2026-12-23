@@ -11,7 +11,10 @@ export type ChatMessageKind =
   | 'event-deleted'
   | 'block-notice'
   | 'event-review'
-  | 'event-review-reply';
+  | 'event-review-reply'
+  | 'spontaneous-plan-joined'
+  | 'spontaneous-plan-left'
+  | 'spontaneous-plan-cancelled';
 
 export interface ChatMessage {
   reactions?: { emoji: string; count: number; mine: boolean }[];

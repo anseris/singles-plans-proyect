@@ -14,6 +14,7 @@ import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import { GroupInterest } from '../models/group-interest.model.js';
 import { SpontaneousPlan } from '../models/spontaneous-plan.model.js';
+import { SpontaneousPlanEnrollment } from '../models/spontaneous-plan-enrollment.model.js';
 import { Trip } from '../models/trip.model.js';
 import { migrateTrips } from '../services/trip-departures.js';
 import { TripBooking } from '../models/trip-booking.model.js';
@@ -60,6 +61,7 @@ export async function connectDatabase(): Promise<void> {
     'chatmessages',
     'eventchatmessages',
     'spontaneousplans',
+    'spontaneousplanenrollments',
     'userblocks',
     'userreports',
   ]) {
@@ -90,6 +92,7 @@ export async function connectDatabase(): Promise<void> {
     ChatMessage.createIndexes(),
     EventChatMessage.createIndexes(),
     SpontaneousPlan.createIndexes(),
+    SpontaneousPlanEnrollment.createIndexes(),
     UserBlock.createIndexes(),
     UserReport.createIndexes(),
   ]);
