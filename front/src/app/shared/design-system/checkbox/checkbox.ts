@@ -15,6 +15,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       class="sp-checkbox"
       type="checkbox"
       [id]="inputId()"
+      [attr.aria-invalid]="errorId() ? 'true' : null"
+      [attr.aria-describedby]="errorId()"
       [attr.name]="name()"
       [checked]="value"
       [disabled]="isDisabled()"
@@ -25,6 +27,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 })
 export class UiCheckbox implements ControlValueAccessor {
   readonly inputId = input('');
+  readonly errorId = input<string | null>(null);
   readonly name = input('');
   readonly binary = input(true);
   readonly disabledInput = input(false, { alias: 'disabled' });

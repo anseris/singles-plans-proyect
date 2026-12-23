@@ -66,14 +66,14 @@
   }
 
   @if (displayMode() === 'carousel') {
-    <div class="group-tabs" role="tablist" aria-label="Filtrar grupos">
+    <div class="group-tabs" role="group" aria-label="Filtrar grupos">
       @if (suggestedGroups().length > 0) {
-        <button type="button" role="tab" [attr.aria-selected]="visibleTab() === 'suggested'" [class.active]="visibleTab() === 'suggested'" (click)="selectTab('suggested')">
+        <button type="button" [attr.aria-pressed]="visibleTab() === 'suggested'" [class.active]="visibleTab() === 'suggested'" (click)="selectTab('suggested')">
           Grupos sugeridos <span>{{ suggestedGroups().length }}</span>
         </button>
       }
       @if (personalGroups().length > 0) {
-        <button type="button" role="tab" [attr.aria-selected]="visibleTab() === 'mine'" [class.active]="visibleTab() === 'mine'" (click)="selectTab('mine')">
+        <button type="button" [attr.aria-pressed]="visibleTab() === 'mine'" [class.active]="visibleTab() === 'mine'" (click)="selectTab('mine')">
           Mis grupos <span>{{ personalGroups().length }}</span>
         </button>
       }

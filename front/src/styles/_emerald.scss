@@ -236,6 +236,13 @@ app-site-header {
     top: 49px;
   }
 }
+// En el chat estrecho la cabecera ocupa varias filas y tapa los controles al escribir.
+@media (max-width: 700px) {
+  app-root:has(.messages-page) app-site-header {
+    position: relative;
+  }
+}
+
 @media (max-width: 390px) {
   .site-header .brand-mark {
     display: none;

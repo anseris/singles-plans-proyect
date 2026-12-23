@@ -2,6 +2,23 @@
 
 Interfaz pública y administrativa construida con Angular 21, PrimeNG, PrimeFlex y SCSS.
 
+## Accesibilidad y pruebas de navegador
+
+Ejecuta `npm run test:a11y` desde `front` con Chrome instalado o define `CHROME_PATH` con la ruta del ejecutable. El comando compila para producción y abre Chrome sin interfaz. Playwright intercepta las solicitudes, sirve la compilación local y responde a la API con datos ficticios. El navegador bloquea los servicios externos y el service worker durante la prueba.
+
+La prueba recorre los siguientes estados con ventanas de 360, 390, 768 y 1440 píxeles de ancho y 800 de alto.
+
+| Vista | Comprobaciones |
+| --- | --- |
+| Todos los eventos | Tarjeta, búsqueda sin resultados, limpieza, apertura de filtros, Escape y retorno del foco |
+| Diálogo de cuenta | Acceso con correo inválido, asociación del error, visibilidad de contraseña, paso a registro, cierre con Escape, retorno del foco y envío del acceso con teclado |
+| Navegación pública | Vuelta a eventos con teclado, rutas de grupos y viajes sin resultados y centro de ayuda |
+| Mensajes | Bandeja, selección de conversación con teclado, escritura, envío y aparición del mensaje en el historial accesible |
+
+El proceso falla si detecta desbordamiento horizontal de la página, errores de JavaScript o infracciones de las reglas automáticas de axe para WCAG A y AA hasta 2.2. El informe indica el ancho, la vista, la regla y el selector. El archivo `scripts/accessibility.mjs` contiene las respuestas simuladas y el recorrido.
+
+Para completar la revisión manual, comprueba el orden de lectura, los avisos de error y los mensajes nuevos con un lector de pantalla. Repite el recorrido con zoom y teclado virtual en un teléfono. Las vistas de administración y los datos reales quedan fuera de esta prueba.
+
 ## PWA en producción
 
 Ejecuta `npm run build` desde `front`. El paso posterior a Angular genera `sw.js` con las huellas de los estáticos. Publica el contenido de `dist/front/browser` en la raíz de un origen HTTPS o localhost. El registro está desactivado en desarrollo con `npm start`.

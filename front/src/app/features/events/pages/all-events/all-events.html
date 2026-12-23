@@ -29,6 +29,7 @@
       <button
         type="button"
         class="all-events-filter-button"
+        #filterTrigger
         (click)="openFilters()"
         aria-label="Abrir filtros de eventos"
         [attr.aria-expanded]="filtersOpen()"
@@ -96,7 +97,7 @@
         <p class="eyebrow">PERSONALIZA LA BÚSQUEDA</p>
         <h2>Filtros</h2>
       </div>
-      <button type="button" class="all-events-filter-close" aria-label="Cerrar filtros" (click)="closeFilters()">
+      <button #filterClose type="button" class="all-events-filter-close" aria-label="Cerrar filtros" (click)="closeFilters()">
         <i class="pi pi-times" aria-hidden="true"></i>
       </button>
     </header>

@@ -503,7 +503,7 @@
   position: absolute;
   top: -8px;
   right: 0;
-  color: #93aca2;
+  color: var(--night-soft);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -522,7 +522,7 @@
   background: var(--ocean);
   color: var(--paper);
 
-  .eyebrow { color: #c8c6ee; }
+  .eyebrow { color: #e4e4f8; }
   h2 { margin: 0; color: var(--paper); font-size: clamp(32px, 3vw, 44px); }
   > div > p:last-child { margin: 12px 0 0; color: rgb(255 255 255 / 78%); font-size: 13px; }
   .sp-button {

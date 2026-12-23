@@ -6,12 +6,11 @@
   <button
     class="event-card-open"
     type="button"
-    [attr.aria-label]="'Ver detalles de ' + event().title"
     (click)="openDetails()"
   >
     <div class="card-art">
       @if (event().imageUrl) {
-        <img class="card-photo" [src]="event().imageUrl" [alt]="event().title" />
+        <img class="card-photo" [src]="event().imageUrl" alt="" />
       } @else {
         <div class="event-image-placeholder" aria-hidden="true">
           {{ eventInitial(event().title) }}

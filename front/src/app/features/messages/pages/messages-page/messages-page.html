@@ -96,7 +96,7 @@
         </aside>
       }
 
-      <main class="messages-thread">
+      <div class="messages-thread">
         @if (activeThread(); as thread) {
           <header class="messages-thread-heading">
             <app-user-avatar [name]="thread.otherUser.name" [avatarUrl]="thread.otherUser.avatarUrl" size="medium" />
@@ -158,7 +158,7 @@
               </details>
             }
           }
-          <div class="messages-thread-body" aria-live="polite" (scroll)="menuId.set('')">
+          <div class="messages-thread-body" role="log" [attr.aria-label]="thread.otherUser.name" aria-live="polite" tabindex="0" (scroll)="menuId.set('')">
             @if (thread.messages.length) {
               @for (message of thread.messages; track message.id) {
                 <article
@@ -311,7 +311,7 @@
             }
           </div>
         }
-      </main>
+      </div>
     </div>
   }
 </section>

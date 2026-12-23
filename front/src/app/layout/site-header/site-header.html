@@ -51,11 +51,11 @@
             class="user-menu-trigger"
             type="button"
             aria-haspopup="menu"
-            aria-label="Menú de usuario"
             [attr.aria-expanded]="menuOpen() === origin"
             (click)="toggleMenu(origin)"
           >
-            <app-user-avatar
+            <span class="sp-visually-hidden">Menú de usuario</span>
+            <app-user-avatar aria-hidden="true"
               [name]="currentUser.name"
               [avatarUrl]="currentUser.avatarUrl ?? ''"
               size="small"

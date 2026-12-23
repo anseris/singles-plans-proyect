@@ -1560,9 +1560,9 @@ describe('App', () => {
     app.allGroups.set([...app.myGroups(), otherGroup]);
     fixture.detectChanges();
 
-    const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
+    const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs button[aria-pressed]')) as HTMLButtonElement[];
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Grupos sugeridos 1', 'Mis grupos 3']);
-    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1].getAttribute('aria-pressed')).toBe('true');
     expect((fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).getAttribute('href')).toBe('/grupos/todos');
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(3);
     expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Mis rutas');
@@ -1590,7 +1590,7 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(3);
     app.myGroups.set([]);
     fixture.detectChanges();
-    const remainingTabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
+    const remainingTabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs button[aria-pressed]')) as HTMLButtonElement[];
     expect(remainingTabs.map((tab) => tab.textContent?.trim())).toEqual(['Grupos sugeridos 4']);
 
     (fixture.nativeElement.querySelector('.all-groups-link') as HTMLAnchorElement).click();
@@ -1625,7 +1625,7 @@ describe('App', () => {
     }]);
     fixture.detectChanges();
 
-    const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs [role="tab"]')) as HTMLButtonElement[];
+    const tabs = Array.from(fixture.nativeElement.querySelectorAll('.group-tabs button[aria-pressed]')) as HTMLButtonElement[];
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([]);
     expect(fixture.nativeElement.querySelectorAll('.community-group-card').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.community-group-card')?.textContent).toContain('Grupo público');

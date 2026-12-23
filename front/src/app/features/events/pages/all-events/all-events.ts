@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -25,6 +25,9 @@ type RangeBound = 'min' | 'max';
   styleUrl: './all-events.scss',
 })
 export class AllEventsPage {
+  private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('filterTrigger');
+  private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('filterClose');
+
   private readonly eventsApi = inject(EventsService);
   readonly vm = inject(SinglesPlansFacade);
   readonly events = signal<EventItem[]>([]);
@@ -80,6 +83,15 @@ export class AllEventsPage {
   readonly availableInterests = computed(() =>
     this.uniqueValues(this.events().flatMap((event) => event.interests ?? [])),
   );
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const close = this.closeButton();
+      if (!close) return;
+      close.nativeElement.focus();
+      onCleanup(() => this.trigger()?.nativeElement.focus());
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     try {

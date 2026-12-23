@@ -170,6 +170,8 @@
         <span>Email</span>
         <input
           id="login-email"
+          [attr.aria-invalid]="vm.loginFieldError('email') ? 'true' : null"
+          [attr.aria-describedby]="vm.loginFieldError('email') ? 'login-email-error' : null"
           pInputText
           name="loginEmail"
           type="email"
@@ -180,7 +182,7 @@
           placeholder="tu@email.com"
         />
         @if (vm.loginFieldError('email')) {
-          <small class="field-error">{{ vm.loginFieldError('email') }}</small>
+          <small id="login-email-error" role="alert" class="field-error">{{ vm.loginFieldError('email') }}</small>
         }
       </label>
 
@@ -188,6 +190,7 @@
         <span>Contraseña</span>
         <p-password
           inputId="login-password"
+          [errorId]="vm.loginFieldError('password') ? 'login-password-error' : null"
           name="loginPassword"
           [ngModel]="vm.loginForm().password"
           (ngModelChange)="vm.setLoginField('password', $event)"
@@ -198,7 +201,7 @@
           placeholder="Tu contraseña"
         />
         @if (vm.loginFieldError('password')) {
-          <small class="field-error">{{ vm.loginFieldError('password') }}</small>
+          <small id="login-password-error" role="alert" class="field-error">{{ vm.loginFieldError('password') }}</small>
         }
       </label>
 
@@ -282,6 +285,8 @@
         <span>Nombre</span>
         <input
           id="register-name"
+          [attr.aria-invalid]="vm.registerFieldError('name') ? 'true' : null"
+          [attr.aria-describedby]="vm.registerFieldError('name') ? 'register-name-error' : null"
           pInputText
           name="registerName"
           [ngModel]="vm.registerForm().name"
@@ -291,7 +296,7 @@
           placeholder="Tu nombre"
         />
         @if (vm.registerFieldError('name')) {
-          <small class="field-error">{{ vm.registerFieldError('name') }}</small>
+          <small id="register-name-error" role="alert" class="field-error">{{ vm.registerFieldError('name') }}</small>
         }
       </label>
 
@@ -299,6 +304,8 @@
         <span>Email</span>
         <input
           id="register-email"
+          [attr.aria-invalid]="vm.registerFieldError('email') ? 'true' : null"
+          [attr.aria-describedby]="vm.registerFieldError('email') ? 'register-email-error' : null"
           pInputText
           name="registerEmail"
           type="email"
@@ -309,7 +316,7 @@
           placeholder="tu@email.com"
         />
         @if (vm.registerFieldError('email')) {
-          <small class="field-error">{{ vm.registerFieldError('email') }}</small>
+          <small id="register-email-error" role="alert" class="field-error">{{ vm.registerFieldError('email') }}</small>
         }
       </label>
 
@@ -317,6 +324,7 @@
         <span>Contraseña</span>
         <p-password
           inputId="register-password"
+          [errorId]="vm.registerFieldError('password') ? 'register-password-error' : null"
           name="registerPassword"
           [ngModel]="vm.registerForm().password"
           (ngModelChange)="vm.setRegisterField('password', $event)"
@@ -327,7 +335,7 @@
           placeholder="Mínimo 8 caracteres"
         />
         @if (vm.registerFieldError('password')) {
-          <small class="field-error">{{ vm.registerFieldError('password') }}</small>
+          <small id="register-password-error" role="alert" class="field-error">{{ vm.registerFieldError('password') }}</small>
         }
       </label>
 
@@ -335,6 +343,7 @@
         <span>Repita contraseña</span>
         <p-password
           inputId="register-confirm-password"
+          [errorId]="vm.registerFieldError('confirmPassword') ? 'register-confirm-password-error' : null"
           name="registerConfirmPassword"
           [ngModel]="vm.registerForm().confirmPassword"
           (ngModelChange)="vm.setRegisterField('confirmPassword', $event)"
@@ -345,7 +354,7 @@
           placeholder="Repite tu contraseña"
         />
         @if (vm.registerFieldError('confirmPassword')) {
-          <small class="field-error">{{ vm.registerFieldError('confirmPassword') }}</small>
+          <small id="register-confirm-password-error" role="alert" class="field-error">{{ vm.registerFieldError('confirmPassword') }}</small>
         }
       </label>
 
@@ -353,6 +362,8 @@
         <span>Ubicación</span>
         <input
           id="register-location"
+          [attr.aria-invalid]="vm.registerFieldError('location') ? 'true' : null"
+          [attr.aria-describedby]="vm.registerFieldError('location') ? 'register-location-error' : null"
           pInputText
           name="registerLocation"
           [ngModel]="vm.registerForm().location"
@@ -362,7 +373,7 @@
           placeholder="Ciudad o zona"
         />
         @if (vm.registerFieldError('location')) {
-          <small class="field-error">{{ vm.registerFieldError('location') }}</small>
+          <small id="register-location-error" role="alert" class="field-error">{{ vm.registerFieldError('location') }}</small>
         }
       </label>
 
@@ -371,6 +382,7 @@
           <p-checkbox
             name="adultConfirmed"
             inputId="register-adult"
+            [errorId]="vm.registerFieldError('adult') ? 'register-adult-error' : null"
             [ngModel]="vm.registerForm().adult"
             (ngModelChange)="vm.setAdultConfirmed($event)"
             (onBlur)="vm.markRegisterTouched('adult')"
@@ -379,7 +391,7 @@
           <label for="register-adult" class="auth-check-label">Tengo 18 años o más</label>
         </div>
         @if (vm.registerFieldError('adult')) {
-          <small class="field-error">{{ vm.registerFieldError('adult') }}</small>
+          <small id="register-adult-error" role="alert" class="field-error">{{ vm.registerFieldError('adult') }}</small>
         }
       </div>
 
