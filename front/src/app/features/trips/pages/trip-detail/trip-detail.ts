@@ -1,3 +1,4 @@
+import { FirstTime } from '../../../../shared/components/first-time/first-time';
 import { Waitlist } from '../../../../shared/components/waitlist/waitlist';
 import { WaitlistService } from '../../../../shared/components/waitlist/waitlist.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -42,7 +43,7 @@ interface TripRoomOptionView extends TripRoomOption {
 @Component({
   selector: 'app-trip-detail',
   providers: [WaitlistService],
-  imports: [DatePipe, Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
+  imports: [FirstTime, DatePipe, Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })

@@ -17,6 +17,8 @@ const enrollmentSchema = new Schema(
     chatSince: { type: Number, select: false },
     chatRead: { type: Number, select: false },
     checkedIn: { type: Boolean, select: false },
+    firstTimeGuide: { type: Boolean, select: false },
+    introductionOptIn: { type: Boolean, select: false },
     reunionOptIn: { type: Boolean, select: false },
     answers: { type: [answerSchema], default: undefined, select: false },
     announcements: {

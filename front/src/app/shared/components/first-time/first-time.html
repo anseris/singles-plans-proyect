@@ -1,0 +1,46 @@
+@if (state(); as data) {
+  <section aria-label="Bienvenida al plan">
+    <h3>¿Es tu primera vez?</h3>
+    <p>Solo tú puedes ver si activas la guía. No se avisará a nadie.</p>
+    <button type="button" [disabled]="saving()" [attr.aria-expanded]="data.guide"
+      (click)="request('guide')">
+      {{ data.guide ? 'Ocultar mi guía' : 'Activar mi guía privada' }}
+    </button>
+    @if (data.guide) {
+      <p>Responsable del plan · <strong>{{ data.responsible }}</strong></p>
+      @if (data.reservationId) {
+        <ol>
+          <li>Revisa la hora, la parada de salida y los documentos en
+            <a [routerLink]="['/cuenta/reservas', data.reservationId]">tu reserva</a>.</li>
+          <li>Guarda los bonos y el contacto de coordinación si está disponible.</li>
+          <li>Llega con antelación y confirma tu nombre con el equipo antes de salir.</li>
+        </ol>
+      } @else {
+        <ol>
+          <li>Comprueba la hora y el punto de encuentro en la ficha.</li>
+          <li>Llega unos minutos antes y busca a quien organiza el evento.</li>
+          <li>Di tu nombre para que puedan confirmar tu asistencia y pregunta dónde se reúne el grupo.</li>
+        </ol>
+      }
+    }
+    <h4>Presentación voluntaria</h4>
+    <p>Si aceptas, compartirás tu nombre de perfil ({{ user()?.name }}) solo con quienes también
+      se presenten y tengan plaza confirmada en este plan. Puedes retirarlo cuando quieras.</p>
+    <button type="button" [disabled]="saving()" (click)="request('introduce')">
+      {{ data.introduce ? 'Retirar mi presentación' : 'Compartir mi nombre y saludar' }}
+    </button>
+    @if (data.introduce) {
+      <div role="status">
+        <p>Tu presentación está activa.</p>
+        @for (name of data.introductions; track $index) {
+          <p>¡Hola! Soy {{ name }}.</p>
+        } @empty {
+          <p>Aún no hay otros saludos visibles.</p>
+        }
+      </div>
+    }
+  </section>
+} @else if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button type="button" (click)="request()">Volver a consultar</button>
+}

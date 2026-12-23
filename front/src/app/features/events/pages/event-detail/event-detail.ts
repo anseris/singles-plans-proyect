@@ -1,3 +1,4 @@
+import { FirstTime } from '../../../../shared/components/first-time/first-time';
 import { Waitlist } from '../../../../shared/components/waitlist/waitlist';
 import { WaitlistService } from '../../../../shared/components/waitlist/waitlist.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -20,7 +21,7 @@ import type { EventReviewItem, EventReviewsResponse } from '../../../groups/mode
 @Component({
   selector: 'app-event-detail',
   providers: [WaitlistService],
-  imports: [Waitlist, FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo, WallPage],
+  imports: [FirstTime, Waitlist, FormsModule, RouterLink, UiButton, UiDialog, UiTag, EventDetailView, UserAvatar, UserInfo, WallPage],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })

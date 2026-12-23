@@ -317,6 +317,7 @@ export async function createTripBooking(
           },
           {
             $unset: {
+              ...(existing?.status !== 'active' && { firstTimeGuide: 1, introductionOptIn: 1 }),
               ...(existing?.status === 'cancelled' && { completedTasks: 1, taskReads: 1 }),
               departureNoticeId: 1, paymentCancelled: 1, paymentChecked: 1, paymentArchived: 1,
               receiptId: 1, receiptRecipient: 1, receiptRead: 1,

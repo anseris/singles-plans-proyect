@@ -34,7 +34,10 @@ export async function activateEventSeat(
   try {
     // Si la persona se había desapuntado, se reactiva su reserva anterior.
     const answerSet = answers && answers.length > 0 ? { answers } : {};
-    const answerUnset = answers && answers.length > 0 ? {} : { answers: 1 };
+    const answerUnset = {
+      firstTimeGuide: 1, introductionOptIn: 1,
+      ...(answers?.length ? {} : { answers: 1 }),
+    };
     const activeSince = new Date();
     await Enrollment.findOneAndUpdate(
       { event: eventId, user: userId, status: 'cancelled' },

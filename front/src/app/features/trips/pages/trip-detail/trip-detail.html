@@ -197,6 +197,9 @@
 
     <div class="trip-detail-layout">
       <div class="trip-detail-main">
+        @if (booking()?.status === 'active' && !canOpenWall()) {
+          <app-first-time kind="trips" [planId]="item._id" />
+        }
         @if (tabs().length) {
           <section class="trip-tabs-panel">
             <div class="trip-tabs" role="tablist" aria-label="Información del viaje">

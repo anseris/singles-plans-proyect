@@ -105,6 +105,9 @@
             }
           }
         </div>
+        @if (item.status === 'published' && item.isEnrolled && !hasEnded()) {
+          <app-first-time kind="events" [planId]="item._id" />
+        }
         @if (attendanceError()) {
           <div class="alert error detail-attendance-feedback" role="alert">{{ attendanceError() }}</div>
         }

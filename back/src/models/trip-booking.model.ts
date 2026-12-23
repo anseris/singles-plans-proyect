@@ -66,6 +66,8 @@ const tripBookingSchema = new Schema(
       default: 'active',
       required: true,
     },
+    firstTimeGuide: { type: Boolean, select: false },
+    introductionOptIn: { type: Boolean, select: false },
     personalData: { type: personalDataSchema, required: true },
     insurances: { type: [bookingInsuranceSchema], default: [] },
     busStop: { type: bookingBusStopSchema, default: null },
