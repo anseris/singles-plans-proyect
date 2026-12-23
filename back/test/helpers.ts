@@ -1,6 +1,7 @@
 import { EventChatMessage } from '../src/models/event-chat-message.model.js';
 import { SupportTicket } from '../src/models/support-ticket.model.js';
 import { Waitlist } from '../src/models/waitlist.model.js';
+import { Circle } from '../src/models/circle.model.js';
 import { Follow } from '../src/models/follow.model.js';
 import { Post } from '../src/models/post.model.js';
 import type { Server } from 'node:http';
@@ -33,6 +34,7 @@ export const TEST_PASSWORD = 'Password123!';
 const MODELS = [
   SupportTicket,
   User,
+  Circle,
   Follow,
   Post,
   Waitlist,

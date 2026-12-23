@@ -1,0 +1,139 @@
+<section>
+  <a routerLink="/seguidos">← Seguidos</a>
+  <h1>Círculos privados</h1>
+  @if (!vm.user()) {
+    @if (vm.initialized()) {
+      <button (click)="vm.openAuth('login')">Iniciar sesión</button>
+    }
+  } @else {
+    <p>
+      Elige con quién hacer planes. Solo se comparte lo que propones. Tu agenda y tus favoritos
+      siguen siendo privados.
+    </p>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button (click)="load()">Actualizar</button>
+    }
+    @if (data(); as d) {
+      @for (i of d.invitations; track i.invite) {
+        <article>
+          <h2>{{ i.owner }} te invita a «{{ i.name }}»</h2>
+          <p>Caduca el {{ i.expiresAt | date: 'dd/MM/yyyy, HH:mm' }}</p>
+          <button [disabled]="busy()" (click)="load(i.id, 'accept', i.invite)">Aceptar</button>
+          <button class="secondary" [disabled]="busy()" (click)="load(i.id, 'decline', i.invite)">
+            Rechazar
+          </button>
+        </article>
+      }
+      <form (submit)="$event.preventDefault(); load('', 'create', name.value); name.value = ''">
+        <input
+          aria-label="Nombre del círculo"
+          placeholder="Nombre del círculo"
+          #name
+          required
+          maxlength="60"
+        />
+        <button [disabled]="busy()">Crear círculo</button>
+      </form>
+      @for (c of d.circles; track c.id) {
+        <article>
+          <h2>{{ c.name }}</h2>
+          <p>Organiza {{ c.owner }}</p>
+          @for (m of c.members; track m.id) {
+            <div class="row">
+              {{ m.name }}
+              @if (!m.accepted) {
+                · Invitación hasta el {{ m.expiresAt | date: 'dd/MM, HH:mm' }}
+              }
+              @if (c.mine) {
+                <button class="secondary" [disabled]="busy()" (click)="load(c.id, 'remove', m.id)">
+                  {{ m.accepted ? 'Retirar del círculo' : 'Revocar invitación' }}
+                </button>
+              }
+            </div>
+          }
+          @if (c.mine) {
+            @if (c.contacts.length) {
+              <div class="row">
+                <select #contact aria-label="Seguimientos aceptados">
+                  @for (u of c.contacts; track u.id) {
+                    <option [value]="u.id">{{ u.name }}</option>
+                  }</select
+                ><button [disabled]="busy()" (click)="load(c.id, 'invite', contact.value)">
+                  Invitar
+                </button>
+              </div>
+              <small>La invitación dura siete días.</small>
+            } @else {
+              <p>
+                Sin más contactos disponibles. Puedes invitar a personas con un
+                <a routerLink="/seguidos">seguimiento aceptado</a>.
+              </p>
+            }
+          } @else {
+            <button class="secondary" [disabled]="busy()" (click)="load(c.id, 'leave')">
+              Salir del círculo
+            </button>
+          }
+          <h3>Proponer un plan</h3>
+          @if (d.options.length) {
+            <div class="row">
+              <select #plan aria-label="Mis favoritos y mi agenda">
+                @for (o of d.options; track o.key) {
+                  <option [value]="o.key">
+                    {{ o.key.startsWith('trip:') ? 'Viaje' : 'Evento' }} · {{ o.title }} ·
+                    {{ o.startsAt | date: 'dd/MM, HH:mm' }}
+                  </option>
+                }</select
+              ><button [disabled]="busy()" (click)="load(c.id, 'propose', plan.value)">
+                Proponer
+              </button>
+            </div>
+          } @else {
+            <p>
+              Guarda un <a routerLink="/eventos">evento</a> o <a routerLink="/viajes">viaje</a> en
+              favoritos o elige un próximo plan de tu agenda cuando lo tengas.
+            </p>
+          }
+          @for (p of c.proposals; track p.id) {
+            <div class="proposal">
+              <h3>{{ p.title }}</h3>
+              <p>Propuesta de {{ p.author }} · {{ p.startsAt | date: 'dd/MM/yyyy, HH:mm' }}</p>
+              <p>
+                Vota hasta el inicio del plan. Cada persona gestiona su inscripción por separado.
+              </p>
+              <button
+                class="secondary"
+                [attr.aria-pressed]="p.vote === true"
+                [disabled]="busy()"
+                (click)="load(c.id, 'vote', p.id, true)"
+              >
+                Me interesa · {{ p.yes }}
+              </button>
+              <button
+                class="secondary"
+                [attr.aria-pressed]="p.vote === false"
+                [disabled]="busy()"
+                (click)="load(c.id, 'vote', p.id, false)"
+              >
+                No puedo · {{ p.no }}
+              </button>
+              <a class="cta" [routerLink]="link(p.key)"
+                >{{
+                  p.key.startsWith('trip:')
+                    ? 'Ir a la inscripción del viaje'
+                    : 'Ver evento e inscribirme'
+                }}
+                →</a
+              >
+            </div>
+          }
+        </article>
+      } @empty {
+        <p>Crea tu primer círculo o acepta una invitación para empezar.</p>
+      }
+    } @else if (busy()) {
+      <p role="status">Cargando círculos…</p>
+    }
+  }
+</section>

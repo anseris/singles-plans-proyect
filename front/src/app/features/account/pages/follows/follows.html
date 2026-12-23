@@ -9,6 +9,7 @@
     }
   } @else {
     <nav aria-label="Seguimientos">
+      <a routerLink="/seguidos/circulos">Círculos privados</a>
       @for (section of sections(); track section.path) {
         <a [routerLink]="'/seguidos/' + section.path"
            [attr.aria-current]="section.path === view.path ? 'page' : null">

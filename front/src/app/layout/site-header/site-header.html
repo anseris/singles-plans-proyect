@@ -404,6 +404,7 @@
                 ><i class="pi pi-users"></i> Plandeamigos</a
               >
             </summary>
+            <a routerLink="/seguidos/circulos" routerLinkActive="active" (click)="onEscape()">Círculos privados</a>
             @for (view of followViews; track view.path) {
               <a
                 [routerLink]="'/seguidos/' + view.path"

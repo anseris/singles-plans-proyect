@@ -49,6 +49,7 @@ export const routes: Routes = [
     data: { kind: 'trip' },
     title: 'Plandeando | Muro del viaje',
   },
+  { path: 'seguidos/circulos', loadComponent: () => import('./features/account/pages/circles/circles').then(m => m.CirclesPage) },
   { path: 'seguidos', pathMatch: 'full', redirectTo: 'seguidos/recibidas' },
   ...followViews.map(view => ({
     path: 'seguidos/' + view.path,
