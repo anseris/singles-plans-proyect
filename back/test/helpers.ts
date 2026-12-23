@@ -129,6 +129,12 @@ export interface ApiResponse {
   body: any;
 }
 
+export function stream(path: string, token: string, signal: AbortSignal) {
+  return fetch(baseUrl + path + '/stream', {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' }, signal,
+  });
+}
+
 export async function api(path: string, options: ApiOptions = {}): Promise<ApiResponse> {
   const headers: Record<string, string> = {};
   if (options.token) headers['Authorization'] = `Bearer ${options.token}`;

@@ -11,7 +11,7 @@ export async function activeAccount(req: AuthenticatedRequest, res: Response, ne
 }
 
 export interface AuthenticatedRequest extends Request {
-  auth?: { userId: string; role: UserRole };
+  auth?: { userId: string; role: UserRole; expiresAt?: number };
 }
 
 function getSecret(): string {
@@ -36,7 +36,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
       res.status(401).json({ message: 'La sesión no es válida.' });
       return;
     }
-    req.auth = { userId: claims['sub'], role: claims['role'] as UserRole };
+    req.auth = { userId: claims['sub'], role: claims['role'] as UserRole, expiresAt: claims.exp };
     next();
   } catch {
     res.status(401).json({ message: 'La sesión ha caducado o no es válida.' });

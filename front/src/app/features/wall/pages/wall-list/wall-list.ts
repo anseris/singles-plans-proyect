@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { whileVisible } from '../../../../core/visible-polling';
 import { switchMap, timer } from 'rxjs';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { UiButton } from '../../../../shared/design-system';
@@ -38,7 +39,7 @@ export class WallListPage {
           }
         : undefined,
     stream: ({ params }) =>
-      timer(0, 30_000).pipe(switchMap(() => this.api.summary(params.filter, params.before))),
+      whileVisible(timer(0, 30_000).pipe(switchMap(() => this.api.summary(params.filter, params.before)))),
   });
   readonly expired = computed(() => {
     const error = this.page.error();

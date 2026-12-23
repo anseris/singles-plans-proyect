@@ -6,7 +6,8 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, firstValueFrom, merge, of, Subject, Subscription, switchMap, timer } from 'rxjs';
+import { catchError, EMPTY, firstValueFrom, merge, Subject, Subscription, switchMap } from 'rxjs';
+import { whileVisible } from '../../../../core/visible-polling';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { PlanMessage } from '../../components/plan-message';
@@ -150,31 +151,18 @@ export class MessagesPage {
     });
 
     effect((onCleanup) => {
-      if (!this.accountId() || this.eventOnly()) {
+      const account = this.accountId();
+      if (!account || this.eventOnly()) {
         this.conversations.set([]);
         this.inboxLoading.set(false);
         return;
       }
       this.inboxLoading.set(true);
-      const subscription = merge(timer(0, 15_000), this.users.followChanges)
-        .pipe(
-          takeUntilDestroyed(this.destroyRef),
-          switchMap(() =>
-            this.messagesApi.inbox().pipe(
-              catchError((error: unknown) => {
-                this.inboxError.set(this.errorMessage(error, 'No se pudieron cargar las conversaciones.'));
-                this.inboxLoading.set(false);
-                return of(null);
-              }),
-            ),
-          ),
-        )
-        .subscribe((conversations) => {
-          if (!conversations) return;
-          this.conversations.set(conversations);
-          this.inboxLoading.set(false);
-          this.inboxError.set('');
-        });
+      const subscription = this.messagesApi.watchInbox(account).subscribe(({ items, error }) => {
+        if (items) this.conversations.set(items);
+        this.inboxLoading.set(false);
+        this.inboxError.set(items ? '' : this.errorMessage(error, 'No se pudieron cargar las conversaciones.'));
+      });
       onCleanup(() => subscription.unsubscribe());
     });
 
@@ -297,8 +285,8 @@ export class MessagesPage {
   }
 
   private handleAccessLoss(id: string, error: unknown) {
-    if ((!id.startsWith('event-') && !id.startsWith('group-')) || !(error instanceof HttpErrorResponse) ||
-        ![401, 403, 404].includes(error.status)) return;
+    if (!(error instanceof HttpErrorResponse) || ![401, 403, 404].includes(error.status)) return;
+    this.threadSubscription?.unsubscribe();
     this.activeThread.set(null);
     this.replyId.set('');
     this.menuId.set('');
@@ -319,23 +307,26 @@ export class MessagesPage {
     this.activeThread.set(null);
     this.threadLoading.set(true);
     this.threadError.set('');
-    this.threadSubscription = merge(timer(0, 15_000), this.users.followChanges, this.reloadGroup)
+    const failed = (error: unknown) => {
+      if (this.selectedId() === id) {
+        this.handleAccessLoss(id, error);
+        this.threadError.set(this.errorMessage(error, 'No se pudo cargar esta conversación.'));
+        this.threadLoading.set(false);
+      }
+      return EMPTY;
+    };
+    this.threadSubscription = whileVisible(merge(
+      this.messagesApi.threadUpdates(id, () => this.auth.token?.() ?? null),
+      this.users.followChanges, this.reloadGroup,
+    )
       .pipe(
-        takeUntilDestroyed(this.destroyRef),
         switchMap(() =>
           this.messagesApi.markRead(id).pipe(
             switchMap(() => this.messagesApi.conversation(id)),
-            catchError((error: unknown) => {
-              if (this.selectedId() === id) {
-                this.handleAccessLoss(id, error);
-                this.threadError.set(this.errorMessage(error, 'No se pudo cargar esta conversación.'));
-                this.threadLoading.set(false);
-              }
-              return EMPTY;
-            }),
+            catchError(failed),
           ),
         ),
-      )
+      )).pipe(takeUntilDestroyed(this.destroyRef), catchError(failed))
       .subscribe((thread) => {
         if (this.selectedId() !== id) return;
         this.activeThread.set(thread);

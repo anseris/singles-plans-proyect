@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, EMPTY, firstValueFrom, merge, startWith, Subject, switchMap, timer } from 'rxjs';
+import { whileVisible } from '../../../../core/visible-polling';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
@@ -53,7 +54,7 @@ export class FollowsPage {
       this.feedback.set('');
       this.loading.set(!!id);
       if (!id) return;
-      const sub = merge(timer(30000, 30000), this.users.followChanges, this.refresh).pipe(
+      const sub = whileVisible(merge(timer(30000, 30000), this.users.followChanges, this.refresh).pipe(
         startWith(null),
         switchMap(() => this.users.follows().pipe(
           catchError((e: HttpErrorResponse) => {
@@ -64,7 +65,7 @@ export class FollowsPage {
             return EMPTY;
           }),
         )),
-      ).subscribe(rows => {
+      )).subscribe(rows => {
         this.rows.set(rows);
         this.loading.set(false);
         this.error.set('');

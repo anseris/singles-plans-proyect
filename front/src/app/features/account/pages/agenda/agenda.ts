@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { timer } from 'rxjs';
+import { visibleTicks } from '../../../../core/visible-polling';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
@@ -60,7 +60,7 @@ export class AgendaPage {
     { key: 'history', label: 'Historial de asistencia' },
   ] as const;
   readonly kind = signal<'all' | 'history' | AgendaItem['kind']>('all');
-  private readonly tick = toSignal(timer(60000, 60000));
+  private readonly tick = toSignal(visibleTicks(60000));
   readonly offset = signal(0);
   readonly day = signal('');
   readonly weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];

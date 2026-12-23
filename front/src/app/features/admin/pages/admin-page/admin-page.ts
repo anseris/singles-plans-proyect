@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AdminBookings } from '../admin-bookings/admin-bookings';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { whileVisible } from '../../../../core/visible-polling';
 import { firstValueFrom, timer, switchMap } from 'rxjs';
 import { AdminAvatarsPage } from '../admin-avatars/admin-avatars';
 import { AdminDashboard } from '../admin-dashboard/admin-dashboard';
@@ -60,9 +61,9 @@ export class AdminPage {
   readonly bookingAlerts = rxResource({
     params: () => this.ready() && (this.page() === 'home' || this.page() === 'notifications')
       ? this.page() : undefined,
-    stream: () => timer(0, 30000).pipe(
+    stream: () => whileVisible(timer(0, 30000).pipe(
       switchMap(() => this.adminApi.listBookings({ pending: true })),
-    ),
+    )),
   });
 
   readonly reports = signal<AdminReport[]>([]);

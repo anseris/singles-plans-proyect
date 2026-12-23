@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { visibleTicks } from '../../../core/visible-polling';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 
@@ -38,12 +39,12 @@ export class FirstTime {
       this.saving.set(false);
       if (!account) return;
       void this.request();
-      const timer = setInterval(() => {
-        if (!document.hidden && this.state() && !this.saving()) void this.request();
-      }, 30000);
+      const timer = visibleTicks(30000).subscribe(() => {
+        if (this.state() && !this.saving()) void this.request();
+      });
       cleanup(() => {
         this.revision++;
-        clearInterval(timer);
+        timer.unsubscribe();
       });
     });
   }

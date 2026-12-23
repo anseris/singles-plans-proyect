@@ -15,8 +15,8 @@ import {
   map,
   merge,
   switchMap,
-  timer,
 } from 'rxjs';
+import { visibleTicks } from '../../../../core/visible-polling';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
@@ -247,7 +247,7 @@ export class EventAttendeesPage {
         void this.refreshTeam();
       });
 
-    timer(30000, 30000)
+    visibleTicks(30000)
       .pipe(
         exhaustMap(() => {
           const current = this.eventId();

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { visibleTicks } from '../../../../core/visible-polling';
 import { firstValueFrom } from 'rxjs';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
 
@@ -54,11 +55,11 @@ export class CirclesPage {
       this.data.set(null);
       this.error.set('');
       if (user) void this.load();
-      const timer = setInterval(() => {
-        if (user && !this.busy() && !document.hidden) void this.load();
-      }, 30000);
+      const timer = user && visibleTicks(30000).subscribe(() => {
+        if (!this.busy()) void this.load();
+      });
       cleanup(() => {
-        clearInterval(timer);
+        if (timer) timer.unsubscribe();
         this.revision++;
       });
     });

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { whileVisible } from '../../../core/visible-polling';
 import { Subject, merge, switchMap, tap, timer } from 'rxjs';
 import type { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -56,9 +57,9 @@ export class TripsService {
   readonly mine = rxResource({
     params: () => this.auth.user()?.id,
     stream: () =>
-      merge(timer(0, 30000), this.changes).pipe(
+      whileVisible(merge(timer(0, 30000), this.changes).pipe(
         switchMap(() => this.http.get<MyBooking[]>('/api/trips/mine/bookings')),
-      ),
+      )),
   });
 
   bookingFor(id: string) {

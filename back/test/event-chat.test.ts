@@ -6,6 +6,7 @@ import { Trip } from '../src/models/trip.model.js';
 import { SpontaneousPlan } from '../src/models/spontaneous-plan.model.js';
 import { UserBlock } from '../src/models/user-block.model.js';
 import { Event } from '../src/models/event.model.js';
+import { stream } from './helpers.js';
 import { EventChatMessage } from '../src/models/event-chat-message.model.js';
 import { ChatConversation } from '../src/models/chat-conversation.model.js';
 import { Group } from '../src/models/group.model.js';
@@ -37,6 +38,29 @@ async function fixture() {
   const read = (token: string) => api(path + '/read', { method: 'POST', token });
   return { people, owner, a, b, admin, event, path, register, send, inbox, thread, read };
 }
+
+test('SSE de evento: exige plaza, avisa sin texto y revoca al salir del evento', async () => {
+  const { owner, a, b, path, register, send } = await fixture();
+  const abort = new AbortController();
+  const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(6000)]);
+  try {
+    assert.equal((await api(path + '/stream?token=ignorado')).status, 401);
+    assert.equal((await stream(path, b, signal)).status, 403);
+    await register(a);
+    const response = await stream(path, a, signal);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type')!, /text\/event-stream/);
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    assert.equal((await reader.read()).value, 'data: ready\n\n');
+    await send(owner, 'Mensaje de prueba');
+    assert.equal((await reader.read()).value, 'data: changed\n\n');
+    await register(a, 'DELETE');
+    await send(owner, 'Tras la baja');
+    assert.equal((await reader.read()).value, 'data: revoked\n\n');
+    assert.ok((await reader.read()).done);
+    assert.equal((await stream(path, a, signal)).status, 403);
+  } finally { abort.abort(); }
+});
 
 test('referencias de evento: rechaza HTML, URL, tipos y campos inventados y retira enlaces caducados', async () => {
   const { people, owner, a, b, event, path, register, thread } = await fixture();

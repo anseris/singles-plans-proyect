@@ -9,7 +9,8 @@ import { TripsService, type PaymentNotice } from './features/trips/data-access/t
 import { Component, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterOutlet } from '@angular/router';
-import { firstValueFrom, merge } from 'rxjs';
+import { firstValueFrom, merge, timer, startWith, switchMap, catchError, EMPTY } from 'rxjs';
+import { whileVisible } from './core/visible-polling';
 import { UiButton, UiCheckbox, UiDialog, UiInputText, UiPassword } from './shared/design-system';
 import { SiteHeader } from './layout/site-header/site-header';
 import { SinglesPlansFacade } from './core/application/singles-plans.facade';
@@ -191,27 +192,18 @@ export class App implements OnInit {
       this.noticesFailed.set(false);
       this.selected.set(null);
       if (!this.sessionUserId()) return;
-      const refresh = () => this.trips.receipts().subscribe({
-        next: items => {
-          this.notices.set(items.filter(item => !item.read));
-          this.noticesFailed.set(false);
-        },
-        error: () => this.noticesFailed.set(true),
+      const request = whileVisible(merge(timer(30000, 30000), this.trips.changes,
+        this.users.followChanges, this.notificationChanges).pipe(
+        startWith(null),
+        switchMap(() => this.trips.receipts().pipe(catchError(() => {
+          this.noticesFailed.set(true);
+          return EMPTY;
+        }))),
+      )).subscribe(items => {
+        this.notices.set(items.filter(item => !item.read));
+        this.noticesFailed.set(false);
       });
-      let request = refresh();
-      const changes = merge(this.trips.changes, this.users.followChanges, this.notificationChanges).subscribe(() => {
-        request.unsubscribe();
-        request = refresh();
-      });
-      const timer = setInterval(() => {
-        request.unsubscribe();
-        request = refresh();
-      }, 30000);
-      onCleanup(() => {
-        changes.unsubscribe();
-        clearInterval(timer);
-        request.unsubscribe();
-      });
+      onCleanup(() => request.unsubscribe());
     });
     effect((onCleanup) => {
       const userId = this.sessionUserId();
@@ -220,27 +212,21 @@ export class App implements OnInit {
       this.closeReviewPrompt();
       if (!userId) return;
       this.attendance.load(userId);
-      const refresh = (initial = false) => this.eventsApi.pendingReviews().subscribe({
-        next: (events) => {
-          const dismissed = this.readDismissed(userId);
-          const items = events.filter((event) => !dismissed.has(event._id));
-          this.pendingReviewEvents.set(items);
-          if (initial && items.length) this.reviewListOpen.set(true);
-        },
-        error: () => this.pendingReviewEvents.set([]),
+      let initial = true;
+      const subscription = whileVisible(merge(timer(60000, 60000), this.notificationChanges).pipe(
+        startWith(null),
+        switchMap(() => this.eventsApi.pendingReviews().pipe(catchError(() => {
+          this.pendingReviewEvents.set([]);
+          return EMPTY;
+        }))),
+      )).subscribe(events => {
+        const dismissed = this.readDismissed(userId);
+        const items = events.filter(event => !dismissed.has(event._id));
+        this.pendingReviewEvents.set(items);
+        if (initial && items.length) this.reviewListOpen.set(true);
+        initial = false;
       });
-      let subscription = refresh(true);
-      const update = () => {
-        subscription.unsubscribe();
-        subscription = refresh();
-      };
-      const changes = this.notificationChanges.subscribe(update);
-      const timer = setInterval(update, 60000);
-      onCleanup(() => {
-        clearInterval(timer);
-        changes.unsubscribe();
-        subscription.unsubscribe();
-      });
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 

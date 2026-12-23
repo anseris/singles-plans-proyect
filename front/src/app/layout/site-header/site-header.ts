@@ -1,11 +1,9 @@
-import { UsersService } from '../../features/account/data-access/users.service';
 import { afterRenderEffect, Component, computed, effect, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 import { AdminNotifications } from '../../features/admin/data-access/admin-notifications.service';
 import { adminSections } from '../../features/admin/models/admin-navigation';
 import { followViews } from '../../features/account/models/follow.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { catchError, merge, of, switchMap, timer } from 'rxjs';
 import { UiButton } from '../../shared/design-system';
 import { AuthService } from '../../core/auth/auth.service';
 import { MessagesService } from '../../features/messages/data-access/messages.service';
@@ -22,7 +20,6 @@ import { UserAvatar } from '../../shared/components/user-avatar/user-avatar';
 export class SiteHeader {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly auth = inject(AuthService);
-  private readonly users = inject(UsersService);
   private readonly messagesApi = inject(MessagesService);
   private readonly router = inject(Router);
 
@@ -88,30 +85,18 @@ export class SiteHeader {
     });
 
     effect((onCleanup) => {
-      if (!this.auth.user()) {
-        this.inbox.set([]);
-        this.inboxError.set('');
+      const account = this.auth.user()?.id;
+      this.inbox.set([]);
+      this.inboxError.set('');
+      if (!account) {
         this.messagesOpen.set(false);
         return;
       }
 
-      const subscription = merge(timer(0, 15_000), this.users.followChanges)
-        .pipe(
-          switchMap(() =>
-            this.messagesApi.inbox().pipe(
-              catchError(() => {
-                this.inboxError.set('No se pudieron cargar los mensajes.');
-                return of(null);
-              }),
-            ),
-          ),
-        )
-        .subscribe((conversations) => {
-          if (conversations) {
-            this.inbox.set(conversations);
-            this.inboxError.set('');
-          }
-        });
+      const subscription = this.messagesApi.watchInbox(account).subscribe(({ items }) => {
+        if (items) this.inbox.set(items);
+        this.inboxError.set(items ? '' : 'No se pudieron cargar los mensajes.');
+      });
       onCleanup(() => subscription.unsubscribe());
     });
   }

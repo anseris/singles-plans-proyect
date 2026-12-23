@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal } from '@angular/core';
-import { Subject, Subscription, timer } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
+import { visibleTicks } from '../../../core/visible-polling';
 import { SinglesPlansFacade } from '../../../core/application/singles-plans.facade';
 import { TripsService } from '../../../features/trips/data-access/trips.service';
 
@@ -45,7 +46,7 @@ export class WaitlistService {
       this.error.set('');
       if (!url) return;
       this.send('GET', url);
-      const poll = timer(30000, 30000).subscribe(() => {
+      const poll = visibleTicks(30000).subscribe(() => {
         if (!this.busy()) this.send('GET', url);
       });
       cleanup(() => {

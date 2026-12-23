@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { Types } from 'mongoose';
 import { api, createTestUser, resetDatabase, setupTestApi, teardownTestApi, tokenFor } from './helpers.js';
+import { stream } from './helpers.js';
 import { ChatConversation } from '../src/models/chat-conversation.model.js';
 import { UserBlock } from '../src/models/user-block.model.js';
 import { Group } from '../src/models/group.model.js';
@@ -16,6 +17,57 @@ after(teardownTestApi);
 
 const base = '/api/messages';
 const post = (path: string, token: string, body = {}) => api(path, { method: 'POST', token, body });
+
+test('SSE privado: aísla hilos, admite reconexión y revoca al bloquear', async () => {
+  const [a,b,c] = await Promise.all(['A','B','C'].map(name => createTestUser({ name, contactPermission:'cualquiera' })));
+  const owner = tokenFor(a), member = tokenFor(b), outsider = tokenFor(c);
+  const ab = base + '/' + (await post(base + '/conversations', owner, { recipientId:b.id })).body.id;
+  const ac = base + '/' + (await post(base + '/conversations', owner, { recipientId:c.id })).body.id;
+  const abort = new AbortController();
+  const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(7000)]);
+  try {
+    assert.equal((await stream(ab, outsider, signal)).status,403);
+    const first = await stream(ab, member, signal);
+    assert.equal(first.status,200);
+    await first.body!.cancel();
+    await post(ab, owner, { content:'Durante la desconexión' });
+    const reader = (await stream(ab, member, signal)).body!.pipeThrough(new TextDecoderStream()).getReader();
+    assert.equal((await reader.read()).value,'data: ready\n\n');
+    assert.equal((await api(ab,{token:member})).body.messages.length,1);
+    await post(ac,owner,{content:'Otro hilo'});
+    await post(ab,owner,{content:'Para B'});
+    assert.equal((await reader.read()).value,'data: changed\n\n');
+    await UserBlock.create({blocker:a._id,blocked:b._id});
+    const last = (await api(ab,{token:owner})).body.messages.at(-1);
+    assert.equal((await api(ab + '/messages/' + last.id,{method:'DELETE',token:owner})).status,204);
+    assert.equal((await reader.read()).value,'data: revoked\n\n');
+    assert.ok((await reader.read()).done);
+    assert.equal((await stream(ab,member,signal)).status,403);
+  } finally { abort.abort(); }
+});
+
+test('SSE de grupo: excluye invitados y cierra al retirar a un miembro', async () => {
+  const [a,b,c] = await Promise.all([createTestUser(),createTestUser(),createTestUser()]);
+  const group = await Group.create({ name:'SSE', description:'Chat', createdBy:a._id });
+  await GroupMembership.insertMany([b,c].map(user => ({group:group._id,user:user._id})));
+  const room = await ChatConversation.create({
+    pairKey:'group:' + group.id,group:group._id,sequence:0,
+    members:[{user:a._id,role:'owner'},{user:b._id,role:'member'},{user:c._id,role:'invited'}],
+  });
+  const path = base + '/groups/' + room.id;
+  const abort = new AbortController();
+  const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(6000)]);
+  try {
+    assert.equal((await stream(path,tokenFor(c),signal)).status,403);
+    assert.equal((await stream(base + '/' + room.id,tokenFor(b),signal)).status,403);
+    const reader = (await stream(path,tokenFor(b),signal)).body!.pipeThrough(new TextDecoderStream()).getReader();
+    assert.equal((await reader.read()).value,'data: ready\n\n');
+    await api(path,{method:'PATCH', token:tokenFor(a), body:{action:'remove', target:b.id}});
+    assert.equal((await reader.read()).value,'data: revoked\n\n');
+    assert.ok((await reader.read()).done);
+    assert.equal((await stream(path,tokenFor(b),signal)).status,403);
+  } finally { abort.abort(); }
+});
 
 test('los planes fijados se resuelven de nuevo para cada miembro del grupo', async () => {
   const a = await createTestUser(), b = await createTestUser();

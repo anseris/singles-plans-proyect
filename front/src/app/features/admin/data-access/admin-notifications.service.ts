@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { EMPTY, Subject, catchError, merge, startWith, switchMap, timer } from 'rxjs';
+import { whileVisible } from '../../../core/visible-polling';
 import { AdminService } from './admin.service';
 
 @Injectable({ providedIn: 'root' })
@@ -11,11 +12,11 @@ export class AdminNotifications {
   readonly total = signal<number | undefined>(undefined);
 
   watch(): () => void {
-    const subscription = merge(timer(30_000, 30_000), this.refreshRequests)
+    const subscription = whileVisible(merge(timer(30_000, 30_000), this.refreshRequests)
       .pipe(
         startWith(null),
         switchMap(() => this.api.pendingNotificationCount().pipe(catchError(() => EMPTY))),
-      )
+      ))
       .subscribe(({ total, payments, support }) => {
         this.support.set(support ?? 0);
         this.total.set(total);
