@@ -4,7 +4,19 @@ export interface ChatUser {
   avatarUrl: string;
 }
 
+export interface ChatPlan {
+  kind: 'event' | 'trip' | 'spontaneous';
+  id: string;
+  title: string;
+  startsAt: string;
+}
+
+export interface PlanOption extends ChatPlan {
+  favorite: boolean;
+}
+
 export type ChatMessageKind =
+  | 'plan'
   | 'user'
   | 'event-cancelled'
   | 'event-reactivated'
@@ -17,6 +29,7 @@ export type ChatMessageKind =
   | 'spontaneous-plan-cancelled';
 
 export interface ChatMessage {
+  plan?: ChatPlan | null;
   reactions?: { emoji: string; count: number; mine: boolean }[];
   reply?: { id: string; senderName: string; content: string };
   pinned?: boolean;

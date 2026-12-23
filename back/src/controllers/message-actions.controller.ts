@@ -49,7 +49,7 @@ export function messageAction(channel: Channel) {
       const owned = { ...room, _id, sender: new Types.ObjectId(user) };
       const result = channel === 'events'
         ? await EventChatMessage.deleteOne(owned)
-        : await ChatMessage.deleteOne({ ...owned, kind: 'user', paymentReceiptKey: { $exists: false } });
+        : await ChatMessage.deleteOne({ ...owned, kind: { $in: ['user','plan'] }, paymentReceiptKey: { $exists: false } });
       if (!result.deletedCount) return deny();
       if (channel === 'private') {
         const last = await ChatMessage.findOne({ conversation: id })

@@ -58,6 +58,7 @@ export const routes: Routes = [
     data: { view },
     title: 'Plandeando | ' + view.label,
   })),
+  { path: 'eventos/rapidos/:quickId', loadComponent: () => import('./features/events/components/spontaneous-plans/spontaneous-plans').then(m => m.SpontaneousPlans) },
   { path: 'eventos', component: EventsList, data: { section: 'events' } },
   { path: 'viajes/detalles/:id/inscripcion', component: TripBookingPage },
   { path: 'viajes/detalles/:id', loadComponent: () => import('./features/trips/pages/trip-detail/trip-detail').then(m => m.TripDetailPage) },

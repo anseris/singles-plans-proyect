@@ -1,3 +1,4 @@
+import { messageInput, planPreviews } from '../services/chat-plans.js';
 import type { Response } from 'express';
 import { isObjectIdOrHexString, Types } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -115,11 +116,13 @@ export async function getEventChat(req: AuthenticatedRequest, res: Response) {
     { $sort: { sequence: -1 } }, ...author,
     { $limit: 100 },
   ]);
+  const preview = await planPreviews(user, messages);
   const replies = await quotes(user, room, messages);
   const reactions = await visibleReactions(user, messages);
   res.json({
     ...room.summary,
     messages: messages.reverse().map(message => ({
+      ...preview(message),
       reactions: reactions(message),
       reply: replies.get(String(message.replyTo)),
       id: message._id, senderId: message.sender, senderName: message.senderName,
@@ -149,14 +152,12 @@ export async function sendEventMessage(req: AuthenticatedRequest, res: Response)
   const id = eventId(req);
   if (!id) return denied(res);
   const user = req.auth!.userId;
-  const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
-  if (!content || content.length > 2000) {
-    res.status(400).json({ message: 'El mensaje debe tener entre 1 y 2000 caracteres.' });
-    return;
-  }
   await withPlan('events', id, async () => {
     const [room] = await rooms(user, id);
     if (!room) return denied(res);
+    const input = await messageInput(req, res);
+    if (!input) return;
+    const { content } = input.fields;
     const reply = await resolveReply(user, room, req.body?.replyTo);
     if (reply === null) {
       res.status(400).json({ message: 'El mensaje original no está disponible.' });
@@ -168,9 +169,10 @@ export async function sendEventMessage(req: AuthenticatedRequest, res: Response)
     ).select('chatSequence').lean();
     if (!event?.chatSequence) return denied(res);
     const message = await EventChatMessage.create({
-      event: id, sequence: event.chatSequence, sender: user, content, replyTo: reply?.id,
+      event: id, sequence: event.chatSequence, sender: user, ...input.fields, replyTo: reply?.id,
     });
     res.status(201).json({
+      ...input.preview,
       reply,
       id: message._id, senderId: user, content, createdAt: message.createdAt, readAt: null,
     });

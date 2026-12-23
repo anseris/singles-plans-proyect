@@ -3,6 +3,7 @@ import { User } from '../models/user.model.js';
 import { getBlockedUserIdsForViewer } from './user-blocks.js';
 
 export interface VisibleMessage {
+  planRef?: string;
   reactions?: { user: Types.ObjectId; emoji: string }[] | null;
   replyTo?: Types.ObjectId;
   _id: Types.ObjectId;

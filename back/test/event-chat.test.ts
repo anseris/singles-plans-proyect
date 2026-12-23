@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { Types } from 'mongoose';
 import { api, createTestUser, resetDatabase, setupTestApi, teardownTestApi, tokenFor } from './helpers.js';
+import { Trip } from '../src/models/trip.model.js';
+import { SpontaneousPlan } from '../src/models/spontaneous-plan.model.js';
+import { UserBlock } from '../src/models/user-block.model.js';
 import { Event } from '../src/models/event.model.js';
 import { EventChatMessage } from '../src/models/event-chat-message.model.js';
 import { ChatConversation } from '../src/models/chat-conversation.model.js';
@@ -34,6 +37,79 @@ async function fixture() {
   const read = (token: string) => api(path + '/read', { method: 'POST', token });
   return { people, owner, a, b, admin, event, path, register, send, inbox, thread, read };
 }
+
+test('referencias de evento: rechaza HTML, URL, tipos y campos inventados y retira enlaces caducados', async () => {
+  const { people, owner, a, b, event, path, register, thread } = await fixture();
+  await register(a);
+  const send = (body: unknown, token = owner) => api(path, { method: 'POST', token, body });
+  const ref = { kind: 'plan', planRef: 'event:' + event.id };
+  for (const planRef of [null, 1, { id: event.id }, 'event:123', 'https://example.org', '<b>Plan</b>',
+    'user:' + event.id, ref.planRef + '/extra']) {
+    assert.equal((await send({ kind: 'plan', planRef })).status, 400);
+  }
+  for (const extra of [{ url: 'https://example.org' }, { content: '<a>Hola</a>' }, { title: 'Otro' }, { html: '' }]) {
+    assert.equal((await send({ ...ref, ...extra })).status, 400);
+  }
+  assert.equal((await send(ref, b)).status, 403);
+  assert.equal((await send(ref)).status, 201);
+  assert.equal((await thread(a)).body.messages[0].plan.id, event.id);
+  const quick = await SpontaneousPlan.create({
+    createdBy: people[0]._id, activity: 'Paseo', zone: 'Centro', meetingPoint: 'Puerta privada',
+    status: 'active', startsAt: new Date(Date.now()+60000), expiresAt: new Date(Date.now()+7200000), capacity: 4,
+  });
+  const fast = { kind: 'plan', planRef: 'spontaneous:' + quick.id };
+  const sent = await send(fast);
+  assert.equal(sent.status, 201);
+  assert.deepEqual(Object.keys(sent.body.plan).sort(), ['id','kind','startsAt','title']);
+  assert.equal((await thread(a)).body.messages[1].plan.title, 'Paseo');
+  await SpontaneousPlan.updateOne({ _id: quick._id }, { expiresAt: new Date(0) });
+  assert.equal((await send(fast)).status, 422);
+  const stale = (await thread(a)).body.messages[1];
+  assert.equal(stale.plan, null);
+  assert.ok(!JSON.stringify(stale).includes(quick.id));
+  assert.ok(!JSON.stringify(stale).includes('Paseo'));
+  await register(a, 'DELETE');
+  assert.equal((await thread(a)).status, 403);
+});
+
+test('privados: favoritos propios, bloqueo, cancelación y eliminación de mensajes de plan', async () => {
+  const { people, a, b, event } = await fixture();
+  await User.updateOne({ _id: people[2]._id }, { contactPermission: 'cualquiera' });
+  const trip = new Types.ObjectId();
+  await Trip.collection.insertOne({ _id: trip, title: 'Costa', createdBy: people[0]._id,
+    publication: 'published', startsAt: event.startsAt, coordinatorContact: { phone: 'privado' } });
+  await User.updateOne({ _id: people[1]._id }, { favoriteTrips: [trip], favoriteEvents: [event._id] });
+  const options = async (token: string) => (await api('/api/messages/plans', { token })).body;
+  assert.equal((await options(a)).filter((p: any) => p.favorite).length, 2);
+  assert.equal((await options(b)).filter((p: any) => p.favorite).length, 0);
+  const opened = await api('/api/messages/conversations', { method: 'POST', token: a, body: { recipientId: people[2].id } });
+  const url = '/api/messages/' + opened.body.id;
+  const send = (planRef: string) => api(url, { method: 'POST', token: a, body: { kind: 'plan', planRef } });
+  const read = async () => (await api(url, { token: b })).body.messages;
+  const msg = await send('trip:' + trip);
+  assert.equal(msg.status, 201);
+  assert.equal((await send('event:' + event.id)).status, 201);
+  const initial = await read();
+  assert.equal(initial[0].plan.title, 'Costa');
+  assert.equal(initial[0].plan.favorite, undefined);
+  assert.equal(initial[0].planRef, undefined);
+  assert.equal(initial[0].plan.coordinatorContact, undefined);
+  await User.updateOne({ _id: people[1]._id }, { favoriteTrips: [] });
+  assert.equal((await read())[0].plan.title, 'Costa');
+  await UserBlock.create({ blocker: people[2]._id, blocked: people[0]._id });
+  assert.deepEqual((await read()).map((m: any) => m.plan), [null,null]);
+  assert.deepEqual(await options(b), []);
+  await UserBlock.deleteMany({});
+  await Trip.updateOne({ _id: trip }, { operation: 'cancelled' });
+  await Event.updateOne({ _id: event._id }, { status: 'cancelled' });
+  assert.equal((await send('trip:' + trip)).status, 422);
+  assert.equal((await send('event:' + event.id)).status, 422);
+  assert.deepEqual((await read()).map((m: any) => m.plan), [null,null]);
+  assert.deepEqual(await options(a), []);
+  assert.equal((await api(url + '/messages/' + msg.body.id, { method: 'DELETE', token: a })).status, 204);
+  await UserBlock.create({ blocker: people[2]._id, blocked: people[1]._id });
+  assert.equal((await send('event:' + event.id)).status, 403);
+});
 
 test('solo acceden titular y plazas activas, incluso por URL directa y tras cancelaciones', async () => {
   const { people, owner, a, b, admin, event, path, register, send, inbox, thread, read } = await fixture();

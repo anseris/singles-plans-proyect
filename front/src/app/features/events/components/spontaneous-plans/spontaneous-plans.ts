@@ -1,5 +1,7 @@
 ﻿import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 
 import { firstValueFrom } from 'rxjs';
@@ -10,13 +12,16 @@ import type { SpontaneousPlan } from '../../models/spontaneous-plan.model';
 
 @Component({
   selector: 'app-spontaneous-plans',
-  imports: [DatePipe, FormsModule, UserAvatar],
+  imports: [DatePipe, FormsModule, UserAvatar, RouterLink],
   templateUrl: './spontaneous-plans.html',
   styleUrl: './spontaneous-plans.scss',
 })
 export class SpontaneousPlans {
   private readonly api = inject(SpontaneousPlansService);
   private readonly auth = inject(AuthService);
+  private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
+  readonly quickId = computed(() => this.params().get('quickId'));
+  private revision = 0;
 
   readonly plans = signal<SpontaneousPlan[]>([]);
   readonly loading = signal(false);
@@ -48,19 +53,27 @@ export class SpontaneousPlans {
   });
 
   constructor() {
-    void this.load();
+    effect(cleanup => {
+      this.currentUserId();
+      this.plans.set([]);
+      this.notice.set('');
+      void this.load(this.quickId());
+      cleanup(() => { this.revision++; });
+    });
   }
 
-  async load(): Promise<void> {
+  async load(id: string | null): Promise<void> {
+    const revision = ++this.revision;
     this.loading.set(true);
     this.error.set('');
     try {
-      const response = await firstValueFrom(this.api.list());
-      this.plans.set(response.items);
+      if (id && !/^[a-f0-9]{24}$/.test(id)) throw new Error();
+      const items = id ? [await firstValueFrom(this.api.detail(id))] : (await firstValueFrom(this.api.list())).items;
+      if (revision === this.revision) this.plans.set(items);
     } catch {
-      this.error.set('No se pudieron cargar los planes espontáneos.');
+      if (revision === this.revision) this.error.set(id ? 'El plan ya no está disponible.' : 'No se pudieron cargar los planes espontáneos.');
     } finally {
-      this.loading.set(false);
+      if (revision === this.revision) this.loading.set(false);
     }
   }
 

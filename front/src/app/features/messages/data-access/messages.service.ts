@@ -1,3 +1,4 @@
+import type { ChatPlan, PlanOption } from '../models/message.model';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
@@ -49,6 +50,16 @@ export class MessagesService {
 
   markRead(id: string): Observable<void> {
     return this.http.post<void>(this.threadUrl(id) + '/read', {});
+  }
+
+  plans(q: string) {
+    return this.http.get<PlanOption[]>(this.baseUrl + '/plans', { params: { q } });
+  }
+
+  sendPlan(id: string, plan: ChatPlan, replyTo?: string) {
+    return this.http.post<ChatMessage>(this.threadUrl(id), {
+      kind: 'plan', planRef: plan.kind + ':' + plan.id, ...(replyTo && { replyTo }),
+    });
   }
 
   sendMessage(id: string, content: string, replyTo?: string): Observable<ChatMessage> {

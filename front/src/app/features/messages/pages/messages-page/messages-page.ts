@@ -9,13 +9,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, firstValueFrom, merge, of, Subject, Subscription, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
+import { PlanMessage } from '../../components/plan-message';
+import { PlanPicker } from '../../components/plan-picker';
+import type { ChatPlan } from '../../models/message.model';
 import { MessagesService } from '../../data-access/messages.service';
 import type { ChatAction, ChatConversationSummary, ChatMessage, ChatThread } from '../../models/message.model';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 
 @Component({
   selector: 'app-messages-page',
-  imports: [DatePipe, FormsModule, RouterLink, UserAvatar, UserInfo],
+  imports: [DatePipe, FormsModule, RouterLink, UserAvatar, UserInfo, PlanMessage, PlanPicker],
   templateUrl: './messages-page.html',
   styleUrl: './messages-page.scss',
   host: {
@@ -234,24 +237,26 @@ export class MessagesPage {
     }
   }
 
-  async sendMessage(): Promise<void> {
+  async sendMessage(plan?: ChatPlan, picker?: PlanPicker): Promise<void> {
     const account = this.accountId();
     const thread = this.activeThread();
     const content = this.draft().trim();
-    if (!thread?.canSend || !content || this.sending()) return;
+    if (!thread?.canSend || (!plan && !content) || this.sending()) return;
 
     this.sending.set(true);
     this.threadError.set('');
     try {
       const message = await firstValueFrom(
-        this.messagesApi.sendMessage(thread.id, content, this.replying()?.id),
+        plan ? this.messagesApi.sendPlan(thread.id, plan, this.replying()?.id)
+          : this.messagesApi.sendMessage(thread.id, content, this.replying()?.id),
       );
       if (this.accountId() !== account || this.activeThread()?.id !== thread.id) return;
       this.activeThread.update((current) =>
         current && !current.messages.some(item => item.id === message.id)
           ? { ...current, messages: [...current.messages, message] } : current,
       );
-      this.draft.set('');
+      if (plan) picker?.close();
+      else this.draft.set('');
       this.replyId.set('');
       if (!this.eventOnly()) await this.refreshInbox();
     } catch (error) {

@@ -1,3 +1,4 @@
+import { messageInput, planPreviews } from '../services/chat-plans.js';
 import type { Response } from 'express';
 import { Types, isObjectIdOrHexString } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -172,7 +173,9 @@ export async function groupThread(req: AuthenticatedRequest, res: Response) {
   const names = new Map(profiles.map(p => [String(p._id), p.name]));
   const replies = await quotes(user, { conversation: room._id, since: me.since }, [...messages, ...pins]);
   const reactions = await visibleReactions(user, [...messages, ...pins]);
+  const preview = await planPreviews(user, [...messages, ...pins]);
   const withReply = (message: GroupMessage) => ({
+    ...preview(message),
     reactions: reactions(message),
     ...present(message), reply: replies.get(String(message.replyTo)),
   });
@@ -203,11 +206,9 @@ export async function readGroup(req: AuthenticatedRequest, res: Response) {
 export async function sendGroup(req: AuthenticatedRequest, res: Response) {
   const context = await access(req);
   if (!context) return denied(res);
-  const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
-  if (!content || content.length > 2000) {
-    res.status(400).json({ message: 'El mensaje debe tener entre 1 y 2000 caracteres.' });
-    return;
-  }
+  const input = await messageInput(req, res);
+  if (!input) return;
+  const { content } = input.fields;
   const { room, user, me } = context;
   const reply = await resolveReply(user, { conversation: room._id, since: me.since }, req.body?.replyTo);
   if (reply === null) {
@@ -220,7 +221,7 @@ export async function sendGroup(req: AuthenticatedRequest, res: Response) {
   );
   if (!updated) return denied(res);
   const message = await ChatMessage.create({
-    conversation: room._id, sender: user, sequence: updated.sequence, content, replyTo: reply?.id,
+    conversation: room._id, sender: user, sequence: updated.sequence, ...input.fields, replyTo: reply?.id,
   });
-  res.status(201).json({ id: message.id, senderId: user, content, reply, createdAt: message.createdAt, readAt: null });
+  res.status(201).json({ ...input.preview, id: message.id, senderId: user, content, reply, createdAt: message.createdAt, readAt: null });
 }

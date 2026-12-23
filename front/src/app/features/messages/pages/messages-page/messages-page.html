@@ -148,6 +148,7 @@
                 <summary>Mensajes fijados ({{ thread.pins?.length }})</summary>
                 @for (pin of thread.pins; track pin.id) {
                   <p><strong>{{ pin.senderName }}</strong> · {{ pin.content }}</p>
+                  @if (pin.kind === 'plan') { <app-plan-message [plan]="pin.plan" /> }
                   @if (thread.role === 'owner') {
                     <button [disabled]="managing()" (click)="manage(thread.id, 'unpin', pin.id)">
                       Desfijar
@@ -171,7 +172,7 @@
                     <button class="message-author" type="button" (click)="profileId.set(message.senderId)"
                       [attr.aria-label]="'Ver perfil de ' + message.senderName">{{ message.senderName }}</button>
                   }
-                  @let canDelete = isOwnMessage(message) && (!message.kind || message.kind === 'user');
+                  @let canDelete = isOwnMessage(message) && (!message.kind || message.kind === 'user' || message.kind === 'plan');
                   @if (thread.canSend || canDelete) {
                     <button type="button" class="message-options" aria-label="Opciones del mensaje"
                       [attr.aria-expanded]="menuId() === message.id"
@@ -220,7 +221,11 @@
                   @if (message.reply; as quote) {
                     <blockquote><strong>{{ quote.senderName }}</strong>{{ quote.content }}</blockquote>
                   }
-                  <p>{{ message.content }}</p>
+                  @if (message.kind === 'plan') {
+                    <app-plan-message [plan]="message.plan" />
+                  } @else {
+                    <p>{{ message.content }}</p>
+                  }
                   @for (reaction of message.reactions; track reaction.emoji) {
                     <button class="reaction-count" type="button" [attr.aria-pressed]="reaction.mine"
                       [disabled]="!thread.canSend || managing()" (click)="updateMessage(message, reaction.emoji)">
@@ -265,6 +270,8 @@
                 <button type="button" aria-label="Cancelar respuesta" (click)="replyId.set('')">×</button>
               </div>
             }
+            <app-plan-picker #picker [scope]="currentUser()?.id + ':' + thread.id"
+              [sending]="sending()" (share)="sendMessage($event, picker)" />
             <form class="messages-composer" (ngSubmit)="sendMessage()">
               <label class="sr-only" for="message-draft">Escribe un mensaje</label>
               <textarea

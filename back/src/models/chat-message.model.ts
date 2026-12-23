@@ -14,10 +14,12 @@ const chatMessageSchema = new Schema(
     reactions: { type: [reactionSchema], default: undefined },
     replyTo: { type: Schema.Types.ObjectId, ref: 'ChatMessage' },
     content: { type: String, required: true, trim: true, maxlength: 2000 },
+    planRef: { type: String, match: /^(event|trip|spontaneous):[a-f0-9]{24}$/ },
     kind: {
       type: String,
       enum: [
         'user',
+        'plan',
         'event-cancelled',
         'event-reactivated',
         'event-deleted',

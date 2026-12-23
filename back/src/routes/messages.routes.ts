@@ -9,7 +9,8 @@ import {
   sendMessage,
   startConversation,
 } from '../controllers/messages.controller.js';
-import { requireAuth } from '../middleware/auth.middleware.js';
+import { activeAccount, requireAuth } from '../middleware/auth.middleware.js';
+import { planOptions } from '../services/chat-plans.js';
 
 const router = Router();
 
@@ -21,6 +22,7 @@ for (const channel of ['events', 'groups', 'private'] as const) {
   router.delete(prefix + '/:id/messages/:messageId', action);
 }
 router.get('/', listConversations);
+router.get('/plans', activeAccount, planOptions);
 router.post('/conversations', startConversation);
 router.post('/groups', openGroup);
 router.get('/groups/:id', groupThread);

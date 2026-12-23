@@ -7,6 +7,7 @@ import { UserBlock } from '../src/models/user-block.model.js';
 import { Group } from '../src/models/group.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
 import { deleteGroupsWithEvents } from '../src/services/subscriptions.js';
+import { SpontaneousPlan } from '../src/models/spontaneous-plan.model.js';
 import { ChatMessage } from '../src/models/chat-message.model.js';
 
 before(setupTestApi);
@@ -15,6 +16,27 @@ after(teardownTestApi);
 
 const base = '/api/messages';
 const post = (path: string, token: string, body = {}) => api(path, { method: 'POST', token, body });
+
+test('los planes fijados se resuelven de nuevo para cada miembro del grupo', async () => {
+  const a = await createTestUser(), b = await createTestUser();
+  const group = await Group.create({ name: 'Grupo', description: 'Chat', createdBy: a._id });
+  await GroupMembership.create({ group: group._id, user: b._id });
+  const room = await ChatConversation.create({
+    pairKey: 'group:' + group.id, group: group._id, sequence: 0,
+    members: [{ user: a._id, role: 'owner' }, { user: b._id, role: 'member' }],
+  });
+  const plan = await SpontaneousPlan.create({ createdBy: a._id, activity: 'Paseo', zone: 'Centro',
+    meetingPoint: 'Privado', startsAt: new Date(), expiresAt: new Date(Date.now()+60000), capacity: 3 });
+  const url = base + '/groups/' + room.id;
+  const sent = await post(url, tokenFor(a), { kind: 'plan', planRef: 'spontaneous:' + plan.id });
+  assert.equal(sent.status, 201);
+  await api(url, { method: 'PATCH', token: tokenFor(a), body: { action: 'pin', target: sent.body.id } });
+  const read = async () => (await api(url, { token: tokenFor(b) })).body;
+  assert.equal((await read()).pins[0].plan.title, 'Paseo');
+  await SpontaneousPlan.updateOne({ _id: plan._id }, { status: 'cancelled' });
+  assert.equal((await read()).pins[0].plan, null);
+  assert.equal((await read()).messages[0].plan, null);
+});
 
 test('aísla chats privados, miembros, invitaciones, bloqueos y lectura individual', async () => {
   const people = await Promise.all(['Uno', 'Dos', 'Tres', 'Cuatro'].map(name =>

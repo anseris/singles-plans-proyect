@@ -1,3 +1,4 @@
+import { messageInput, planPreviews } from '../services/chat-plans.js';
 import { eventInbox } from './event-chat.controller.js';
 import { groupInbox } from './group-chat.controller.js';
 import { quotes, resolveReply } from '../services/chat-replies.js';
@@ -203,6 +204,7 @@ export async function getConversation(
     ]);
     const replies = await quotes(userId, { conversation: conversation._id }, messages);
     const reactions = await visibleReactions(userId, messages);
+    const preview = await planPreviews(userId, messages);
     const messagePayload = messages.reverse().map((message) => ({
       reactions: reactions(message),
       reply: replies.get(String(message.replyTo)),
@@ -210,6 +212,7 @@ export async function getConversation(
       senderId: String(message.sender),
       content: message.content,
       kind: message.kind,
+      ...preview(message),
       eventId: message.event ? String(message.event) : null,
       createdAt: message.createdAt.toISOString(),
       readAt: message.readAt?.toISOString() ?? null,
@@ -285,13 +288,8 @@ export async function sendMessage(
 ): Promise<void> {
   try {
     const conversationId = req.params['id'];
-    const content = typeof req.body?.['content'] === 'string' ? req.body['content'].trim() : '';
     if (!conversationId || !mongoose.isValidObjectId(conversationId)) {
       res.status(404).json({ message: 'Conversación no encontrada.' });
-      return;
-    }
-    if (!content || content.length > 2000) {
-      res.status(400).json({ message: 'El mensaje debe tener entre 1 y 2000 caracteres.' });
       return;
     }
 
@@ -317,13 +315,15 @@ export async function sendMessage(
       return;
     }
     const decision = await getContactDecision(
-      senderId, recipient, req.auth?.role === 'admin',
+      senderId, recipient, req.auth?.role === 'admin' && req.body?.kind !== 'plan',
     );
     if (!decision.allowed) {
       res.status(403).json({ message: decision.reason });
       return;
     }
 
+    const input = await messageInput(req, res);
+    if (!input) return;
     const reply = await resolveReply(senderId, { conversation: conversation._id }, req.body?.replyTo);
     if (reply === null) {
       res.status(400).json({ message: 'El mensaje original no está disponible.' });
@@ -334,7 +334,7 @@ export async function sendMessage(
       conversation: conversation._id,
       sender: senderId,
       recipient: recipientId,
-      content,
+      ...input.fields,
     });
     conversation.lastMessage = message._id;
     conversation.lastMessageAt = message.createdAt;
@@ -346,6 +346,7 @@ export async function sendMessage(
       senderId,
       content: message.content,
       kind: message.kind,
+      ...input.preview,
       eventId: null,
       createdAt: message.createdAt.toISOString(),
       readAt: null,

@@ -4,6 +4,8 @@ import { reactionSchema } from './chat-reaction.js';
 // El evento identifica la conversación. La pertenencia se consulta en Enrollment.
 const schema = new Schema({
   event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+  kind: { type: String, enum: ['user', 'plan'] },
+  planRef: { type: String, match: /^(event|trip|spontaneous):[a-f0-9]{24}$/ },
   sequence: { type: Number, required: true },
   reactions: { type: [reactionSchema], default: undefined },
   replyTo: { type: Schema.Types.ObjectId, ref: 'EventChatMessage' },

@@ -8,9 +8,13 @@
         quienes organizan o se apuntan. Caduca automáticamente.
       </p>
     </div>
-    <button type="button" class="spontaneous-plans-toggle" (click)="toggleForm()">
-      {{ formOpen() ? 'Cerrar' : 'Crear plan rápido' }}
-    </button>
+    @if (quickId()) {
+      <a routerLink="/eventos">Ver todos los planes</a>
+    } @else {
+      <button type="button" class="spontaneous-plans-toggle" (click)="toggleForm()">
+        {{ formOpen() ? 'Cerrar' : 'Crear plan rápido' }}
+      </button>
+    }
   </div>
 
   @if (notice()) {
@@ -125,7 +129,7 @@
         </article>
       }
     </div>
-  } @else {
+  } @else if (!quickId()) {
     <p class="muted">No hay planes espontáneos activos ahora mismo.</p>
   }
 </section>
