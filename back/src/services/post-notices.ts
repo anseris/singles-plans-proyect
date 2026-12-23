@@ -24,6 +24,7 @@ export async function postNotices(user: string) {
   const finished = { endsAt: { $lte: new Date() } };
   const posts = await Post.find({
     unreadBy: user, audience: 'attendees', 'reports.reporter': { $ne: user },
+    $or: [{ event: { $ne: null }, trip: null }, { trip: { $ne: null }, event: null }],
   }).select('author event trip').sort({ _id: -1 })
     .populate<{ author: { _id: Types.ObjectId; name: string } | null }>({
       path: 'author', select: 'name', match: { deactivatedAt: null },

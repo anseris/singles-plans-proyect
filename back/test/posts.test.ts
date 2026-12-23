@@ -36,6 +36,87 @@ describe('Muro de experiencias', () => {
   beforeEach(resetDatabase);
   after(teardownTestApi);
 
+  test('el resumen y la lectura directa respetan experiencia, audiencia, bloqueo, denuncia y sesión', async () => {
+    const [author, reader, other, outsider] = await Promise.all(Array.from({ length: 4 }, () => createTestUser()));
+    const token = tokenFor(reader);
+    const summary = path + '/summary';
+    const walls = async (suffix = '') => (await api(summary + suffix, { token })).body.items;
+    const { event, experience, feed } = await attended(author._id, reader._id, other._id);
+    const second = await attended(reader._id, author._id);
+    const read = (experience: string, ids: string[], access = token) =>
+      api(path + '/read', { method: 'POST', token: access, body: { experience, ids } });
+    const post = await Post.create({ event, author: author._id, ...draft, unreadBy: [reader._id, other._id] });
+    await Post.create({ event, author: author._id, ...draft, audience: 'private', createdAt: new Date(5000000000000) });
+    const legacy = await Post.create({ event, author: author._id, ...draft, audience: 'followers',
+      createdAt: new Date(4000000000000) });
+    await Post.create({ event, trip: new Types.ObjectId(), author: author._id, ...draft, unreadBy: [reader._id] });
+    assert.equal((await api(summary)).status, 401);
+    assert.equal((await api(summary, { token: 'caducada' })).status, 401);
+    assert.deepEqual((await api(summary, { token: tokenFor(outsider) })).body.items, []);
+    assert.equal((await api(feed, { token: tokenFor(outsider) })).status, 404);
+    assert.equal((await read(experience, [post.id], tokenFor(outsider))).status, 404);
+    assert.equal((await read(second.experience, [post.id])).body.count, 0);
+    const [first, empty] = await walls();
+    assert.equal(first.uid, experience);
+    assert.equal(first.lastPostAt, post.createdAt.toISOString());
+    assert.equal(first.unreadCount, 1);
+    assert.equal(empty.uid, second.experience);
+    assert.equal(empty.lastPostAt, null);
+    assert.deepEqual(Object.keys(first).sort(), ['id','kind','lastPostAt','startsAt','title','uid','unreadCount']);
+    assert.deepEqual((await walls('?filter=unread')).map((w: any) => w.uid), [experience]);
+    const page = (await api(feed, { token })).body;
+    assert.equal(page.items.length, 1);
+    assert.equal(page.items[0].unread, true);
+    assert.equal(page.items[0].unreadBy, undefined);
+    await Follow.create({ follower: reader._id, followed: author._id, status: 'accepted' });
+    assert.equal((await walls())[0].lastPostAt, legacy.createdAt.toISOString());
+    await Follow.deleteMany({});
+    await UserBlock.create({ blocker: author._id, blocked: reader._id });
+    assert.deepEqual(await walls('?filter=unread'), []);
+    assert.ok((await walls()).every((w: any) => !w.lastPostAt));
+    assert.equal((await read(experience, [post.id])).body.count, 0);
+    assert.equal((await api('/api/receipts/' + post.id + '/read', { token, method: 'POST' })).status, 409);
+    await UserBlock.deleteMany({});
+    assert.equal((await read(experience, [post.id])).body.count, 1);
+    assert.equal((await read(experience, [post.id])).body.count, 0);
+    assert.deepEqual(await walls('?filter=unread'), []);
+    assert.equal((await notices(tokenFor(other))).length, 1);
+    assert.equal((await api(path + '/' + post.id + '/report', {
+      token, method: 'POST', body: { reason: 'Prueba' },
+    })).status, 201);
+    assert.ok((await walls()).every((w: any) => !w.lastPostAt));
+    await Enrollment.updateOne({ event, user: reader._id }, { checkedIn: false });
+    assert.deepEqual((await walls()).map((w: any) => w.uid), [second.experience]);
+    assert.equal((await api(feed, { token })).status, 404);
+    assert.equal((await read(experience, [post.id])).status, 404);
+    await User.updateOne({ _id: reader._id }, { deactivatedAt: new Date() });
+    assert.equal((await api(summary, { token })).status, 401);
+    assert.equal((await api(second.feed, { token })).status, 401);
+    assert.equal((await read(second.experience, [post.id])).status, 401);
+  });
+
+  test('pagina muros empatados con permisos recalculados y rechaza cursores y filtros inválidos', async () => {
+    const user = await createTestUser();
+    const token = tokenFor(user);
+    const url = path + '/summary';
+    const plans = await Promise.all(Array.from({ length: 11 }, () => attended(user._id)));
+    await Event.updateOne({ _id: plans[0].event }, { endsAt: new Date(Date.now() + 864e5) });
+    await Event.updateOne({ _id: plans[1].event }, { status: 'cancelled' });
+    const first = (await api(url, { token })).body;
+    assert.equal(first.items.length, 8);
+    const next = url + '?before=' + encodeURIComponent(first.next);
+    const second = (await api(next, { token })).body;
+    assert.equal(second.items.length, 1);
+    assert.equal(second.next, null);
+    assert.deepEqual(new Set([...first.items, ...second.items].map(w => w.uid)),
+      new Set(plans.slice(2).map(p => p.experience)));
+    await Enrollment.updateOne({ event: second.items[0].id }, { status: 'cancelled' });
+    assert.deepEqual((await api(next, { token })).body.items, []);
+    for (const query of ['?before=incorrecto', '?filter=private', '?filter=unread&filter=all']) {
+      assert.equal((await api(url + query, { token })).status, 400);
+    }
+  });
+
   test('comentarios y reacciones respetan acceso, bloqueos, reintentos y moderación', async () => {
     const [author, reader, third, outsider, admin] = await Promise.all([
       createTestUser(), createTestUser(), createTestUser(), createTestUser(), createTestUser({ role: 'admin' }),
@@ -299,13 +380,19 @@ describe('Muro de experiencias', () => {
     const other = await TripBooking.create({ ...fields, user: traveler._id, status: 'pre_reserved' });
     await publish();
     assert.deepEqual(await notices(travelerToken), []);
+    const summary = () => api(path + '/summary', { token: travelerToken });
+    assert.deepEqual((await summary()).body.items, []);
     await other.updateOne({ status: 'active' });
     const shared = await publish();
+    const [wall] = (await summary()).body.items;
+    assert.equal(wall.uid, experience);
+    assert.equal(wall.unreadCount, 1);
     const received = await notices(travelerToken);
     assert.equal(received.length, 1);
     assert.equal(received[0].tripId, trip.id);
     assert.equal(received[0].id, shared.body.id);
     await other.updateOne({ status: 'cancelled' });
+    assert.deepEqual((await summary()).body.items, []);
     assert.deepEqual(await notices(travelerToken), []);
     await trip.updateOne({ endsAt: new Date(Date.now() + 60000) });
     assert.equal((await api(feed, { token })).status, 404);

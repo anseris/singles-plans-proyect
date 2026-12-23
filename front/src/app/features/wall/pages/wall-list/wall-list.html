@@ -1,53 +1,104 @@
 <section>
   <h1>Mis muros</h1>
-  @if (!vm.user()) {
+  @if (!vm.user() || expired()) {
     <p>Inicia sesión para ver los muros de tus eventos y viajes.</p>
     <p-button label="Iniciar sesión" (onClick)="vm.openAuth('login')" />
-  } @else if (agenda.isLoading()) {
-    <p role="status">Cargando tus muros…</p>
-  } @else if (agenda.error()) {
-    <p role="alert">No se pudieron cargar tus muros.</p>
-    <p-button label="Reintentar" (onClick)="agenda.reload()" />
-  } @else if (walls().length) {
-    <p>Elige una experiencia para compartir fotos y recuerdos con quienes estuvieron allí.</p>
-    <ul>
-      @for (wall of walls(); track wall.uid) {
-        <li>
-          <a
-            [routerLink]="[
-              wall.kind === 'event' ? '/eventos/detalles' : '/viajes/detalles',
-              wall.id,
-              'muro',
-            ]"
-          >
-            <span class="icon" [class.trip]="wall.kind === 'trip'">
-              <i
-                class="pi"
-                [class.pi-calendar]="wall.kind === 'event'"
-                [class.pi-send]="wall.kind === 'trip'"
-                aria-hidden="true"
-              ></i>
-            </span>
-            <span>
-              <small
-                >{{ wall.kind === 'event' ? 'Evento' : 'Viaje' }} ·
-                {{ wall.startsAt | date: 'dd/MM/yyyy' }}</small
-              >
-              <strong>{{ wall.title }}</strong>
-            </span>
-            <span class="open"
-              >Abrir muro <i class="pi pi-arrow-right" aria-hidden="true"></i
-            ></span>
-          </a>
-        </li>
-      }
-    </ul>
   } @else {
-    <h2>Todavía no tienes muros</h2>
     <p>
-      Cuando termine un plan, aquí aparecerán los eventos con asistencia registrada y los viajes con
-      reserva confirmada.
+      Los muros se ordenan por la última publicación visible o, si están vacíos, por el fin del
+      plan.
     </p>
-    <a class="sp-button" routerLink="/cuenta/agenda">Ver mi agenda</a>
+    <div class="filters" role="group" aria-label="Filtrar muros">
+      <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">
+        Recientes
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="filter() === 'unread'"
+        (click)="filter.set('unread')"
+      >
+        Sin leer
+      </button>
+    </div>
+    @if (page.isLoading()) {
+      <p role="status">Cargando tus muros…</p>
+    } @else if (page.error()) {
+      <p role="alert">No se pudieron cargar tus muros.</p>
+      <p-button label="Reintentar" (onClick)="page.reload()" />
+    } @else if (page.value(); as data) {
+      @if (data.items.length) {
+        <ul>
+          @for (wall of data.items; track wall.uid) {
+            <li>
+              <a
+                [routerLink]="[
+                  wall.kind === 'event' ? '/eventos/detalles' : '/viajes/detalles',
+                  wall.id,
+                  'muro',
+                ]"
+              >
+                <span class="icon" [class.trip]="wall.kind === 'trip'">
+                  <i
+                    class="pi"
+                    [class.pi-calendar]="wall.kind === 'event'"
+                    [class.pi-send]="wall.kind === 'trip'"
+                    aria-hidden="true"
+                  ></i>
+                </span>
+                <span>
+                  <small
+                    >{{ wall.kind === 'event' ? 'Evento' : 'Viaje' }} ·
+                    {{ wall.startsAt | date: 'dd/MM/yyyy' }}</small
+                  >
+                  <strong>{{ wall.title }}</strong>
+                  <small>
+                    @if (wall.lastPostAt) {
+                      Última publicación · {{ wall.lastPostAt | date: 'dd/MM/yyyy · HH:mm' }}
+                    } @else {
+                      Aún sin publicaciones
+                    }
+                  </small>
+                  @if (wall.unreadCount) {
+                    <span class="unread"
+                      >{{ wall.unreadCount }}
+                      {{
+                        wall.unreadCount === 1 ? 'publicación sin leer' : 'publicaciones sin leer'
+                      }}</span
+                    >
+                  }
+                </span>
+                <span class="open"
+                  >Abrir muro <i class="pi pi-arrow-right" aria-hidden="true"></i
+                ></span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else if (cursors().length) {
+        <p role="status">No hay más muros en esta página.</p>
+      } @else if (filter() === 'unread') {
+        <h2>Estás al día</h2>
+        <p role="status">No tienes publicaciones sin leer.</p>
+        <p-button label="Ver todos los muros" (onClick)="filter.set('all')" />
+      } @else {
+        <h2>Todavía no tienes muros</h2>
+        <p>
+          Cuando termine un plan, aquí aparecerán los eventos con asistencia registrada y los viajes
+          con reserva confirmada.
+        </p>
+        <a class="sp-button" routerLink="/cuenta/agenda">Ver mi agenda</a>
+      }
+      @if (cursors().length || data.next) {
+        <nav aria-label="Páginas de muros">
+          @if (cursors().length) {
+            <button type="button" (click)="previous()">Anterior</button>
+          }
+          <span aria-live="polite">Página {{ cursors().length + 1 }}</span>
+          @if (data.next; as cursor) {
+            <button type="button" (click)="next(cursor)">Siguiente</button>
+          }
+        </nav>
+      }
+    }
   }
 </section>

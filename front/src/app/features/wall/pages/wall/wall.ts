@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -9,6 +9,7 @@ import { SinglesPlansFacade } from '../../../../core/application/singles-plans.f
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { UiButton } from '../../../../shared/design-system';
 import { PhotoPicker } from '../../components/photo-picker/photo-picker';
+import { NotificationChanges } from '../../../account/data-access/notification-settings.service';
 import { PostsService } from '../../data-access/posts.service';
 import type { Post, PostInteractions, PostPage, ReactionKind } from '../../models/post.model';
 
@@ -29,6 +30,7 @@ function newRequestId() {
 export class WallPage {
   readonly vm = inject(SinglesPlansFacade);
   private readonly api = inject(PostsService);
+  private readonly changes = inject(NotificationChanges);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
@@ -83,31 +85,57 @@ export class WallPage {
   private requests: Record<string, { text: string; id: string }> = {};
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => { this.generation++; });
     effect(() => {
       const user = this.vm.user()?.id;
       const id = this.id();
       this.query().get('aviso');
       untracked(() => {
-        this.generation++;
-        this.plan.set(null);
-        this.savingPreference.set(false);
-        this.preferenceError.set('');
-        this.posts.set([]);
-        this.interactions.set({});
-        this.interactionLoading.set({});
-        this.interactionLoadErrors.set({});
-        this.interactionBusy.set(false);
-        this.interactionError.set('');
-        this.commentText = {};
-        this.requests = {};
-        this.commentReport.set('');
-        this.next.set(null);
-        this.loading.set(false);
-        this.saving.set(false);
-        this.cancel();
+        this.resetWall();
         if (user && id) void this.load();
       });
     });
+  }
+
+  private resetWall() {
+    this.generation++;
+    this.plan.set(null);
+    this.savingPreference.set(false);
+    this.preferenceError.set('');
+    this.posts.set([]);
+    this.interactions.set({});
+    this.interactionLoading.set({});
+    this.interactionLoadErrors.set({});
+    this.interactionBusy.set(false);
+    this.interactionError.set('');
+    this.commentText = {};
+    this.requests = {};
+    this.commentReport.set('');
+    this.next.set(null);
+    this.loading.set(false);
+    this.saving.set(false);
+    this.cancel();
+    this.commentReason = '';
+  }
+
+  private accessLost(error: unknown, wallRequest = false) {
+    if (!(error instanceof HttpErrorResponse) ||
+        !(error.status === 401 || error.status === 403 || (wallRequest && error.status === 404))) return false;
+    this.resetWall();
+    this.error.set('No se pudo abrir este muro. Comprueba tu sesión y tu asistencia al plan.');
+    return true;
+  }
+
+  private async markRead(page: PostPage, generation: number) {
+    const ids = page.items.filter(post => post.unread).map(post => post._id);
+    if (!ids.length) return;
+    try {
+      const { count } = await firstValueFrom(this.api.read(this.experience(), ids));
+      if (count && generation === this.generation) this.changes.next();
+    } catch (error) {
+      if (generation !== this.generation || this.accessLost(error, true)) return;
+      this.error.set('No se pudo guardar la lectura. Actualiza el muro para reintentar.');
+    }
   }
 
   async loadInteractions(id: string) {
@@ -120,6 +148,11 @@ export class WallPage {
       if (generation === this.generation) this.interactions.update(items => ({ ...items, [id]: data }));
     } catch (error) {
       if (generation === this.generation) {
+        if (this.accessLost(error)) return;
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.posts.update(items => items.filter(post => post._id !== id));
+          return;
+        }
         const message = error instanceof HttpErrorResponse ? error.error?.message : '';
         this.interactionLoadErrors.update(items => ({
           ...items, [id]: message || 'No se pudieron cargar los comentarios y reacciones.',
@@ -159,7 +192,7 @@ export class WallPage {
       }
       if (generation === this.generation) await this.loadInteractions(id);
     } catch (error) {
-      if (generation === this.generation) this.interactionError.set(
+      if (generation === this.generation && !this.accessLost(error)) this.interactionError.set(
         error instanceof HttpErrorResponse && error.error?.message || 'No se pudo completar la operación.',
       );
     } finally {
@@ -180,8 +213,8 @@ export class WallPage {
     try {
       const result = await firstValueFrom(this.api.setReunionPreference(id, enabled));
       if (current()) this.plan.update(item => item && { ...item, reunionOptIn: result.enabled });
-    } catch {
-      if (current()) this.preferenceError.set('No se pudo guardar la preferencia. Vuelve a intentarlo.');
+    } catch (error) {
+      if (current() && !this.accessLost(error)) this.preferenceError.set('No se pudo guardar la preferencia. Vuelve a intentarlo.');
     } finally {
       if (current()) this.savingPreference.set(false);
     }
@@ -201,16 +234,13 @@ export class WallPage {
       this.plan.set(page.plan);
       this.posts.update((items) => (before ? [...items, ...page.items] : page.items));
       this.next.set(page.next);
+      void this.markRead(page, generation);
       for (const post of this.posts()) {
         if (!this.interactions()[post._id]) void this.loadInteractions(post._id);
       }
     } catch (error) {
       if (this.generation !== generation) return;
-      if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status)) {
-        this.posts.set([]);
-        this.next.set(null);
-        this.plan.set(null);
-      }
+      if (this.accessLost(error, true)) return;
       this.error.set('No se pudo abrir este muro. Comprueba tu sesión y tu asistencia al plan.');
     } finally {
       if (this.generation === generation) this.loading.set(false);
@@ -282,6 +312,7 @@ export class WallPage {
       await this.load();
     } catch (error) {
       if (generation === this.generation) {
+        if (this.accessLost(error)) return;
         const message = error instanceof HttpErrorResponse ? error.error?.message : '';
         this.error.set(message || 'No se pudo completar la operación. Vuelve a intentarlo.');
         this.saving.set(false);

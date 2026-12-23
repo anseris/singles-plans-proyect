@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -22,6 +23,7 @@ describe('Muro de experiencias', () => {
       updatedAt: '2026-01-01',
     };
     const api = {
+      read: vi.fn(() => of({ count: 1 })),
       list: vi.fn(() =>
         of({
           plan: { title: 'Paseo', startsAt: '2026-01-01' },
@@ -58,6 +60,30 @@ describe('Muro de experiencias', () => {
     fixture.detectChanges();
     return { fixture, wall: fixture.componentInstance, api, user, post };
   }
+
+  it('marca solo las publicaciones no leídas de la página visible', async () => {
+    const { wall, api, fixture, post } = render();
+    await fixture.whenStable();
+    api.list.mockReturnValueOnce(of({ plan: wall.plan()!, items: [
+      { ...post, _id: 'nueva', unread: true }, { ...post, _id: 'leida', unread: false },
+    ], next: null }));
+    await wall.load();
+    expect(api.read).toHaveBeenCalledExactlyOnceWith('event:123', ['nueva']);
+  });
+
+  it('limpia el muro y el borrador cuando caduca la sesión al consultar interacciones', async () => {
+    const { wall, api, fixture, post } = render();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(wall.interactions()[post._id]).toBeDefined());
+    wall.edit(post);
+    api.interactions.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })));
+    await wall.loadInteractions(post._id);
+    expect(wall.posts()).toEqual([]);
+    expect(wall.interactions()).toEqual({});
+    expect(wall.editing()).toBeNull();
+    expect(wall.text).toBe('');
+    expect(wall.plan()).toBeNull();
+  });
 
   it('ofrece al creador una nueva quedada desde el muro sin copiar publicaciones', async () => {
     const { fixture, wall } = render();
@@ -113,6 +139,18 @@ describe('Muro de experiencias', () => {
     wall.reason = 'Motivo de prueba';
     await wall.submit();
     expect(api.report).toHaveBeenCalledWith('p', 'Motivo de prueba');
+  });
+
+  it('no marca publicaciones al resolver una carga después de abandonar el muro', async () => {
+    const { fixture, wall, api, post } = render();
+    await fixture.whenStable();
+    const result = new Subject<PostPage>();
+    api.list.mockReturnValue(result);
+    const pending = wall.load('cursor');
+    fixture.destroy();
+    result.next({ plan: { title: 'Paseo', startsAt: '2026-01-01' }, items: [{ ...post, unread: true }], next: null });
+    await pending;
+    expect(api.read).not.toHaveBeenCalled();
   });
 
   it('descarta respuestas pendientes al salir de la cuenta', async () => {

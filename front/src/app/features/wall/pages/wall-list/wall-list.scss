@@ -52,6 +52,42 @@ strong {
   background: #fff1df;
   color: #914813;
 }
+.filters,
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+nav {
+  justify-content: center;
+  margin-top: 20px;
+}
+button,
+.unread {
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 600;
+}
+button {
+  cursor: pointer;
+  background: white;
+  color: var(--ocean);
+  border: 1px solid var(--sea);
+  padding: 10px 18px;
+}
+button[aria-pressed='true'] {
+  background: var(--ocean);
+  color: white;
+}
+.unread {
+  display: table;
+  margin-top: 6px;
+  padding: 4px 10px;
+  color: var(--ocean);
+  background: var(--brand-soft);
+  font-size: 13px;
+}
 .open {
   display: flex;
   gap: 6px;

@@ -1,3 +1,18 @@
+export type WallFilter = 'all' | 'unread';
+
+export interface WallSummaryPage {
+  items: {
+    uid: string;
+    id: string;
+    kind: 'event' | 'trip';
+    title: string;
+    startsAt: string;
+    lastPostAt: string | null;
+    unreadCount: number;
+  }[];
+  next: string | null;
+}
+
 export interface PostDraft {
   text: string;
   photos: string[];
@@ -6,6 +21,7 @@ export interface PostDraft {
 }
 
 export interface Post extends PostDraft {
+  unread?: boolean;
   _id: string;
   author: { _id: string; name: string; avatarUrl?: string };
   createdAt: string;

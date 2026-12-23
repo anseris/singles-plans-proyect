@@ -6,31 +6,23 @@ import { Post } from '../models/post.model.js';
 import { User } from '../models/user.model.js';
 import { Enrollment } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
-import { Trip } from '../models/trip.model.js';
-import { TripBooking } from '../models/trip-booking.model.js';
-import { Follow } from '../models/follow.model.js';
+import { validId, visibleTo, linkedPlan, markWallRead } from '../services/wall-access.js';
 import { getBlockedUserIdsForViewer } from '../services/user-blocks.js';
 import { validPhotos } from '../services/post-photos.js';
 import { postRecipients } from '../services/post-notices.js';
 
-const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id);
 const notFound = (res: Response) => res.status(404).json({ message: 'Publicación no disponible.' });
 
-async function visibleTo(user: string) {
-  const [blocked, following, inactive] = await Promise.all([
-    getBlockedUserIdsForViewer(user),
-    Follow.distinct('followed', { follower: user, status: 'accepted' }),
-    User.distinct('_id', { deactivatedAt: { $ne: null } }),
-  ]);
-  return {
-    author: { $nin: [...blocked, ...inactive.map(String)] },
-    'reports.reporter': { $ne: user },
-    $or: [
-      { author: user },
-      { audience: 'attendees' as const },
-      { audience: 'followers' as const, author: { $in: following } },
-    ],
-  };
+const pageSize = 8;
+
+export async function readPosts(req: AuthenticatedRequest, res: Response) {
+  const { experience, ids } = req.body ?? {};
+  if (!Array.isArray(ids) || !ids.length || ids.length > pageSize || !ids.every(validId)) {
+    return res.status(400).json({ message: 'Publicaciones no válidas.' });
+  }
+  const count = await markWallRead(req.auth!.userId, experience, ids);
+  if (count === null) return res.status(404).json({ message: 'Muro no disponible.' });
+  res.json({ count });
 }
 
 export async function listPosts(req: AuthenticatedRequest, res: Response) {
@@ -38,14 +30,14 @@ export async function listPosts(req: AuthenticatedRequest, res: Response) {
   if (before !== undefined && !validId(before)) {
     return res.status(400).json({ message: 'Página no válida.' });
   }
-  const limit = 8;
+  const limit = pageSize;
   const link = await linkedPlan(req.query['experience'], req.auth!.userId);
   if (!link) return res.status(404).json({ message: 'Muro no disponible.' });
   const rows = await Post.find({
     ...link.filter,
     ...await visibleTo(req.auth!.userId),
     ...(before ? { _id: { $lt: before } } : {}),
-  }).sort({ _id: -1 }).limit(limit + 1).select('-reports -comments -reactions -commentRequests')
+  }).sort({ _id: -1 }).limit(limit + 1).select('-reports -comments -reactions -commentRequests +unreadBy')
     .populate<{ author: { _id: Types.ObjectId; name: string; avatarUrl?: string } | null }>({
       path: 'author', select: 'name avatarUrl', match: { deactivatedAt: null },
     })
@@ -53,6 +45,7 @@ export async function listPosts(req: AuthenticatedRequest, res: Response) {
   const items = rows.slice(0, limit).filter(row => row.author).map(row => ({
     _id: row._id, author: row.author, text: row.text, photos: row.photos, audience: row.audience,
     createdAt: row.createdAt, updatedAt: row.updatedAt,
+    unread: row.audience === 'attendees' && !!row.unreadBy?.some(id => id.equals(req.auth!.userId)),
     experience: req.query['experience'], experienceTitle: link.plan.title,
   }));
   res.json({ plan: link.plan, items, next: rows.length > limit ? rows[limit - 1]._id : null });
@@ -175,30 +168,6 @@ export async function deletePost(req: AuthenticatedRequest, res: Response) {
   res.status(204).end();
 }
 
-async function linkedPlan(value: unknown, user: string) {
-  if (typeof value !== 'string') return null;
-  const [kind, id, extra] = value.split(':');
-  if (extra !== undefined || !validId(id)) return null;
-  const finished = { _id: id, endsAt: { $lte: new Date() } };
-  if (kind === 'event') {
-    const registration = await Enrollment.findOne({ user, event: id, status: 'active', checkedIn: true })
-      .select('reunionOptIn').lean();
-    if (!registration) return null;
-    const event = await Event.findOne({ ...finished, status: 'published' }).select('title startsAt createdBy').lean();
-    if (event) {
-      const { createdBy, ...plan } = event;
-      return {
-        plan: { ...plan, isCreator: String(createdBy) === user, reunionOptIn: registration.reunionOptIn === true },
-        filter: { event: id, trip: null },
-      };
-    }
-  }
-  if (kind === 'trip' && await TripBooking.exists({ user, trip: id, status: 'active' })) {
-    const plan = await Trip.findOne(finished).select('title startsAt').lean();
-    if (plan) return { plan, filter: { event: null, trip: id } };
-  }
-  return null;
-}
 
 export async function setReunionPreference(req: AuthenticatedRequest, res: Response) {
   const user = req.auth!.userId;

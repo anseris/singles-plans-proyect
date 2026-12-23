@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { PostDraft, PostInteractions, PostPage, ReactionKind } from '../models/post.model';
+import type { PostDraft, PostInteractions, PostPage, ReactionKind, WallFilter, WallSummaryPage } from '../models/post.model';
 
 @Injectable({ providedIn: 'root' })
 export class PostsService {
@@ -9,6 +9,16 @@ export class PostsService {
 
   setReunionPreference(id: string, enabled: boolean) {
     return this.http.patch<{ enabled: boolean }>(this.url + '/events/' + id + '/reunion-notices', { enabled });
+  }
+
+  summary(filter: WallFilter, before?: string) {
+    return this.http.get<WallSummaryPage>(this.url + '/summary', {
+      params: { filter, ...(before ? { before } : {}) },
+    });
+  }
+
+  read(experience: string, ids: string[]) {
+    return this.http.post<{ count: number }>(this.url + '/read', { experience, ids });
   }
 
   list(experience: string, before?: string) {

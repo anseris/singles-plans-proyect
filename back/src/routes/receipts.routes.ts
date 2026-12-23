@@ -11,7 +11,7 @@ import { promotionMessage } from '../services/event-enrollment.js';
 import { refreshPlan, waitlistNotices } from '../services/plan-availability.js';
 import { Follow } from '../models/follow.model.js';
 import { followNotices } from '../services/follows.js';
-import { Post } from '../models/post.model.js';
+import { readPostNotice } from '../services/wall-access.js';
 import { postNotices } from '../services/post-notices.js';
 import { User } from '../models/user.model.js';
 import { Router } from 'express';
@@ -111,11 +111,7 @@ router.post('/:id/:action', async (req: AuthenticatedRequest, res) => {
       res.json({ ok: true });
       return;
     }
-    const post = await Post.updateOne(
-      { _id: id, unreadBy: req.auth!.userId },
-      { $pull: { unreadBy: req.auth!.userId } }, { timestamps: false },
-    );
-    if (post.modifiedCount) {
+    if (await readPostNotice(req.auth!.userId, String(id))) {
       res.json({ ok: true });
       return;
     }
