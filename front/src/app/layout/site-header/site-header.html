@@ -10,6 +10,9 @@
     <a routerLink="/viajes" (click)="sectionSelected.emit('trips')" routerLinkActive="active"
       ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
     >
+    <a routerLink="/buscar" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <i class="pi pi-search" aria-hidden="true"></i><span class="nav-label">Buscar</span>
+    </a>
     @if (user()) {
       <a routerLink="/cuenta/agenda" routerLinkActive="active" ariaCurrentWhenActive="page">
         <i class="pi pi-agenda" aria-hidden="true"></i><span class="nav-label">Mi agenda</span>

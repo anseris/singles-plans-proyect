@@ -1,0 +1,101 @@
+<section class="search-page">
+  <header class="search-page__header">
+    <p class="eyebrow">Explorar</p>
+    <h1>Búsqueda</h1>
+    <p class="search-page__lead">Encuentra eventos, viajes y grupos en un solo lugar.</p>
+  </header>
+
+  <form class="search-form" #searchForm (submit)="$event.preventDefault(); submit(searchForm)">
+    <label class="search-form__field search-form__field--main">
+      <span>¿Qué te apetece hacer?</span>
+      <input
+        type="search"
+        name="q"
+        [value]="filters().q"
+        placeholder="Prueba con yoga, senderismo, Madrid..."
+        autocomplete="off"
+      />
+    </label>
+
+    <label class="search-form__field">
+      <span>Tipo</span>
+      <select name="type" [value]="filters().type">
+        <option value="all">Todo</option>
+        <option value="events">Eventos</option>
+        <option value="trips">Viajes</option>
+        <option value="groups">Grupos</option>
+      </select>
+    </label>
+
+    <label class="search-form__field">
+      <span>Ciudad o destino</span>
+      <input type="text" name="city" [value]="filters().city" placeholder="Ej. Valencia" />
+    </label>
+
+    <label class="search-form__field">
+      <span>Desde</span>
+      <input type="date" name="dateFrom" [value]="filters().dateFrom" />
+    </label>
+
+    <label class="search-form__field">
+      <span>Hasta</span>
+      <input type="date" name="dateTo" [value]="filters().dateTo" />
+    </label>
+
+    <div class="search-form__actions">
+      <button type="submit" class="search-form__submit">Buscar</button>
+      <button type="button" class="search-form__clear" (click)="clear()">Limpiar</button>
+    </div>
+  </form>
+
+  <div class="search-results" aria-live="polite">
+    @if (results.isLoading()) {
+      <p class="search-state">Buscando resultados...</p>
+    } @else if (results.error()) {
+      <div class="search-state search-state--error">
+        <p>No se pudo completar la búsqueda.</p>
+        <button type="button" class="search-form__submit" (click)="results.reload()">Reintentar</button>
+      </div>
+    } @else if (items().length === 0) {
+      <div class="search-state search-state--empty">
+        <p class="search-state__title">No hay resultados</p>
+        <p>Prueba con otra palabra, quita algún filtro o busca en otra ciudad.</p>
+      </div>
+    } @else {
+      <p class="search-results__summary">
+        {{ total() }} {{ total() === 1 ? 'resultado' : 'resultados' }}
+        @if (filters().q.trim()) {
+          <span> para “{{ filters().q.trim() }}”</span>
+        }
+      </p>
+
+      <ul class="search-results__list">
+        @for (item of items(); track item.kind + '-' + item._id) {
+          <li>
+            <a class="search-card" [routerLink]="linkFor(item)">
+              <div class="search-card__meta">
+                <span class="search-card__kind" [attr.data-kind]="item.kind">{{ kindLabel(item.kind) }}</span>
+                @if (dateFor(item); as date) {
+                  <span class="search-card__date">{{ date }}</span>
+                }
+              </div>
+              <h2 class="search-card__title">{{ titleFor(item) }}</h2>
+              <p class="search-card__location">{{ locationFor(item) }}</p>
+              @if (descriptionFor(item)) {
+                <p class="search-card__description">{{ descriptionFor(item) }}</p>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+
+      @if (pages() > 1) {
+        <nav class="search-pagination" aria-label="Paginación de resultados">
+          <button type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Anterior</button>
+          <span>Página {{ page() }} de {{ pages() }}</span>
+          <button type="button" [disabled]="page() >= pages()" (click)="goToPage(page() + 1)">Siguiente</button>
+        </nav>
+      }
+    }
+  </div>
+</section>

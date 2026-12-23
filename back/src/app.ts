@@ -16,6 +16,7 @@ import subscriptionsRoutes from './routes/subscriptions.routes.js';
 import tripsRoutes from './routes/trips.routes.js';
 import usersRoutes from './routes/users.routes.js';
 import postRoutes from './routes/posts.routes.js';
+import searchRoutes from './routes/search.routes.js';
 
 const app = express();
 
@@ -50,6 +51,7 @@ app.use('/api/trips', tripsRoutes);
 app.use('/api/subscriptions', subscriptionsRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/posts', postRoutes);
+app.use('/api/search', searchRoutes);
 app.use('/api/messages', messagesRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.get('/api/support', requireAuth, activeAccount, listTickets(false));

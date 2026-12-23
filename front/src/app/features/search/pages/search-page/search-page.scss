@@ -1,0 +1,219 @@
+.search-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+
+.search-page__header {
+  margin-bottom: 1.5rem;
+
+  .eyebrow {
+    margin: 0 0 0.25rem;
+    color: #6b7280;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.8rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+  }
+}
+
+.search-page__lead {
+  margin: 0.5rem 0 0;
+  color: #4b5563;
+}
+
+.search-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: end;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  margin-bottom: 1.5rem;
+}
+
+.search-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  color: #374151;
+
+  input,
+  select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    font: inherit;
+    background: #fff;
+    color: #111827;
+  }
+}
+
+.search-form__field--main {
+  grid-column: span 2;
+
+  @media (max-width: 700px) {
+    grid-column: span 1;
+  }
+}
+
+.search-form__actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.search-form__submit,
+.search-form__clear,
+.search-pagination button {
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-form__submit {
+  background: #111827;
+  color: #fff;
+}
+
+.search-form__clear,
+.search-pagination button {
+  background: #fff;
+  color: #111827;
+  border-color: #d1d5db;
+}
+
+.search-form__clear:hover,
+.search-pagination button:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.search-pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.search-results__summary {
+  margin: 0 0 1rem;
+  color: #4b5563;
+}
+
+.search-results__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.search-card {
+  display: block;
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #9ca3af;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    outline: none;
+  }
+}
+
+.search-card__meta {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.search-card__kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 600;
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.search-card__kind[data-kind='event'] {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.search-card__kind[data-kind='trip'] {
+  background: #ecfeff;
+  color: #0f766e;
+}
+
+.search-card__kind[data-kind='group'] {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.search-card__title {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #111827;
+}
+
+.search-card__location {
+  margin: 0.35rem 0 0;
+  color: #4b5563;
+  font-size: 0.92rem;
+}
+
+.search-card__description {
+  margin: 0.6rem 0 0;
+  color: #6b7280;
+  line-height: 1.45;
+}
+
+.search-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #4b5563;
+  background: #fff;
+  border: 1px dashed #d1d5db;
+  border-radius: 14px;
+}
+
+.search-state__title {
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.search-state--error {
+  border-color: #fecaca;
+  background: #fff7f7;
+}
+
+.search-pagination {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.5rem;
+  color: #4b5563;
+}

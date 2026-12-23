@@ -12,6 +12,7 @@ import { PlanSettings } from '../models/plan-settings.model.js';
 import { GROUP_DESCRIPTION_MAX, isValidDescription, sanitizeDescription } from '../services/description.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
 import { getGroupRatingSummaries } from './reviews.controller.js';
+import { normalizeText, tokenizeQuery } from '../services/text-search.js';
 
 export async function getPlanSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -32,18 +33,27 @@ export async function getPlanSettings(_req: Request, res: Response, next: NextFu
   }
 }
 
-export async function listAll(_req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function listAll(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const groups = await Group.find().select('name description city ageRange imageUrl interests status createdAt').sort({ createdAt: -1 }).lean();
     const summaries = await getGroupRatingSummaries(groups.map((group) => group._id as mongoose.Types.ObjectId));
-    res.json(groups.map((group) => {
+    const q = typeof req.query['q'] === 'string' ? req.query['q'] : '';
+    const tokens = tokenizeQuery(q);
+    const items = groups.map((group) => {
       const summary = summaries.get(String(group._id));
       return {
         ...group,
         ratingAverage: summary?.averageRating ?? 0,
         ratingCount: summary?.reviewCount ?? 0,
       };
-    }));
+    });
+    const filtered = tokens.length
+      ? items.filter((group) => {
+          const haystack = normalizeText([group.name, group.description, group.city, ...(group.interests ?? [])].join(' '));
+          return tokens.every((token) => haystack.includes(token));
+        })
+      : items;
+    res.json(filtered);
   } catch (error) {
     next(error);
   }

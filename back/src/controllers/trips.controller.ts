@@ -7,6 +7,7 @@ import { Waitlist } from '../models/waitlist.model.js';
 import { User } from '../models/user.model.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-share-email.js';
+import { normalizeText, tokenizeQuery } from '../services/text-search.js';
 
 async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capacity: number; operation?: string | null }>(trips: T[]) {
   if (!trips.length) return [];
@@ -39,7 +40,7 @@ async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capaci
   });
 }
 
-export async function listPublicTrips(_req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function listPublicTrips(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const trips = await Trip.find({ ...published, startsAt: { $gte: new Date() } })
       .select('-createdBy')
@@ -50,9 +51,18 @@ export async function listPublicTrips(_req: Request, res: Response, next: NextFu
       const key = String(trip.seriesId ?? trip._id);
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
-    res.json((await withAvailability(trips)).map(trip => ({
+    const q = typeof req.query['q'] === 'string' ? req.query['q'] : '';
+    const tokens = tokenizeQuery(q);
+    const items = (await withAvailability(trips)).map(trip => ({
       ...trip, departureCount: counts.get(String(trip.seriesId ?? trip._id)),
-    })));
+    }));
+    const filtered = tokens.length
+      ? items.filter((trip) => {
+          const haystack = normalizeText([trip.title, trip.description, trip.destination, trip.origin, trip.category, ...(trip.interests ?? [])].join(' '));
+          return tokens.every((token) => haystack.includes(token));
+        })
+      : items;
+    res.json(filtered);
   } catch (error) {
     next(error);
   }

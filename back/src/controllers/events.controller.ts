@@ -1,4 +1,4 @@
-import { preferences } from '../services/notification-preferences.js';
+﻿import { preferences } from '../services/notification-preferences.js';
 import { silent } from '../services/notification-time.js';
 import { reunionOptions } from '../services/reunions.js';
 import { creationOptions } from '../services/coorganizers.js';
@@ -22,6 +22,7 @@ import { isShareEmailConfigured, sendEventShareEmail } from '../services/event-s
 import { parseRecurrenceRule, previewRecurrenceDates } from '../services/event-recurrence.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
+import { normalizeText, tokenizeQuery } from '../services/text-search.js';
 import { User } from '../models/user.model.js';
 import { notifyAttendeesAboutEvent } from '../services/account-lifecycle.js';
 
@@ -69,13 +70,32 @@ export async function listPublic(req: AuthenticatedRequest, res: Response, next:
     const countByEvent = new Map(counts.map((entry) => [String(entry['_id']), entry['count'] as number]));
     const hiddenByEvent = new Map((hiddenCounts as Array<{ _id: unknown; count: number }>).map((entry) => [String(entry['_id']), entry.count]));
     const enrolledEventSet = new Set(enrolledEventIds.map(String));
-    res.json(events.map((event) => ({
+    const q = typeof req.query['q'] === 'string' ? req.query['q'] : '';
+    const tokens = tokenizeQuery(q);
+    const items = events.map((event) => ({
       ...event,
       enrolledCount: Math.max(0, (countByEvent.get(String(event['_id'])) ?? 0) - (hiddenByEvent.get(String(event['_id'])) ?? 0)),
       isWaitlisted: event.status === 'published' && event.startsAt > new Date() &&
         !enrolledEventSet.has(String(event._id)) && waiting.has('events:' + event._id),
       isEnrolled: enrolledEventSet.has(String(event['_id']))
-    })));
+    }));
+    const filtered = tokens.length
+      ? items.filter((event) => {
+          const group = event.group as { name?: string; city?: string; description?: string } | null;
+          const haystack = normalizeText([
+            event.title,
+            event.description,
+            event.location,
+            event.meetingPoint?.name,
+            event.meetingPoint?.address,
+            group?.name,
+            group?.city,
+            ...(event.interests ?? []),
+          ].join(' '));
+          return tokens.every((token) => haystack.includes(token));
+        })
+      : items;
+    res.json(filtered);
   } catch (error) {
     next(error);
   }
@@ -215,7 +235,7 @@ export async function addFavoriteEvent(req: AuthenticatedRequest, res: Response,
       return;
     }
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -225,7 +245,7 @@ export async function addFavoriteEvent(req: AuthenticatedRequest, res: Response,
       status: { $in: ['published', 'cancelled'] },
     }).select('_id').lean();
     if (!event) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -252,7 +272,7 @@ export async function removeFavoriteEvent(req: AuthenticatedRequest, res: Respon
       return;
     }
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -267,7 +287,7 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     const event = await Event.findById(id)
@@ -276,17 +296,17 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
       .populate('createdBy', 'name avatarUrl')
       .lean();
     if (!event) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     if (event.status === 'archived' && req.auth?.role !== 'admin') {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     const creator = event.createdBy as { _id?: unknown } | null;
     const isCreator = !!req.auth?.userId && String(creator?._id) === req.auth.userId;
     if (!['published', 'cancelled'].includes(event.status) && !isCreator && req.auth?.role !== 'admin') {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     const hiddenIds = req.auth?.userId ? await getHiddenUserIdsForViewer(req.auth.userId) : new Set<string>();
@@ -340,24 +360,24 @@ export async function shareEventByEmail(req: Request, res: Response, next: NextF
   try {
     const id = typeof req.params['id'] === 'string' ? req.params['id'] : '';
     if (!id || !mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
     const email = typeof req.body['email'] === 'string' ? req.body['email'].trim().toLowerCase() : '';
     if (!SHARE_EMAIL_PATTERN.test(email) || email.length > 160) {
-      res.status(400).json({ message: 'Escribe una dirección de correo válida.' });
+      res.status(400).json({ message: 'Escribe una direcciÃ³n de correo vÃ¡lida.' });
       return;
     }
 
     const event = await Event.findById(id).select('title location startsAt status').lean();
     if (!event || !['published', 'cancelled'].includes(event.status ?? '')) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
     if (!isShareEmailConfigured()) {
-      res.status(503).json({ message: 'El envío por correo no está disponible ahora mismo. Copia el enlace para compartirlo.' });
+      res.status(503).json({ message: 'El envÃ­o por correo no estÃ¡ disponible ahora mismo. Copia el enlace para compartirlo.' });
       return;
     }
 
@@ -381,18 +401,18 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
     const event = await Event.findById(id).select('_id status createdBy startsAt +coorganizers').lean();
     if (!event) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     const isCreator = !!req.auth?.userId && String(event.createdBy) === req.auth.userId;
     if (!['published', 'cancelled'].includes(event.status) && !isCreator && req.auth?.role !== 'admin') {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -503,17 +523,17 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
     const currentEvent = await Event.findById(id);
     if (!currentEvent) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     if (String(currentEvent.createdBy) !== req.auth?.userId && req.auth?.role !== 'admin') {
-      res.status(403).json({ message: 'Solo quien creó el evento puede editarlo.' });
+      res.status(403).json({ message: 'Solo quien creÃ³ el evento puede editarlo.' });
       return;
     }
 
@@ -530,7 +550,7 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
 
     const updatedFields = eventFields(input);
     if (updatedFields.capacity < currentEvent.enrolledCount) {
-      res.status(400).json({ message: 'El aforo no puede ser inferior al número de plazas reservadas.' });
+      res.status(400).json({ message: 'El aforo no puede ser inferior al nÃºmero de plazas reservadas.' });
       return;
     }
     const wantsDraft = input['status'] === 'draft';
@@ -557,7 +577,7 @@ export async function updateCommunityEvent(req: AuthenticatedRequest, res: Respo
     const updatedEvent = await updatePlan('events', String(currentEvent._id), updatedFields.capacity,
       () => Event.findOneAndUpdate({ ...filter, status: currentEvent.status }, updatedFields, { new: true, runValidators: true }).exec());
     if (!updatedEvent) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -584,7 +604,7 @@ export async function deleteCommunityEvent(req: AuthenticatedRequest, res: Respo
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -593,7 +613,7 @@ export async function deleteCommunityEvent(req: AuthenticatedRequest, res: Respo
       : { _id: id, createdBy: req.auth?.userId };
     const event = await Event.findOne(filter).select('_id title createdBy');
     if (!event) {
-      res.status(404).json({ message: 'No se encontró el evento o no tienes permiso para eliminarlo.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento o no tienes permiso para eliminarlo.' });
       return;
     }
 
@@ -601,7 +621,7 @@ export async function deleteCommunityEvent(req: AuthenticatedRequest, res: Respo
     try {
       await notifyAttendeesAboutEvent(String(event._id), senderId, event.title, 'event-deleted');
     } catch {
-      // La notificación no debe impedir la eliminación del evento.
+      // La notificaciÃ³n no debe impedir la eliminaciÃ³n del evento.
     }
     await Event.deleteOne({ _id: event._id });
     await Promise.all([
@@ -619,7 +639,7 @@ export async function cancelCommunityEvent(req: AuthenticatedRequest, res: Respo
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -628,7 +648,7 @@ export async function cancelCommunityEvent(req: AuthenticatedRequest, res: Respo
       : { _id: id, createdBy: req.auth?.userId };
     const existing = await Event.findOne(filter).select('status title createdBy');
     if (!existing) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
     if (existing.status === 'cancelled') {
@@ -644,7 +664,7 @@ export async function cancelCommunityEvent(req: AuthenticatedRequest, res: Respo
     try {
       await notifyAttendeesAboutEvent(String(existing._id), senderId, existing.title, 'event-cancelled');
     } catch {
-      // La notificación no debe impedir la cancelación del evento.
+      // La notificaciÃ³n no debe impedir la cancelaciÃ³n del evento.
     }
     res.json(cancelled);
   } catch (error) {
@@ -699,12 +719,12 @@ function canManageEvent(event: { createdBy: unknown }, req: AuthenticatedRequest
 export async function previewEventRecurrence(req: AuthenticatedRequest, res: Response): Promise<void> {
   const rule = parseRecurrenceRule((req.body as Record<string, unknown>)?.['recurrence']);
   if (rule === undefined || rule === null) {
-    res.status(400).json({ message: 'Indica una regla de recurrencia válida (semanal o mensual, 2-12 ocurrencias).' });
+    res.status(400).json({ message: 'Indica una regla de recurrencia vÃ¡lida (semanal o mensual, 2-12 ocurrencias).' });
     return;
   }
   const startsAt = new Date(String((req.body as Record<string, unknown>)?.['startsAt'] ?? ''));
   if (Number.isNaN(startsAt.getTime())) {
-    res.status(400).json({ message: 'Indica una fecha de inicio válida.' });
+    res.status(400).json({ message: 'Indica una fecha de inicio vÃ¡lida.' });
     return;
   }
   const dates = previewRecurrenceDates(startsAt, rule);
@@ -714,13 +734,13 @@ export async function previewEventRecurrence(req: AuthenticatedRequest, res: Res
 export async function duplicateCommunityEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];
-    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontrÃ³ el evento.' }); return; }
     const source = await Event.findById(id).lean();
-    if (!source) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
-    if (!canManageEvent(source, req)) { res.status(403).json({ message: 'Solo quien creó el evento puede duplicarlo.' }); return; }
+    if (!source) { res.status(404).json({ message: 'No se encontrÃ³ el evento.' }); return; }
+    if (!canManageEvent(source, req)) { res.status(403).json({ message: 'Solo quien creÃ³ el evento puede duplicarlo.' }); return; }
     const body = (req.body ?? {}) as Record<string, unknown>;
     const startsAt = body['startsAt'] ? new Date(String(body['startsAt'])) : new Date(source.startsAt);
-    if (Number.isNaN(startsAt.getTime())) { res.status(400).json({ message: 'Indica una fecha de inicio válida.' }); return; }
+    if (Number.isNaN(startsAt.getTime())) { res.status(400).json({ message: 'Indica una fecha de inicio vÃ¡lida.' }); return; }
     const duration = new Date(source.endsAt).getTime() - new Date(source.startsAt).getTime();
     const endsAt = body['endsAt'] ? new Date(String(body['endsAt'])) : new Date(startsAt.getTime() + Math.max(duration, 3600000));
     if (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) { res.status(400).json({ message: 'La fecha de fin debe ser posterior al inicio.' }); return; }
@@ -730,7 +750,7 @@ export async function duplicateCommunityEvent(req: AuthenticatedRequest, res: Re
     if ((sourceOpensAt && sourceClosesAt && sourceOpensAt > sourceClosesAt) ||
         (sourceOpensAt && sourceOpensAt > startsAt) ||
         (sourceClosesAt && sourceClosesAt > startsAt)) {
-      res.status(400).json({ message: 'Revisa la ventana de inscripción respecto a la nueva fecha de inicio.' });
+      res.status(400).json({ message: 'Revisa la ventana de inscripciÃ³n respecto a la nueva fecha de inicio.' });
       return;
     }
     const duplicated = await Event.create({
@@ -751,7 +771,7 @@ export async function createEventSeries(req: AuthenticatedRequest, res: Response
   try {
     const input = req.body as Record<string, unknown>;
     const rule = parseRecurrenceRule(input['recurrence']);
-    if (!rule) { res.status(400).json({ message: 'Indica una regla de recurrencia válida (semanal o mensual, 2-12 ocurrencias).' }); return; }
+    if (!rule) { res.status(400).json({ message: 'Indica una regla de recurrencia vÃ¡lida (semanal o mensual, 2-12 ocurrencias).' }); return; }
     if (!isValidEventInput(input, ['event']) || !areValidInterests(input)) { res.status(400).json({ message: 'Revisa los datos del evento antes de crear la serie.' }); return; }
     const group = await Group.findOne({ _id: input['groupId'], createdBy: req.auth?.userId, status: 'active' });
     if (!group) { res.status(403).json({ message: 'Solo puedes crear eventos dentro de un grupo activo que hayas creado.' }); return; }
@@ -783,11 +803,11 @@ export async function createEventSeries(req: AuthenticatedRequest, res: Response
 export async function cancelEventOccurrence(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];
-    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontrÃ³ el evento.' }); return; }
     const scope = (req.body as any)?.scope === 'future' ? 'future' : 'single';
     const filter = req.auth?.role === 'admin' ? { _id: id } : { _id: id, createdBy: req.auth?.userId };
     const existing = await Event.findOne(filter).select('status title createdBy startsAt seriesId');
-    if (!existing) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    if (!existing) { res.status(404).json({ message: 'No se encontrÃ³ el evento.' }); return; }
     const targetFilter: Record<string, unknown> = scope === 'future' && existing.seriesId
       ? { seriesId: existing.seriesId, createdBy: existing.createdBy, status: { $ne: 'cancelled' as const }, startsAt: { $gte: existing.startsAt } }
       : { _id: existing._id, status: { $ne: 'cancelled' as const } };
@@ -804,11 +824,11 @@ export async function cancelEventOccurrence(req: AuthenticatedRequest, res: Resp
 export async function updateEventSeries(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];
-    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
+    if (!mongoose.isValidObjectId(id)) { res.status(404).json({ message: 'No se encontrÃ³ el evento.' }); return; }
     const scope = (req.body as any)?.scope === 'future' ? 'future' : 'single';
     const currentEvent = await Event.findById(id);
-    if (!currentEvent) { res.status(404).json({ message: 'No se encontró el evento.' }); return; }
-    if (!canManageEvent(currentEvent, req)) { res.status(403).json({ message: 'Solo quien creó el evento puede editarlo.' }); return; }
+    if (!currentEvent) { res.status(404).json({ message: 'No se encontrÃ³ el evento.' }); return; }
+    if (!canManageEvent(currentEvent, req)) { res.status(403).json({ message: 'Solo quien creÃ³ el evento puede editarlo.' }); return; }
     const input = req.body as Record<string, unknown>;
     if (!isValidEventInput(input, ['event']) || !areValidInterests(input)) { res.status(400).json({ message: 'Revisa los datos del evento antes de guardar los cambios.' }); return; }
     const updatedFields = eventFields(input) as Record<string, unknown>;
@@ -820,7 +840,7 @@ export async function updateEventSeries(req: AuthenticatedRequest, res: Response
       ? await Event.find({ seriesId: currentEvent.seriesId, createdBy: currentEvent.createdBy, startsAt: { $gte: currentEvent.startsAt }, status: { $ne: 'archived' as const } } as any).sort({ startsAt: 1 })
       : [currentEvent];
     for (const target of targets) {
-      if ((updatedFields['capacity'] as number) < ((target as any).enrolledCount ?? 0)) { res.status(400).json({ message: 'El aforo no puede ser inferior al número de plazas reservadas en una de las ocurrencias.' }); return; }
+      if ((updatedFields['capacity'] as number) < ((target as any).enrolledCount ?? 0)) { res.status(400).json({ message: 'El aforo no puede ser inferior al nÃºmero de plazas reservadas en una de las ocurrencias.' }); return; }
     }
     let updatedCount = 0;
     for (const target of targets) {
@@ -839,7 +859,7 @@ export async function updateEventSeries(req: AuthenticatedRequest, res: Response
 export async function enroll(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!mongoose.isValidObjectId(req.params['id'])) {
-      res.status(404).json({ message: 'No se encontró el plan.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el plan.' });
       return;
     }
     const event = await Event.findOne({
@@ -848,11 +868,11 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
       startsAt: { $gt: new Date() }
     }).select('+enrollmentQuestions');
     if (!event) {
-      res.status(404).json({ message: 'Este plan ya no está disponible.' });
+      res.status(404).json({ message: 'Este plan ya no estÃ¡ disponible.' });
       return;
     }
     if (!isRegistrationOpen(event as any)) {
-      res.status(409).json({ message: 'La inscripción no está abierta en este momento.' });
+      res.status(409).json({ message: 'La inscripciÃ³n no estÃ¡ abierta en este momento.' });
       return;
     }
     const parsedAnswers = validateEnrollmentAnswers((event as any).enrollmentQuestions ?? [], (req.body as any)?.answers);
@@ -875,8 +895,8 @@ export async function enroll(req: AuthenticatedRequest, res: Response, next: Nex
     await notifyEventEnrollment(String(event._id), event.title, req.auth!.userId);
     res.status(201).json({
       message: req.body?.['joinGroup'] === true
-        ? '¡Plaza reservada! Ya formas parte del grupo.'
-        : '¡Plaza reservada! Te esperamos.',
+        ? 'Â¡Plaza reservada! Ya formas parte del grupo.'
+        : 'Â¡Plaza reservada! Te esperamos.',
       joinedGroup: req.body?.['joinGroup'] === true
     });
   } catch (error) {
@@ -892,7 +912,7 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
   try {
     const id = req.params['id'];
     if (!mongoose.isValidObjectId(id)) {
-      res.status(404).json({ message: 'No se encontró el evento.' });
+      res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
     }
 
@@ -902,7 +922,7 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
       startsAt: { $gt: new Date() }
     }).select('_id');
     if (!event) {
-      res.status(404).json({ message: 'Este evento ya no está disponible para modificar la asistencia.' });
+      res.status(404).json({ message: 'Este evento ya no estÃ¡ disponible para modificar la asistencia.' });
       return;
     }
 
@@ -954,3 +974,4 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
     next(error);
   }
 }
+

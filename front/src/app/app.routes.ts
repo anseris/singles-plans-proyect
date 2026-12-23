@@ -61,6 +61,11 @@ export const routes: Routes = [
   { path: 'viajes/detalles/:id/inscripcion', component: TripBookingPage },
   { path: 'viajes/detalles/:id', loadComponent: () => import('./features/trips/pages/trip-detail/trip-detail').then(m => m.TripDetailPage) },
   { path: 'viajes', component: EventsList, data: { section: 'trips' } },
+  {
+    path: 'buscar',
+    loadComponent: () => import('./features/search/pages/search-page/search-page').then((m) => m.SearchPage),
+    title: 'Plandeando | Buscar',
+  },
   { path: 'eventos/todos', component: AllEventsPage },
   { path: 'eventos/crear/pago', component: GroupPaymentPage, data: { paymentMode: 'event' } },
   { path: 'eventos/detalles/:id/asistentes', component: EventAttendeesPage },
