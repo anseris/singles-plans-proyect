@@ -34,6 +34,11 @@
 .social-input > i { position: absolute; left: 12px; color: var(--sea); font-size: 15px; pointer-events: none; }
 .social-input input { padding-left: 38px; }
 .settings-help { margin: 18px 0 0; padding: 12px 14px; border-radius: 10px; background: #efeffb; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.settings-availability { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 16px; }
+.settings-availability-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.settings-availability-group { display: grid; gap: 8px; }
+.settings-availability-label { font-size: 12px; font-weight: 700; color: var(--ink); }
+.settings-availability-note { margin: 0; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .account-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #e6cf9d; border-radius: 12px; background: #fdf8ec; color: #7a5415; }
 .account-status strong { display: block; font-size: 13px; }
@@ -56,11 +61,13 @@
 .settings-submit.danger { background: #a63434; }
 .settings-submit.danger:hover:not(:disabled) { background: #862828; }
 .interest-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.interest-tag { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
-.interest-tag.selected { border-color: var(--sea); background: var(--brand-soft); color: var(--sea); }
-.custom-interest-add { display: flex; gap: 8px; }
-.custom-interest-add input { flex: 1 1 auto; min-width: 0; }
-.custom-interest-add button { padding: 0 16px; border: 1px solid var(--sea); border-radius: 10px; background: #fff; color: var(--sea); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.interest-tag { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d8dbea; border-radius: 999px; background: #fff; color: #56596d; font-size: 12px; font-weight: 600; cursor: pointer; }
+.interest-tag:hover { border-color: #b9bddf; color: var(--ink); }
+.interest-tag.selected { border-color: var(--ocean); background: #eef6ff; color: #245d86; }
+.interest-tag i { font-size: 13px; }
+.custom-interest-add { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.custom-interest-add input { flex: 0 1 320px; width: min(320px, 100%); min-width: 0; }
+.custom-interest-add button { flex: 0 0 160px; min-height: var(--control-height); padding: 0 20px; border: 1px solid var(--sea); border-radius: 10px; background: #fff; color: var(--sea); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .custom-interest-add button:hover { background: var(--brand-soft); }
 .settings-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .settings-switch > span { display: grid; gap: 4px; }

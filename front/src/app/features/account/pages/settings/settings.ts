@@ -2,12 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { getProBillingOptions } from '../../../groups/models/group.model';
 import { FormsModule } from '@angular/forms';
-import { availabilitySummary, interestOptions, MAX_INTERESTS } from '../../models/preference-options';
+import { dayOptions, interestIcon, interestOptions, MAX_INTERESTS, periods } from '../../models/preference-options';
 import { NotificationSettingsPanel } from '../../components/notification-settings/notification-settings';
-import { Welcome } from '../../components/welcome/welcome';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AuthService, type ContactPermission, type Preferences } from '../../../../core/auth/auth.service';
+import { AuthService, type ContactPermission } from '../../../../core/auth/auth.service';
 import { UiDialog, UiPassword } from '../../../../shared/design-system';
 import { GroupsService } from '../../../groups/data-access/groups.service';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
@@ -64,7 +63,7 @@ function isContactPermission(value: string): value is ContactPermission {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, Welcome, NotificationSettingsPanel],
+  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, NotificationSettingsPanel],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -75,22 +74,20 @@ export class SettingsPage implements OnInit, OnDestroy {
   private readonly subscriptionsApi = inject(SubscriptionsService);
   private readonly router = inject(Router);
   private initializedFor = '';
-  private pendingWelcome = false;
   private objectUrl = '';
 
   readonly user = this.auth.user;
   readonly today = new Date().toISOString().slice(0, 10);
   readonly interestCatalog = signal<string[]>([]);
-  readonly welcomeOpen = signal(false);
-  readonly availability = computed(() => availabilitySummary(this.user()?.availability ?? []));
-
-  closeWelcome(changes: Preferences) {
-    this.welcomeOpen.set(false);
-    if (changes.location !== undefined) this.location.set(this.user()?.location ?? '');
-    if (changes.interests !== undefined) this.interests.set(this.user()?.interests ?? []);
-    if (Object.keys(changes).length) this.notice.set('Preferencias guardadas.');
-  }
+  readonly availabilityGroups = [
+    { label: 'Días', options: dayOptions },
+    { label: 'Franjas horarias', options: periods },
+  ];
+  readonly hasLegacyAvailability = computed(() =>
+    this.availability().some((slot) => /^(mon|tue|wed|thu|fri|sat|sun)-/.test(slot)),
+  );
   readonly availableInterests = computed(() => interestOptions(this.interestCatalog(), this.interests()));
+  readonly interestIcon = interestIcon;
   readonly genderOptions = GENDERS;
   readonly maritalStatusOptions = MARITAL_STATUSES;
   readonly occupationOptions = OCCUPATIONS;
@@ -114,6 +111,7 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly timezone = signal('Europe/Madrid');
   readonly name = signal('');
   readonly location = signal('');
+  readonly radiusKm = signal('');
   readonly aboutMe = signal('');
   readonly showGroups = signal(false);
   readonly showMaritalStatus = signal(false);
@@ -123,6 +121,7 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly birthDate = signal('');
   readonly gender = signal('');
   readonly interests = signal<string[]>([]);
+  readonly availability = signal<string[]>([]);
   readonly customInterestDraft = signal('');
   readonly maritalStatus = signal('');
   readonly occupation = signal('');
@@ -161,11 +160,16 @@ export class SettingsPage implements OnInit, OnDestroy {
   );
 
   readonly roleLabel = computed(() => (this.user()?.superusuario ? 'Organizador' : 'Miembro'));
-  readonly canSave = computed(
-    () =>
+  readonly canSave = computed(() => {
+    const radius = this.radiusKm().trim();
+    const radiusValue = radius ? Number(radius) : null;
+    const radiusValid =
+      radiusValue === null || (Number.isSafeInteger(radiusValue) && radiusValue >= 1 && radiusValue <= 500);
+    return (
       this.name().trim().length > 0 &&
       this.name().trim().length <= 100 &&
       this.location().trim().length <= 120 &&
+      radiusValid &&
       this.aboutMe().length <= 1000 &&
       this.contactPermission().length > 0 &&
       this.language().length > 0 &&
@@ -173,8 +177,9 @@ export class SettingsPage implements OnInit, OnDestroy {
       [this.facebookUrl(), this.instagramUrl(), this.twitterUrl(), this.linkedinUrl()].every(
         (url) => url.trim().length <= 300,
       ) &&
-      !this.saving(),
-  );
+      !this.saving()
+    );
+  });
   readonly canChangePassword = computed(
     () =>
       this.currentPassword().length > 0 &&
@@ -190,23 +195,15 @@ export class SettingsPage implements OnInit, OnDestroy {
       const current = this.user();
       if (!current) {
         this.initializedFor = '';
-        this.welcomeOpen.set(false);
         return;
       }
-      if (current.id === this.initializedFor) {
-        if (this.pendingWelcome && !current.welcomePending) {
-          this.location.set(current.location ?? '');
-          this.interests.set(current.interests ?? []);
-          this.pendingWelcome = false;
-        }
-        return;
-      }
-      this.pendingWelcome = !!current.welcomePending;
+      if (current.id === this.initializedFor) return;
       this.email.set(current.email);
       this.language.set(current.language ?? 'es');
       this.timezone.set(current.timezone ?? 'Europe/Madrid');
       this.name.set(current.name);
       this.location.set(current.location ?? '');
+      this.radiusKm.set(current.radiusKm != null ? String(current.radiusKm) : '');
       this.aboutMe.set(current.aboutMe ?? '');
       this.showGroups.set(current.showGroups ?? false);
       this.showMaritalStatus.set(current.showMaritalStatus ?? false);
@@ -216,6 +213,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.birthDate.set(current.birthDate ?? '');
       this.gender.set(current.gender ?? '');
       this.interests.set(current.interests ?? []);
+      this.availability.set(current.availability ?? []);
       this.maritalStatus.set(current.maritalStatus ?? '');
       this.occupation.set(current.occupation ?? '');
       this.contactPermission.set(current.contactPermission ?? 'organizadores');
@@ -384,6 +382,15 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.error.set('');
       return [...current, interest];
     });
+  }
+
+  toggleAvailability(slot: string): void {
+    const current = this.availability();
+    const legacy = current.some((item) => /^(mon|tue|wed|thu|fri|sat|sun)-/.test(item));
+    const base = legacy ? [] : current;
+    this.availability.set(
+      base.includes(slot) ? base.filter((item) => item !== slot) : [...base, slot],
+    );
   }
 
   addCustomInterest(): void {
@@ -567,6 +574,7 @@ export class SettingsPage implements OnInit, OnDestroy {
         timezone: this.timezone(),
         name: this.name().trim(),
         location: this.location().trim(),
+        radiusKm: this.radiusKm().trim() ? Number(this.radiusKm()) : null,
         aboutMe: this.aboutMe().trim(),
         showGroups: this.showGroups(),
         showMaritalStatus: this.showMaritalStatus(),
@@ -576,6 +584,7 @@ export class SettingsPage implements OnInit, OnDestroy {
         birthDate: this.birthDate(),
         gender: this.gender(),
         interests: this.interests(),
+        availability: this.availability(),
         maritalStatus: this.maritalStatus(),
         occupation: this.occupation(),
         contactPermission: this.contactPermission(),
@@ -592,6 +601,8 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.removeAvatar.set(false);
       this.previewUrl.set(this.user()?.avatarUrl ?? '');
       this.syncSelectedAvatar();
+      this.availability.set(this.user()?.availability ?? []);
+      this.radiusKm.set(this.user()?.radiusKm != null ? String(this.user()?.radiusKm) : '');
       this.notice.set('Tu configuración se ha guardado.');
     } catch (error) {
       this.error.set(

@@ -44,6 +44,7 @@ export interface ProfileInput {
   timezone: string;
   name: string;
   location: string;
+  radiusKm: number | null;
   aboutMe: string;
   showGroups: boolean;
   showMaritalStatus: boolean;
@@ -53,6 +54,7 @@ export interface ProfileInput {
   birthDate: string;
   gender: string;
   interests: string[];
+  availability: string[];
   maritalStatus: string;
   occupation: string;
   contactPermission: ContactPermission;
@@ -129,6 +131,7 @@ export class AuthService {
     body.append('timezone', input.timezone);
     body.append('name', input.name);
     body.append('location', input.location);
+    body.append('radiusKm', input.radiusKm === null ? '' : String(input.radiusKm));
     body.append('aboutMe', input.aboutMe);
     body.append('showGroups', String(input.showGroups));
     body.append('showMaritalStatus', String(input.showMaritalStatus));
@@ -138,6 +141,7 @@ export class AuthService {
     body.append('birthDate', input.birthDate);
     body.append('gender', input.gender);
     body.append('interests', JSON.stringify(input.interests));
+    body.append('availability', JSON.stringify(input.availability));
     body.append('maritalStatus', input.maritalStatus);
     body.append('occupation', input.occupation);
     body.append('contactPermission', input.contactPermission);

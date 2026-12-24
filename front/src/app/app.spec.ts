@@ -630,6 +630,26 @@ describe('App', () => {
     expect(app.noticeGroups()[0].items[0].id).toBe('p2');
   });
 
+  it('muestra el modal de notificaciones más ancho con aviso, título y extracto separados', async () => {
+    currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
+    const trips = TestBed.inject(TripsService);
+    vi.mocked(trips.receipts).mockReturnValue(of([
+      { id: 'n1', title: 'Cena de viernes', read: false, message: 'Leo ha publicado una foto del grupo.' },
+    ]));
+    const fixture = await renderApp('/eventos');
+    fixture.componentInstance.reviewListOpen.set(true);
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('.sp-dialog.notifications-dialog h2')?.textContent?.trim()).toBe('Notificaciones');
+    expect(root.querySelector('.notifications-dialog .notices-section-title')?.textContent?.trim()).toBe('Avisos');
+    const notice = root.querySelector<HTMLButtonElement>('.notifications-dialog .payment-notice')!;
+    expect(notice.classList.contains('unread')).toBe(true);
+    expect(notice.querySelector('.payment-notice-badge')?.textContent?.trim()).toBe('Nueva');
+    expect(notice.querySelector('.payment-notice-title')?.textContent?.trim()).toBe('Cena de viernes');
+    expect(notice.querySelector('.payment-notice-excerpt')?.textContent?.trim()).toBe('Leo ha publicado una foto del grupo.');
+  });
+
   it.each(['event', 'trip'])('abre la notificación de muro de %s y marca su lectura', async (kind) => {
     currentUser.set({ id: 'm', name: 'Ana', email: 'ana@example.test', role: 'user' });
     const trips = TestBed.inject(TripsService);

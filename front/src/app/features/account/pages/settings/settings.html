@@ -206,6 +206,22 @@
                     (ngModelChange)="location.set($event)"
                   />
                 </label>
+                <label class="settings-field" for="settings-radius">
+                  <span>Distancia para encontrar eventos</span>
+                  <input
+                    id="settings-radius"
+                    name="radiusKm"
+                    type="number"
+                    min="1"
+                    max="500"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="Km alrededor de tu ubicación"
+                    [ngModel]="radiusKm()"
+                    (ngModelChange)="radiusKm.set($event)"
+                  />
+                  <small>Radio en km desde tu ubicación. Déjalo vacío si no quieres limitarlo.</small>
+                </label>
                 <label class="settings-field full" for="settings-about">
                   <span>Sobre mí</span>
                   <textarea
@@ -288,6 +304,35 @@
                     }
                   </select>
                 </label>
+              </div>
+
+              <div class="settings-availability">
+                <div class="settings-availability-heading">
+                  <h3 class="settings-subheading">Disponibilidad</h3>
+                  <p>Indica cuándo te suele venir mejor quedar. Solo tú puedes verlo.</p>
+                </div>
+                @if (hasLegacyAvailability()) {
+                  <p class="settings-help settings-availability-note">Tienes una disponibilidad guardada con el formato anterior. Selecciona una opción para actualizarla.</p>
+                }
+                @for (group of availabilityGroups; track group.label) {
+                  <div class="settings-availability-group">
+                    <span class="settings-availability-label">{{ group.label }}</span>
+                    <div class="interest-tags" [attr.aria-label]="group.label">
+                      @for (option of group.options; track option[0]) {
+                        <button
+                          type="button"
+                          class="interest-tag"
+                          [class.selected]="availability().includes(option[0])"
+                          [attr.aria-pressed]="availability().includes(option[0])"
+                          (click)="toggleAvailability(option[0])"
+                        >
+                          <i [class]="availability().includes(option[0]) ? 'pi pi-check-circle' : 'pi pi-clock'" aria-hidden="true"></i>
+                          {{ option[1] }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             }
             @case ('security') {
@@ -600,16 +645,6 @@
               <div class="settings-section-heading">
                 <h2>Intereses</h2>
                 <p>Elige los intereses que mejor te representan.</p>
-                <button class="settings-submit" type="button" [disabled]="saving() || isDeactivated()"
-                  (click)="welcomeOpen.set(true)">Editar ciudad, aficiones y disponibilidad</button>
-                @if (user()?.radiusKm; as radius) {
-                  <p>Radio alrededor de tu ciudad · {{ radius }} km</p>
-                }
-                <h3>Mi disponibilidad</h3>
-                @for (summary of availability(); track summary) {
-                  <p>{{ summary }}</p>
-                } @empty { <p>Sin indicar</p> }
-                <small>Solo tú puedes verla.</small>
               </div>
               <div class="settings-field full">
                 <span id="settings-interests">Tus intereses</span>
@@ -622,7 +657,7 @@
                       [attr.aria-pressed]="interests().includes(interest)"
                       (click)="toggleInterest(interest)"
                     >
-                      <i [class]="interests().includes(interest) ? 'pi pi-check-circle' : 'pi pi-star'" aria-hidden="true"></i>
+                      <i [class]="'pi ' + interestIcon(interest)" aria-hidden="true"></i>
                       {{ interest }}
                     </button>
                   }
@@ -1107,7 +1142,4 @@
       </div>
     }
   </p-dialog>
-  @if (welcomeOpen() && user()) {
-    <app-welcome [catalog]="interestCatalog()" (closed)="closeWelcome($event)" />
-  }
 </section>

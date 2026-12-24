@@ -36,24 +36,34 @@
     <label><input type="checkbox" [(ngModel)]="prefs.weekly" [ngModelOptions]="{standalone: true}" /> Resumen semanal por correo</label>
     <p>Sustituye los correos opcionales que hayas marcado por un único recuento por tipo cuando haya novedades.</p>
     @if (prefs.weekly || !prefs.time) {
-      <div>
-        <label>Día <select [(ngModel)]="prefs.weekday" [ngModelOptions]="{standalone: true}">
-          @for (day of days; track day) { <option [ngValue]="$index">{{ day }}</option> }
-        </select></label>
-        <label>Hora <input type="time" [(ngModel)]="prefs.time" [ngModelOptions]="{standalone: true}" /></label>
+      <div class="time-row">
+        <label class="time-field">Día
+          <select [(ngModel)]="prefs.weekday" [ngModelOptions]="{standalone: true}">
+            @for (day of days; track day) { <option [ngValue]="$index">{{ day }}</option> }
+          </select>
+        </label>
+        <label class="time-field">Hora
+          <input type="time" [(ngModel)]="prefs.time" [ngModelOptions]="{standalone: true}" />
+        </label>
       </div>
     }
     <label><input type="checkbox" [(ngModel)]="prefs.quiet" [ngModelOptions]="{standalone: true}" /> Horario silencioso</label>
     <p>Oculta temporalmente los avisos opcionales de la campana y aplaza sus correos. El horario puede cruzar la medianoche.</p>
     @if (prefs.quiet || !prefs.start || !prefs.end || prefs.start === prefs.end) {
-      <div>
-        <label>Desde <input type="time" [(ngModel)]="prefs.start" [ngModelOptions]="{standalone: true}" /></label>
-        <label>Hasta <input type="time" [(ngModel)]="prefs.end" [ngModelOptions]="{standalone: true}" /></label>
+      <div class="time-row">
+        <label class="time-field">Desde
+          <input type="time" [(ngModel)]="prefs.start" [ngModelOptions]="{standalone: true}" />
+        </label>
+        <label class="time-field">Hasta
+          <input type="time" [(ngModel)]="prefs.end" [ngModelOptions]="{standalone: true}" />
+        </label>
       </div>
     }
     <p>Siempre recibirás los avisos esenciales de acceso y seguridad, pagos, cancelaciones, plazas y espera, soporte, administración, coorganización y anuncios operativos.</p>
   </fieldset>
   @if (error()) { <p role="alert">{{ error() }}</p> }
   @if (notice()) { <p role="status">{{ notice() }}</p> }
-  <p-button label="Guardar notificaciones" [loading]="busy()" (onClick)="save(prefs)" />
+  <div class="actions">
+    <p-button label="Guardar notificaciones" [loading]="busy()" (onClick)="save(prefs)" />
+  </div>
 }

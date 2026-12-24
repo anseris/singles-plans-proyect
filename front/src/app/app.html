@@ -468,21 +468,39 @@
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
-  styleClass="review-prompt-dialog"
+  styleClass="review-prompt-dialog notifications-dialog"
 >
   @if (noticesFailed()) {
     <p role="alert">No se pudieron actualizar las notificaciones.</p>
   }
   <ng-template #noticeRow let-notice>
-    <button class="payment-notice" type="button" (click)="openNotice(notice)">
-      @if (!notice.read) { <strong>Nueva · </strong> }
+    <button
+      class="payment-notice"
+      [class.unread]="!notice.read"
+      type="button"
+      (click)="openNotice(notice)"
+    >
+      <span class="payment-notice-head">
+        @if (!notice.read) { <span class="payment-notice-badge">Nueva</span> }
+        <strong class="payment-notice-title">
+          @if (notice.message) {
+            {{ notice.title }}
+          } @else {
+            {{ notice.cancelled ? 'Pago cancelado' : 'Pago recibido' }} · {{ notice.title }}
+          }
+        </strong>
+        <i class="pi pi-chevron-right payment-notice-arrow" aria-hidden="true"></i>
+      </span>
       @if (notice.message) {
-        {{ notice.title }} · {{ notice.message.slice(0, 70) }}{{ notice.message.length > 70 ? '…' : '' }}
-      } @else {
-        {{ notice.cancelled ? 'Pago cancelado' : 'Pago recibido' }} · {{ notice.title }}
+        <span class="payment-notice-excerpt">
+          {{ notice.message.slice(0, 140) }}{{ notice.message.length > 140 ? '…' : '' }}
+        </span>
       }
     </button>
   </ng-template>
+  @if (noticeGroups().length) {
+    <h3 class="notices-section-title">Avisos</h3>
+  }
   @for (group of noticeGroups(); track group.key) {
     @if (group.items.length > 1) {
       <details class="notice-group">

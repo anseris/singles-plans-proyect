@@ -8,6 +8,10 @@ input[type='checkbox'] { width: 19px; height: 19px; accent-color: var(--sea); cu
 div, label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 700; }
 div { margin-bottom: 20px; gap: 18px; }
 select, input[type='time'] { padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.time-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; margin: 8px 0 20px; }
+.time-field { display: inline-grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; font-weight: 700; min-width: 240px; }
+.time-field select, .time-field input[type='time'] { width: 100%; min-width: 0; min-height: 40px; }
+.actions { display: flex; justify-content: flex-end; margin-top: 8px; margin-bottom: 0; }
 p { color: var(--muted); line-height: 1.5; font-size: 14px; }
 [role='alert'] { color: #a4412b; }
 [role='status'] { color: var(--sea); }

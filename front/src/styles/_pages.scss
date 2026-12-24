@@ -1831,3 +1831,9 @@ app-admin-trip-create .trip-success-actions .trip-text-action { margin-right: 0;
 .review-attended-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .review-attended-check { color: #1f9d55; font-size: 22px; }
 .review-prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 12px; }
+.notifications-dialog .review-event-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.notifications-dialog .review-event-actions { justify-content: flex-end; }
+@media (max-width: 620px) {
+  .notifications-dialog .review-event-item { grid-template-columns: minmax(0, 1fr); }
+  .notifications-dialog .review-event-actions { justify-content: flex-start; flex-wrap: wrap; }
+}

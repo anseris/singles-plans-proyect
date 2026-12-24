@@ -9,6 +9,7 @@ import type {
   OrganizerSubscription,
   SubscriptionOverview,
 } from '../../models/subscription.model';
+import { interestIcon } from '../../models/preference-options';
 import { SettingsPage } from './settings';
 
 describe('SettingsPage', () => {
@@ -293,22 +294,50 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
     const tags = Array.from(
       fixture.nativeElement.querySelectorAll('.interest-tag') as NodeListOf<HTMLElement>,
-    ).map((element) => element.textContent?.trim());
-    expect(tags).toEqual(['Senderismo', 'Cine', 'Viajes']);
+    );
+    expect(tags.map((element) => element.textContent?.trim())).toEqual([
+      'Senderismo',
+      'Cine',
+      'Viajes',
+    ]);
+    expect(tags.map((element) => element.querySelector('i')?.className)).toEqual([
+      'pi pi-mountain',
+      'pi pi-film',
+      'pi pi-compass',
+    ]);
   });
 
-  it('reabre la bienvenida con las franjas guardadas desde Intereses', async () => {
-    user.set({ ...user()!, availability: ['tue-afternoon'], welcomePending: false });
+  it('asigna un icono representativo a cada interés del catálogo', () => {
+    expect(interestIcon('Viajes')).toBe('pi-compass');
+    expect(interestIcon('Cine')).toBe('pi-film');
+    expect(interestIcon('Música')).toBe('pi-music');
+    expect(interestIcon('Senderismo')).toBe('pi-mountain');
+    expect(interestIcon('Gastronomía')).toBe('pi-utensils');
+    expect(interestIcon('Fotografía')).toBe('pi-camera');
+    expect(interestIcon('Deporte')).toBe('pi-trophy');
+    expect(interestIcon('Lectura')).toBe('pi-book');
+    expect(interestIcon('Arte')).toBe('pi-palette');
+    expect(interestIcon('Tecnología')).toBe('pi-laptop');
+    expect(interestIcon('Mascotas')).toBe('pi-paw');
+    expect(interestIcon('Cocina')).toBe('pi-chef-hat');
+    expect(interestIcon('Padel')).toBe('pi-sparkles');
+  });
+
+  it('muestra y permite editar la disponibilidad en Información personal', async () => {
+    user.set({ ...user()!, availability: ['morning', 'weekends'] });
     const fixture = TestBed.createComponent(SettingsPage);
-    fixture.componentInstance.selectTab('interests');
+    fixture.componentInstance.selectTab('personal');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('Martes · Tarde');
-    root.querySelector<HTMLButtonElement>('.settings-section-heading .settings-submit')!.click();
-    fixture.detectChanges();
-    expect(root.querySelector<HTMLInputElement>('#welcome-city')!.value).toBe('Madrid');
+    const page = fixture.componentInstance;
+
+    expect(page.availability()).toEqual(['morning', 'weekends']);
+
+    page.toggleAvailability('morning');
+    expect(page.availability()).toEqual(['weekends']);
+    page.toggleAvailability('any-day');
+    expect(page.availability()).toEqual(['weekends', 'any-day']);
   });
 
   it('carga los valores guardados y permite alternar intereses', async () => {

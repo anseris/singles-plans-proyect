@@ -1,3 +1,5 @@
+import { normalizeText } from '../../../shared/utils/text';
+
 export const MAX_INTERESTS = 10;
 
 export const dayOptions = [
@@ -38,4 +40,23 @@ export function interestOptions(catalog: string[], selected: string[]) {
     if (!names.has(key) || selected.includes(name)) names.set(key, name);
   }
   return [...names.values()];
+}
+
+const INTEREST_ICONS: Readonly<Record<string, string>> = {
+  viajes: 'pi-compass',
+  cine: 'pi-film',
+  musica: 'pi-music',
+  senderismo: 'pi-mountain',
+  gastronomia: 'pi-utensils',
+  fotografia: 'pi-camera',
+  deporte: 'pi-trophy',
+  lectura: 'pi-book',
+  arte: 'pi-palette',
+  tecnologia: 'pi-laptop',
+  mascotas: 'pi-paw',
+  cocina: 'pi-chef-hat',
+};
+
+export function interestIcon(interest: string): string {
+  return INTEREST_ICONS[normalizeText(interest)] ?? 'pi-sparkles';
 }

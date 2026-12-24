@@ -154,6 +154,25 @@ function parseInterests(value: unknown): string[] | undefined {
   return interests;
 }
 
+function parseAvailability(value: unknown): string[] | undefined {
+  if (typeof value !== 'string') return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(parsed)) return undefined;
+  const slots = parsed.filter((slot): slot is string => typeof slot === 'string');
+  if (slots.length > availabilitySlots.length) return undefined;
+  const unique = [...new Set(slots)];
+  const allowed =
+    unique.every((slot) => availabilityOptions.includes(slot)) ||
+    unique.every((slot) => availabilitySlots.includes(slot));
+  if (!allowed) return undefined;
+  return unique;
+}
+
 function parseBirthDate(value: string): { valid: boolean; date: Date | null } {
   if (!value) return { valid: true, date: null };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { valid: false, date: null };
@@ -595,6 +614,25 @@ export async function updateProfile(
     }
 
     const interests = parseInterests(body['interests']);
+    const availability = parseAvailability(body['availability']);
+    if (body['availability'] !== undefined && availability === undefined) {
+      res.status(400).json({ message: 'Revisa la disponibilidad seleccionada.' });
+      return;
+    }
+    const rawRadiusKm = body['radiusKm'];
+    let radiusKm: number | null | undefined;
+    if (rawRadiusKm !== undefined) {
+      if (rawRadiusKm === '' || rawRadiusKm === null || rawRadiusKm === 'null') {
+        radiusKm = null;
+      } else {
+        const value = typeof rawRadiusKm === 'number' ? rawRadiusKm : Number(rawRadiusKm);
+        if (!Number.isSafeInteger(value) || value < 1 || value > 500) {
+          res.status(400).json({ message: 'Indica un radio en kilómetros entre 1 y 500.' });
+          return;
+        }
+        radiusKm = value;
+      }
+    }
     const showGroups = readBoolean(body, 'showGroups');
     const showMaritalStatus = readBoolean(body, 'showMaritalStatus');
     const showSocialLinks = readBoolean(body, 'showSocialLinks');
@@ -643,6 +681,8 @@ export async function updateProfile(
     if (parsedBirthDate !== undefined) user.birthDate = parsedBirthDate;
     if (gender !== undefined) user.gender = gender;
     if (interests !== undefined) user.interests = interests;
+    if (availability !== undefined) user.availability = availability;
+    if (radiusKm !== undefined) user.radiusKm = (radiusKm ?? undefined) as unknown as number;
     if (maritalStatus !== undefined) user.maritalStatus = maritalStatus;
     if (occupation !== undefined) user.occupation = occupation;
     if (contactPermission !== undefined) user.contactPermission = contactPermission;
