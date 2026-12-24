@@ -381,22 +381,48 @@
       @for (day of groupedEvents(); track day.key) {
         <section class="event-day-group">
           <h3>{{ day.date | date: (eventListView() === 'attended' ? "EEEE d 'de' MMM y" : "EEEE d 'de' MMM") : '' : 'es-ES' }}</h3>
-          <div class="plan-grid">
-            @for (event of day.events; track event._id) {
-              <app-event-card
-                [event]="event"
-                [large]="true"
-                [showWall]="authenticated() && eventListView() === 'attended'"
-                [showActions]="authenticated()"
-                [isFavorite]="isFavorite(event)"
-                [favoriteDisabled]="savingFavoriteEventId() !== null"
-                [isOwner]="isSuperusuario() && ownsEvent(event)"
-                [unenrolling]="unenrollingEventId() === event._id"
-                [unenrollDisabled]="unenrollingEventId() !== null"
-                (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
-                (shareRequested)="openShareDialog($event)"
-                (unenrollRequested)="unenrollRequested.emit($event)"
-              />
+          <div
+            class="event-day-carousel"
+            [class.has-many-events]="day.events.length > 3"
+            [class.has-multiple-events]="day.events.length > 1"
+          >
+            @if (day.events.length > 1) {
+              <button
+                class="event-day-carousel-control"
+                type="button"
+                aria-label="Ver eventos anteriores"
+                (click)="scrollDayCarousel($event, -1)"
+              >
+                <i class="pi pi-chevron-left" aria-hidden="true"></i>
+              </button>
+            }
+            <div class="event-day-carousel-track">
+              @for (event of day.events; track event._id) {
+                <app-event-card
+                  [event]="event"
+                  [large]="true"
+                  [showWall]="authenticated() && eventListView() === 'attended'"
+                  [showActions]="authenticated()"
+                  [isFavorite]="isFavorite(event)"
+                  [favoriteDisabled]="savingFavoriteEventId() !== null"
+                  [isOwner]="isSuperusuario() && ownsEvent(event)"
+                  [unenrolling]="unenrollingEventId() === event._id"
+                  [unenrollDisabled]="unenrollingEventId() !== null"
+                  (favoriteToggleRequested)="favoriteToggleRequested.emit($event)"
+                  (shareRequested)="openShareDialog($event)"
+                  (unenrollRequested)="unenrollRequested.emit($event)"
+                />
+              }
+            </div>
+            @if (day.events.length > 1) {
+              <button
+                class="event-day-carousel-control"
+                type="button"
+                aria-label="Ver más eventos"
+                (click)="scrollDayCarousel($event, 1)"
+              >
+                <i class="pi pi-chevron-right" aria-hidden="true"></i>
+              </button>
             }
           </div>
         </section>

@@ -199,6 +199,22 @@
   a.active { background: var(--brand-gradient); }
 }
 
+.main-nav .nav-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.main-nav .nav-group + .nav-group {
+  margin-left: clamp(10px, 1.8vw, 24px);
+  padding-left: clamp(10px, 1.8vw, 24px);
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+  .main-nav .nav-group { display: contents; }
+  .main-nav .nav-group + .nav-group {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
 @media (min-width: 901px) and (max-width: 1440px) {
   .site-header.has-sidebar .main-nav a {
     padding-inline: 7px;

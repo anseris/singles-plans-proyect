@@ -18,7 +18,45 @@
 .all-events-link { display:inline-flex; align-items:center; gap:8px; margin-left:auto; color:var(--sea); font-size:12px; font-weight:800; text-decoration:none; white-space:nowrap; }
 .event-day-group { margin:0 0 28px; }
 .event-day-group h3 { margin:0 0 14px; color:var(--ink); font:800 18px Inter,sans-serif; text-transform:capitalize; }
+.event-day-carousel { display:flex; align-items:center; gap:10px; min-width:0; }
+.event-day-carousel-track {
+  display:flex;
+  flex:1;
+  align-items:stretch;
+  gap:18px;
+  min-width:0;
+  overflow-x:auto;
+  padding:2px 2px 12px;
+  scroll-snap-type:x mandatory;
+  scrollbar-width:none;
+  &::-webkit-scrollbar { display:none; }
+  app-event-card { flex:0 0 calc((100% - 36px) / 3); min-width:0; scroll-snap-align:start; }
+}
+.event-day-carousel-control {
+  display:none;
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  place-items:center;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:#fff;
+  color:var(--sea);
+  cursor:pointer;
+  &:hover { border-color:var(--sea); background:var(--brand-soft); }
+  &:focus-visible { outline:2px solid #f7bd83; outline-offset:3px; }
+}
+.event-day-carousel.has-many-events .event-day-carousel-control { display:grid; }
+@media (max-width:1050px) {
+  .event-day-carousel-track app-event-card { flex-basis:calc((100% - 18px) / 2); }
+}
+@media (max-width:680px) {
+  .event-day-carousel-track app-event-card { flex-basis:94%; }
+}
 @media(max-width:620px) {
+  .event-day-carousel.has-multiple-events .event-day-carousel-control { display:grid; }
+  .event-day-carousel { gap:5px; }
+  .event-day-carousel-control { width:28px; height:28px; flex-basis:28px; }
   .event-list-navigation { align-items:flex-start; flex-direction:column; }
   .all-events-link { margin:0 0 0 auto; }
   .event-view-tabs { width:100%; overflow-x:auto; }

@@ -7,9 +7,11 @@ export interface EventDayGroup {
 }
 
 export function groupEventsByDay(events: readonly EventItem[]): EventDayGroup[] {
-  const sortedEvents = [...events].sort(
-    (first, second) => new Date(first.startsAt).getTime() - new Date(second.startsAt).getTime(),
-  );
+  const sortedEvents = [...events].sort((first, second) => {
+    const enrolledDiff = Number(second.isEnrolled === true) - Number(first.isEnrolled === true);
+    if (enrolledDiff !== 0) return enrolledDiff;
+    return new Date(first.startsAt).getTime() - new Date(second.startsAt).getTime();
+  });
   const groups = new Map<string, EventDayGroup>();
 
   for (const event of sortedEvents) {

@@ -228,6 +228,15 @@ export class EventsPage {
     if (this.tripFiltersOpen()) this.closeTripFilters();
   }
 
+  scrollDayCarousel(trigger: Event, direction: -1 | 1): void {
+    const button = trigger.currentTarget as HTMLElement | null;
+    const track = button
+      ?.closest('.event-day-carousel')
+      ?.querySelector<HTMLElement>('.event-day-carousel-track');
+    if (!track) return;
+    track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
+  }
+
   toggleTripFilters(): void {
     if (this.tripFiltersOpen()) {
       this.closeTripFilters();

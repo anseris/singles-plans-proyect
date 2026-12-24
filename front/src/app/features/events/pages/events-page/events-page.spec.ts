@@ -217,4 +217,52 @@ describe('EventsPage', () => {
     fixture.detectChanges();
     expect(root.textContent).toContain('No tienes viajes favoritos');
   });
+
+  it('muestra los eventos de cada día en un carrusel horizontal con controles de desplazamiento', () => {
+    const fixture = TestBed.createComponent(EventsPage);
+    const sameDay = new Date(Date.now() + 86400000).toISOString();
+    const events = [
+      { ...event(), _id: 'event-earlier', title: 'Día anterior', startsAt: '2026-12-10T10:00:00Z' },
+      ...Array.from({ length: 6 }, (_, index) => ({
+        ...event(),
+        _id: `event-${index}`,
+        title: `Plan ${index}`,
+        startsAt: sameDay,
+        isEnrolled: index >= 4,
+      })),
+    ];
+    fixture.componentRef.setInput('activeSection', 'events');
+    fixture.componentRef.setInput('myGroups', []);
+    fixture.componentRef.setInput('allGroups', []);
+    fixture.componentRef.setInput('authenticated', true);
+    fixture.componentRef.setInput('events', events);
+    fixture.componentRef.setInput('filteredEvents', events);
+    fixture.componentRef.setInput('loading', false);
+    fixture.componentRef.setInput('error', '');
+    fixture.componentRef.setInput('notice', '');
+    fixture.componentRef.setInput('searchTerm', '');
+    fixture.componentRef.setInput('adminView', false);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const dayGroups = root.querySelectorAll('.event-day-group');
+    expect(dayGroups).toHaveLength(2);
+    expect(dayGroups[0].textContent).not.toContain('Día anterior');
+    const dayGroup = dayGroups[0];
+    expect(dayGroup.querySelector('.plan-grid')).toBeNull();
+    const track = dayGroup.querySelector<HTMLElement>('.event-day-carousel-track')!;
+    expect(track.querySelectorAll('app-event-card')).toHaveLength(6);
+    const titles = Array.from(track.querySelectorAll('app-event-card')).map((card) =>
+      card.textContent?.trim(),
+    );
+    expect(titles[0]).toContain('Plan 4');
+    expect(titles[1]).toContain('Plan 5');
+    expect(dayGroups[1].textContent).toContain('Día anterior');
+    expect(dayGroup.querySelector('.event-day-carousel.has-many-events')).not.toBeNull();
+    const scrollBy = vi.fn();
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 1000 });
+    Object.defineProperty(track, 'scrollBy', { configurable: true, value: scrollBy });
+    (dayGroup.querySelector<HTMLButtonElement>('button[aria-label="Ver más eventos"]')!).click();
+    expect(scrollBy).toHaveBeenCalledWith({ left: 800, behavior: 'smooth' });
+  });
 });

@@ -238,6 +238,9 @@
   align-items: stretch;
 }
 
+.event-day-carousel-track app-event-card { display: flex; }
+.event-day-carousel-track .plan-card { flex: 1; }
+
 .plan-card {
   display: flex;
   flex-direction: column;

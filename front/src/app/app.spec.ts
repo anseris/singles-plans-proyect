@@ -255,7 +255,7 @@ describe('App', () => {
     expect(compiled.querySelector('#nearby-events-title')?.textContent).toBe('Eventos cerca de ti');
     expect(compiled.querySelector('#featured-events-title')?.textContent).toBe('Eventos destacados');
     expect(compiled.querySelector('.public-home-intro p-button')?.textContent).toContain('Regístrate gratis');
-    expect(Array.from(compiled.querySelectorAll('.main-nav a')).map((link) => link.textContent?.trim())).toEqual(['Eventos', 'Viajes', 'Plandeamigos']);
+    expect(Array.from(compiled.querySelectorAll('.main-nav a')).map((link) => link.textContent?.trim())).toEqual(['Eventos', 'Viajes', 'Plandeamigos', 'Buscar']);
 
     const tripsLink = Array.from(compiled.querySelectorAll('.main-nav a')).find((link) => link.textContent?.trim() === 'Viajes');
     tripsLink?.dispatchEvent(new MouseEvent('click'));
@@ -1518,7 +1518,17 @@ describe('App', () => {
     );
     const wall = root.querySelector('.main-nav a[href="/muro"]');
     expect(wall?.textContent?.trim()).toBe('Muro');
-    expect(wall?.nextElementSibling?.getAttribute('href')).toBe('/seguidos');
+    expect(
+      Array.from(root.querySelectorAll('.main-nav a')).map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/eventos',
+      '/viajes',
+      '/seguidos',
+      '/cuenta/agenda',
+      '/cuenta/reservas',
+      '/muro',
+      '/buscar',
+    ]);
     expect(root.querySelector('#member-nav a[href="/muro"]')?.textContent?.trim()).toBe('Muro');
     for (const menu of ['.main-nav', '.rail', '#member-nav']) {
       const agenda = root.querySelector(menu + ' a[href="/cuenta/agenda"]');

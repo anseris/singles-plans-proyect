@@ -4,29 +4,35 @@
     <span>Plan<span class="brand-highlight">deando</span></span>
   </a>
   <nav class="main-nav" aria-label="Explorar" (click)="onEscape()">
-    <a routerLink="/eventos" (click)="sectionSelected.emit('events')" routerLinkActive="active"
-      ><i class="pi pi-calendar" aria-hidden="true"></i><span class="nav-label">Eventos</span></a
-    >
-    <a routerLink="/viajes" (click)="sectionSelected.emit('trips')" routerLinkActive="active"
-      ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
-    >
-    <a routerLink="/buscar" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <i class="pi pi-search" aria-hidden="true"></i><span class="nav-label">Buscar</span>
-    </a>
+    <div class="nav-group">
+      <a routerLink="/eventos" (click)="sectionSelected.emit('events')" routerLinkActive="active"
+        ><i class="pi pi-calendar" aria-hidden="true"></i><span class="nav-label">Eventos</span></a
+      >
+      <a routerLink="/viajes" (click)="sectionSelected.emit('trips')" routerLinkActive="active"
+        ><i class="pi pi-send" aria-hidden="true"></i><span class="nav-label">Viajes</span></a
+      >
+      <a routerLink="/seguidos" routerLinkActive="active"
+        ><i class="pi pi-users" aria-hidden="true"></i>Plandeamigos</a
+      >
+    </div>
     @if (user()) {
-      <a routerLink="/cuenta/agenda" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <i class="pi pi-agenda" aria-hidden="true"></i><span class="nav-label">Mi agenda</span>
-      </a>
-      <a routerLink="/cuenta/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <i class="pi pi-ticket" aria-hidden="true"></i><span class="nav-label">Mis reservas</span>
-      </a>
-      <a routerLink="/muro" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <i class="pi pi-image" aria-hidden="true"></i><span class="nav-label">Muro</span>
-      </a>
+      <div class="nav-group">
+        <a routerLink="/cuenta/agenda" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <i class="pi pi-agenda" aria-hidden="true"></i><span class="nav-label">Mi agenda</span>
+        </a>
+        <a routerLink="/cuenta/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <i class="pi pi-ticket" aria-hidden="true"></i><span class="nav-label">Mis reservas</span>
+        </a>
+        <a routerLink="/muro" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <i class="pi pi-image" aria-hidden="true"></i><span class="nav-label">Muro</span>
+        </a>
+      </div>
     }
-    <a routerLink="/seguidos" routerLinkActive="active"
-      ><i class="pi pi-users" aria-hidden="true"></i>Plandeamigos</a
-    >
+    <div class="nav-group">
+      <a routerLink="/buscar" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <i class="pi pi-search" aria-hidden="true"></i><span class="nav-label">Buscar</span>
+      </a>
+    </div>
   </nav>
   <div class="header-actions">
     @if (user(); as currentUser) {
