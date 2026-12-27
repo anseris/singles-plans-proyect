@@ -28,6 +28,8 @@ const userSchema = new Schema(
     showGroups: { type: Boolean, default: false },
     showMaritalStatus: { type: Boolean, default: false },
     showSocialLinks: { type: Boolean, default: false },
+    phone: { type: String, trim: true, maxlength: 30, select: false },
+    showPhone: { type: Boolean, default: false, select: false },
     showOccupation: { type: Boolean, default: false },
     showInterests: { type: Boolean, default: true },
     birthDate: { type: Date, default: null },

@@ -61,6 +61,42 @@
   width: 100%;
 }
 
+.attendance-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  input[type=number] {
+    width: 5rem;
+    padding: .6rem;
+    border: 1px solid var(--muted);
+    border-radius: 10px;
+  }
+  input[role=switch] {
+    appearance: none;
+    flex: 0 0 44px;
+    height: 26px;
+    border: 0;
+    padding: 3px;
+    background: var(--muted);
+    border-radius: 20px;
+    cursor: pointer;
+    &::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+    }
+    &:checked { background: var(--sea); }
+    &:checked::before { transform: translateX(18px); }
+    &:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  }
+}
+
 .enrollment-questions {
   display: grid;
   gap: 12px;
@@ -155,6 +191,14 @@
 .reply-input:focus { outline:2px solid #a5dace; border-color:var(--sea); }
 .reply-actions { display:flex; justify-content:flex-end; margin-top:10px; }
 
+.event-guide-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  &:not(:empty) { margin-top: 1rem; }
+  app-first-time { width: auto; }
+}
 .event-chat-link {
   display: inline-flex;
   align-items: center;
@@ -181,7 +225,6 @@
   gap: 8px;
   font-size: 14px;
 }
-.finished .event-chat-link,
 .organizer-link {
   display: inline-flex;
   align-items: center;
@@ -199,10 +242,10 @@
 .organizer-link:hover { background: var(--brand-soft); }
 @container (max-width: 625px) {
   .finished .detail-attendance-primary { width: 100%; }
-  .finished .event-chat-link, .organizer-link { flex: 1 1 auto; }
+  .organizer-link { flex: 1 1 auto; }
 }
 @container (max-width: 390px) {
-  .finished .event-chat-link, .organizer-link { width: 100%; }
+  .organizer-link { width: 100%; }
 }
 
 .event-panel {

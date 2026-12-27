@@ -28,6 +28,7 @@ export interface PublicUserProfile {
   isBlockedByMe: boolean;
   isReportedByMe: boolean;
   maritalStatus?: string;
+  phone?: string;
   occupation?: string;
   socialLinks?: PublicSocialLinks;
   groups: PublicUserGroup[];

@@ -27,7 +27,9 @@ export async function enrollInEvent(id: string, user: string, body: unknown): Pr
 
   const eventId = String(event._id);
   await reservePlace('events', eventId, user, input.offerId, () =>
-    activateEventSeat(eventId, user, input.joinGroup, undefined, input.answers),
+    activateEventSeat(eventId, user, input.joinGroup, undefined, input.answers,
+      input.guestCount, event.chatEnabled !== false && input.chatOptIn),
+    input.guestCount,
   );
   await notifyEventEnrollment(eventId, event.title, user);
   return { kind: 'enrolled', joinedGroup: input.joinGroup };

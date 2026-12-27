@@ -1,13 +1,14 @@
 import type { Signal, WritableSignal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { EventsService } from '../data-access/events.service';
-import type { EnrollmentAnswer } from '../models/event.model';
+import type { AttendanceOptions, EnrollmentAnswer } from '../models/event.model';
 
 interface EnrollmentCommand {
   eventId: string;
   joinGroup: boolean;
   offerId?: string;
   answers?: EnrollmentAnswer[];
+  options?: AttendanceOptions;
 }
 
 interface EnrollmentContext {
@@ -30,7 +31,7 @@ export async function enrollInEvent(
   context.error.set('');
   context.notice.set('');
   const { eventId, joinGroup, offerId, answers } = command;
-  const result = await firstValueFrom(api.enroll(eventId, joinGroup, offerId, answers));
+  const result = await firstValueFrom(api.enroll(eventId, joinGroup, offerId, answers, command.options));
   context.notice.set(result.message);
   await context.loadEvents();
   return true;

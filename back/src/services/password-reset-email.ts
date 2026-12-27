@@ -1,3 +1,4 @@
+import { brandedEmail } from './email-template.js';
 import { accountRecipient, createMailer, readSmtpConfig } from './smtp.js';
 
 export function isPasswordResetEmailConfigured(): boolean {
@@ -23,6 +24,12 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
     to: accountRecipient(config, email),
     subject: 'Restablece tu contraseña de Plandeando',
     text: `Para elegir una nueva contraseña, abre este enlace (válido durante una hora): ${resetUrl.toString()}`,
-    html: `<p>Hemos recibido una solicitud para restablecer la contraseña de tu cuenta.</p><p><a href="${resetUrl.toString()}">Elegir una nueva contraseña</a></p><p>El enlace caduca en una hora. Si no solicitaste este cambio, ignora este correo.</p>`,
+    ...brandedEmail({
+      category: 'Seguridad de tu cuenta',
+      title: 'Restablece tu contraseña',
+      message: 'Hemos recibido una solicitud para restablecer la contraseña de tu cuenta.',
+      action: { label: 'Elegir una nueva contraseña', url: resetUrl.toString() },
+      note: 'El enlace caduca en una hora. Si no solicitaste este cambio, ignora este correo.',
+    }),
   });
 }

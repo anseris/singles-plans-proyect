@@ -1,13 +1,6 @@
 ﻿import { accountRecipient, createMailer, readSmtpConfig } from './smtp.js';
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { brandedEmail } from './email-template.js';
 
 function frontendUrl(path: string): string {
   const origin = (process.env['FRONTEND_ORIGIN'] ?? 'http://localhost:4200').replace(/\/+$/, '');
@@ -28,11 +21,7 @@ export async function sendUserNotificationEmail(input: UserNotificationEmailInpu
   if (!config) throw new Error('SMTP sin configurar');
 
   const transporter = createMailer(config);
-  const safeTitle = escapeHtml(input.title);
-  const safeMessage = escapeHtml(input.message).replace(/\n/g, '<br>');
   const actionUrl = input.actionPath ? frontendUrl(input.actionPath) : frontendUrl('/mensajes');
-  const actionLabel = escapeHtml(input.actionLabel ?? 'Ver en Plandeando');
-  const safeUrl = escapeHtml(actionUrl);
   const subject = input.subject.replace(/[\r\n]+/g, ' ').trim();
 
   await transporter.sendMail({
@@ -40,7 +29,12 @@ export async function sendUserNotificationEmail(input: UserNotificationEmailInpu
     to: accountRecipient(config, input.to),
     subject,
     text: `${input.title}\n\n${input.message}\n\nVer en Plandeando: ${actionUrl}`,
-    html: `<p><strong>${safeTitle}</strong></p><p>${safeMessage}</p><p><a href="${safeUrl}">${actionLabel}</a></p>`,
+    ...brandedEmail({
+      category: 'Notificación',
+      title: input.title,
+      message: input.message,
+      action: { label: input.actionLabel ?? 'Ver en Plandeando', url: actionUrl },
+    }),
   });
 }
 

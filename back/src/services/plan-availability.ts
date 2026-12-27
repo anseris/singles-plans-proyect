@@ -86,11 +86,18 @@ export class PlanState {
     private lock: Types.ObjectId,
   ) {}
 
-  async reserve<T>(user: string, offerId: unknown, write: () => Promise<T>) {
+  async reserve<T>(user: string, offerId: unknown, write: () => Promise<T>, guests = 0) {
     const current = await this.refresh(user);
     if (!current.available || (offerId !== undefined && current.offerId !== offerId) ||
         (current.expiresAt && current.expiresAt.getTime() <= Date.now())) {
       throw new SeatConflict('El plan o la oferta ya no están disponibles.');
+    }
+    if (guests > 0) {
+      const plan = await planData(this.kind, this.id);
+      const held = this.entries.filter(entry => String(entry.user) !== user).length;
+      if (!plan || plan.vacancies - held < guests + 1) {
+        throw new SeatConflict('No quedan plazas suficientes para ti y tus invitados.');
+      }
     }
     if (current.full && !current.enrolled && !current.offerId) {
       throw new SeatConflict('No quedan plazas disponibles. Puedes apuntarte a la lista de espera.');
@@ -227,8 +234,8 @@ export { SeatConflict };
 // Mantiene el bloqueo solo durante las comprobaciones y la escritura de la plaza.
 // Tanto las notificaciones externas de alta como la respuesta HTTP quedan fuera.
 export function reservePlace<T>(kind: PlanKind, id: string, user: string, offerId: unknown,
-  write: () => Promise<T>) {
-  return withPlan(kind, id, state => state.reserve(user, offerId, write));
+  write: () => Promise<T>, guests = 0) {
+  return withPlan(kind, id, state => state.reserve(user, offerId, write, guests));
 }
 
 export async function readAvailability(kind: PlanKind, id: string, userId?: string) {
@@ -290,9 +297,9 @@ export async function releaseAccountSeats(user: Types.ObjectId, removedEvents: T
     .select('_id').lean();
   for (const { _id: event } of upcoming) {
     await withPlan('events', String(event), async state => {
-      const removed = await Enrollment.deleteOne({ event, user, status: { $ne: 'cancelled' } });
-      if (removed.deletedCount) {
-        await Event.updateOne({ _id: event, enrolledCount: { $gt: 0 } }, { $inc: { enrolledCount: -1 } });
+      const removed = await Enrollment.findOneAndDelete({ event, user, status: { $ne: 'cancelled' } }).select('+guestCount');
+      if (removed) {
+        await Event.updateOne({ _id: event, enrolledCount: { $gt: 0 } }, { $inc: { enrolledCount: -1 - (removed.guestCount ?? 0) } });
         await state.refresh();
       }
     });

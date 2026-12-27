@@ -4,6 +4,12 @@ API REST con Express, TypeScript y MongoDB/Mongoose.
 
 Consulta el contrato de [inscripción en un evento](docs/inscripcion-evento.md).
 
+## Correos de Plandeando
+
+La plantilla compartida está en `src/services/email-template.ts`. Al desplegar la API, incluye `assets/plandeando.png` junto a la carpeta `dist`. Nodemailer incrusta el logo en el mensaje y conserva la alternativa de texto plano.
+
+Para comprobar la composición sin enviar correos ejecuta `node --import tsx --test test/email-template.test.ts` desde `back`.
+
 ## Puesta en marcha
 
 1. Copia `.env.example` a `.env` y configura `MONGODB_URI` y un `JWT_SECRET` aleatorio de al menos 32 caracteres. El `.env.example` apunta a MongoDB local; adapta la URI si utilizas Atlas.

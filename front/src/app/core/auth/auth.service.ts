@@ -26,6 +26,8 @@ export interface AppUser {
   availability?: string[];
   welcomePending?: boolean;
   maritalStatus?: string;
+  phone?: string;
+  showPhone?: boolean;
   occupation?: string;
   contactPermission?: ContactPermission;
   language?: string;
@@ -56,6 +58,8 @@ export interface ProfileInput {
   interests: string[];
   availability: string[];
   maritalStatus: string;
+  phone?: string;
+  showPhone?: boolean;
   occupation: string;
   contactPermission: ContactPermission;
   facebookUrl: string;
@@ -143,6 +147,8 @@ export class AuthService {
     body.append('interests', JSON.stringify(input.interests));
     body.append('availability', JSON.stringify(input.availability));
     body.append('maritalStatus', input.maritalStatus);
+    if (input.phone !== undefined) body.append('phone', input.phone);
+    if (input.showPhone !== undefined) body.append('showPhone', String(input.showPhone));
     body.append('occupation', input.occupation);
     body.append('contactPermission', input.contactPermission);
     body.append('facebookUrl', input.facebookUrl);

@@ -20,6 +20,8 @@
 .attendee-avatar{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:50%;background:var(--brand-soft);color:var(--sea);font:800 15px Inter,sans-serif}
 .attendee-name{display:flex;flex:1;min-width:0;align-items:center;flex-wrap:wrap;gap:5px;color:var(--ink);font-size:12px;font-weight:700;white-space:normal}
 .person-name{flex-basis:100%;overflow-wrap:anywhere}
+.organizer-attendee.newcomer{background:#fff1cf;color:#734400}
+.organizer-attendee.familiar{background:#e2f0ff;color:#184d83}
 .organizer-attendee.coorganizer{background:#eee7ff;color:#583293}
 .organizer-attendee{display:inline-flex;padding:3px 7px;border-radius:999px;background:var(--brand-soft);color:var(--sea);font-size:9px}
 .blocked-attendee{display:inline-flex;padding:3px 7px;border-radius:999px;background:#fdeaea;color:#b45858;font-size:9px;font-weight:700}

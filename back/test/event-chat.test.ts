@@ -39,6 +39,55 @@ async function fixture() {
   return { people, owner, a, b, admin, event, path, register, send, inbox, thread, read };
 }
 
+test('los invitados respetan la plaza ofrecida a otra cuenta', async () => {
+  const { event, people, a, b } = await fixture();
+  const url = '/api/events/' + event.id + '/enroll';
+  const offerId = new Types.ObjectId();
+  await Waitlist.create({ _id: 'events:' + event.id,
+    entries: [{ _id: offerId, user: people[2]._id, expiresAt: new Date(Date.now() + 600000) }] });
+  const join = (token: string, guestCount: number, offerId?: string) =>
+    api(url, { method: 'POST', token, body: { guestCount, offerId } });
+  assert.equal((await join(a, 3)).status, 409);
+  assert.equal((await join(a, 2)).status, 201);
+  assert.equal((await join(b, 1, String(offerId))).status, 409);
+  assert.equal((await join(b, 0, String(offerId))).status, 201);
+  assert.equal((await Event.findById(event.id))?.enrolledCount, 4);
+});
+
+test('invitados, aforo concurrente, privacidad del chat y nueva inscripción', async () => {
+  const { event, owner, a, b, path, send, inbox, thread, read, register } = await fixture();
+  const url = '/api/events/' + event.id;
+  const join = (token: string, guestCount: unknown, chatOptIn: unknown = false) =>
+    api(url + '/enroll', { method: 'POST', token, body: { guestCount, chatOptIn } });
+  for (const invalid of [-1, 0.5, '2', null]) assert.equal((await join(a, invalid)).status, 400);
+  assert.equal((await join(a, 0, 'false')).status, 400);
+  assert.equal((await join(a, 4)).status, 409);
+  const results = await Promise.all([join(a, 2), join(b, 2)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+  const token = results[0].status === 201 ? a : b;
+  const details = async (viewer: string) => (await api(url + '/details', { token: viewer })).body;
+  assert.equal((await details(token)).guestCount, 2);
+  assert.equal((await details(token)).chatOptIn, false);
+  assert.equal((await details(owner)).chatOptIn, undefined);
+  assert.equal((await details(owner)).enrolledCount, 3);
+  const attendees = async () => (await api(url + '/attendees', { token: owner })).body;
+  const [person] = await attendees();
+  assert.equal(person.guestCount, 2);
+  assert.equal('chatOptIn' in person, false);
+  assert.equal((await send(owner, 'Saludos')).status, 201);
+  assert.equal(await inbox(token), undefined);
+  assert.equal((await thread(token)).status, 403);
+  assert.equal((await send(token, 'No autorizado')).status, 403);
+  assert.equal((await read(token)).status, 403);
+  assert.equal((await stream(path, token, AbortSignal.timeout(3000))).status, 403);
+  assert.equal((await register(token, 'DELETE')).status, 200);
+  assert.equal((await attendees())[0].guestCount, undefined);
+  assert.equal((await Event.findById(event.id))?.enrolledCount, 0);
+  assert.equal((await join(token, 0, true)).status, 201);
+  assert.deepEqual((await thread(token)).body.messages, []);
+  assert.equal((await send(token, 'Hola')).status, 201);
+});
+
 test('SSE de evento: exige plaza, avisa sin texto y revoca al salir del evento', async () => {
   const { owner, a, b, path, register, send } = await fixture();
   const abort = new AbortController();

@@ -39,6 +39,14 @@ export class EventDetailPage {
   readonly canManageEvent = computed(() => !!this.event()?.isCreator);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly guestCount = signal<number | null>(0);
+  readonly chatOptIn = signal(true);
+  readonly canJoinGroup = computed(() => {
+    const item = this.event();
+    const id = item?.group?._id ?? item?.groupId;
+    return !!id && item?.group?.status !== 'cancelled' &&
+      !this.vm.interestGroups().some(group => group._id === id);
+  });
   readonly attendanceDialogOpen = signal(false);
   readonly attendanceSubmitting = signal(false);
   readonly unenrolling = signal(false);
@@ -315,14 +323,8 @@ export class EventDetailPage {
       return;
     }
     this.enrollmentAnswers.set(enrollmentFormSchema.initial(event.enrollmentQuestions ?? []));
-    const groupId = event.group?._id ?? event.groupId;
-    const isGroupMember =
-      !!groupId && this.vm.interestGroups().some((group) => group._id === groupId);
-    const hasQuestions = (event.enrollmentQuestions?.length ?? 0) > 0;
-    if (isGroupMember && !hasQuestions) {
-      void this.confirmAttendance(false);
-      return;
-    }
+    this.guestCount.set(0);
+    this.chatOptIn.set(event.chatEnabled !== false);
     this.attendanceDialogOpen.set(true);
   }
 
@@ -338,8 +340,11 @@ export class EventDetailPage {
       this.event.set({
         ...event,
         isEnrolled: false,
+        guestCount: 0,
+        chatOptIn: false,
         coorganizerProfiles: event.coorganizerProfiles?.filter(person => person._id !== this.vm.user()?.id),
-        enrolledCount: Math.max(0, (event.enrolledCount ?? 0) - 1),
+        enrolledCount: this.vm.events().find(item => item._id === event._id)?.enrolledCount ??
+          Math.max(0, (event.enrolledCount ?? 0) - 1 - (event.guestCount ?? 0)),
       });
       this.attendanceNotice.set(this.vm.notice());
     } else {
@@ -397,7 +402,13 @@ export class EventDetailPage {
 
   async confirmAttendance(joinGroup: boolean): Promise<void> {
     const event = this.event();
-    if (!event) return;
+    if (!event || this.attendanceSubmitting()) return;
+    const guestCount = this.guestCount();
+    if (guestCount === null || !Number.isSafeInteger(guestCount) || guestCount < 0) {
+      this.attendanceError.set('Indica un número entero de invitados igual o superior a cero.');
+      return;
+    }
+    const chatOptIn = event.chatEnabled !== false && this.chatOptIn();
     const parsed = enrollmentFormSchema.parse(event.enrollmentQuestions ?? [], this.enrollmentAnswers());
     if ('error' in parsed) {
       this.attendanceError.set(parsed.error);
@@ -406,12 +417,13 @@ export class EventDetailPage {
     this.attendanceSubmitting.set(true);
     this.attendanceError.set('');
     this.attendanceNotice.set('');
-    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId, parsed.answers);
+    const enrolled = await this.vm.enroll(event, joinGroup, this.offerId, parsed.answers, { guestCount, chatOptIn });
     if (enrolled) {
       this.event.set({
         ...event,
         isEnrolled: true,
-        enrolledCount: (event.enrolledCount ?? 0) + 1,
+        guestCount, chatOptIn,
+        enrolledCount: (event.enrolledCount ?? 0) + 1 + guestCount,
       });
       this.attendanceDialogOpen.set(false);
     } else {

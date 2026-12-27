@@ -19,10 +19,13 @@ export async function activateEventSeat(
   joinGroup = false,
   promotionNoticeId?: mongoose.Types.ObjectId,
   answers?: Array<{ questionId: mongoose.Types.ObjectId; answer: string }>,
+  guestCount = 0,
+  chatOptIn = true,
 ) {
+  const seats = 1 + guestCount;
   const reserved = await Event.findOneAndUpdate(
-    { _id: eventId, status: 'published', startsAt: { $gt: new Date() }, $expr: { $lt: ['$enrolledCount', '$capacity'] } },
-    { $inc: { enrolledCount: 1 } },
+    { _id: eventId, status: 'published', startsAt: { $gt: new Date() }, $expr: { $lte: [{ $add: ['$enrolledCount', seats] }, '$capacity'] } },
+    { $inc: { enrolledCount: seats } },
     { new: true }
   ).select('+chatSequence');
   if (!reserved) {
@@ -42,8 +45,8 @@ export async function activateEventSeat(
     await Enrollment.findOneAndUpdate(
       { event: eventId, user: userId, status: 'cancelled' },
       promotionNoticeId
-        ? { $set: { status: 'active', activeSince, chatSince, chatRead: chatSince, promotionNoticeId, ...answerSet }, $unset: { announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } }
-        : { $set: { status: 'active', activeSince, chatSince, chatRead: chatSince, ...answerSet }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } },
+        ? { $set: { status: 'active', guestCount, chatOptIn, activeSince, chatSince, chatRead: chatSince, promotionNoticeId, ...answerSet }, $unset: { announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } }
+        : { $set: { status: 'active', guestCount, chatOptIn, activeSince, chatSince, chatRead: chatSince, ...answerSet }, $unset: { promotionNoticeId: 1, announcements: 1, checkedIn: 1, absent: 1, ...answerUnset } },
       { upsert: true, new: true, runValidators: true }
     );
     activated = true;
@@ -61,7 +64,7 @@ export async function activateEventSeat(
     if (activated) {
       await Enrollment.updateOne({ event: eventId, user: userId }, { $set: { status: 'cancelled' } });
     }
-    await Event.updateOne({ _id: eventId }, { $inc: { enrolledCount: -1 } });
+    await Event.updateOne({ _id: eventId }, { $inc: { enrolledCount: -seats } });
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
       throw new SeatConflict('Ya tienes una plaza en este plan.');
     }

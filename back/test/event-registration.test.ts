@@ -55,6 +55,43 @@ test('POST enroll conserva el contrato, el orden de validación y la última pla
   assert.equal(await Enrollment.countDocuments({ event: event.id }), 1);
 });
 
+test('asistentes: primera inscripción por grupo y coincidencias personales confirmadas', async () => {
+  const [owner, ana, luis, eva] = await Promise.all(Array.from({ length: 4 }, () => createTestUser()));
+  const group = await makeGroup(owner._id);
+  const other = await makeGroup(owner._id);
+  const plan = (groupId: mongoose.Types.ObjectId, days: number) => Event.create({
+    group: groupId, createdBy: owner._id, status: 'published', type: 'event',
+    title: 'Paseo', description: 'Paseo por el parque', location: 'Madrid', capacity: 10,
+    startsAt: new Date(Date.now() + days * 86400000),
+    endsAt: new Date(Date.now() + days * 86400000 + 3600000),
+  });
+  const past = await plan(other._id, -2);
+  const earlier = await plan(group._id, 4);
+  const current = await plan(group._id, 2);
+  await Enrollment.create([
+    ...[ana, luis, eva].map(user => ({ user: user._id, event: past._id, checkedIn: user !== eva })),
+    { event: earlier._id, user: eva._id, activeSince: new Date(Date.now() - 60000) },
+    { event: earlier._id, user: luis._id, status: 'cancelled' },
+    ...[ana, luis, eva].map(user => ({ user: user._id, event: current._id })),
+  ]);
+  const list = async (viewer: typeof ana) => {
+    const response = await api('/api/events/' + current.id + '/attendees', { token: tokenFor(viewer) });
+    assert.equal(response.status, 200);
+    return (user: typeof ana) => response.body.find((row: { id: string }) => row.id === String(user._id));
+  };
+  const fromAna = await list(ana);
+  assert.equal(fromAna(luis).isNewToGroup, true);
+  assert.equal(fromAna(luis).familiarFace, true);
+  assert.equal(fromAna(ana).isNewToGroup, undefined);
+  assert.equal(fromAna(ana).familiarFace, undefined);
+  assert.equal(fromAna(eva).isNewToGroup, undefined);
+  assert.equal(fromAna(eva).familiarFace, undefined);
+  assert.equal((await list(eva))(luis).familiarFace, undefined);
+  await Enrollment.updateOne({ event: current._id, user: ana._id }, { status: 'cancelled' });
+  assert.equal((await list(ana))(luis).familiarFace, undefined);
+  assert.equal((await list(luis))(ana).isNewToGroup, undefined);
+});
+
 async function makeGroup(ownerId: mongoose.Types.ObjectId) {
   return Group.create({ name: `Grupo ${Date.now()}-${Math.random()}`, description: 'Grupo de prueba', city: 'Madrid', status: 'active', plan: 'standard', createdBy: ownerId });
 }

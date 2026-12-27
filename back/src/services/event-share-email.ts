@@ -1,16 +1,9 @@
 import { createMailer, readSmtpConfig } from './smtp.js';
 
+import { brandedEmail } from './email-template.js';
+
 export function isShareEmailConfigured(): boolean {
   return readSmtpConfig() !== null;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export interface EventShareEmailInput {
@@ -36,10 +29,6 @@ export async function sendEventShareEmail(input: EventShareEmailInput): Promise<
     timeZone: 'Europe/Madrid',
   }).format(input.startsAt);
   const locationLine = input.eventLocation ? ` en ${input.eventLocation}` : '';
-  const safeTitle = escapeHtml(input.eventTitle);
-  const safeLocation = escapeHtml(locationLine);
-  const safeDate = escapeHtml(dateLabel);
-  const safeUrl = escapeHtml(input.eventUrl);
   const subjectTitle = input.eventTitle.replace(/[\r\n]+/g, ' ').trim();
 
   await transporter.sendMail({
@@ -47,6 +36,11 @@ export async function sendEventShareEmail(input: EventShareEmailInput): Promise<
     to: input.to,
     subject: `${subjectTitle}: te comparto este plan`,
     text: `Te comparto este plan de Plandeando:\n\n${input.eventTitle}${locationLine}\n${dateLabel}\n\nMás información: ${input.eventUrl}`,
-    html: `<p>Te comparto este plan de Plandeando:</p><p><strong>${safeTitle}</strong>${safeLocation}<br>${safeDate}</p><p><a href="${safeUrl}">Ver el ${input.kind ?? 'evento'}</a></p>`,
+    ...brandedEmail({
+      category: 'Te comparto este plan de Plandeando',
+      title: input.eventTitle,
+      message: [input.eventLocation, dateLabel].filter(Boolean).join('\n'),
+      action: { label: 'Ver el ' + (input.kind ?? 'evento'), url: input.eventUrl },
+    }),
   });
 }

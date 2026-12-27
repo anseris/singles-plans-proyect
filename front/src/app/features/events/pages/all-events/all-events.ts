@@ -196,7 +196,7 @@ export class AllEventsPage {
           ? {
               ...item,
               isEnrolled: false,
-              enrolledCount: Math.max(0, (item.enrolledCount ?? 0) - 1),
+              enrolledCount: this.vm.events().find(current => current._id === event._id)?.enrolledCount ?? 0,
             }
           : item,
       ),

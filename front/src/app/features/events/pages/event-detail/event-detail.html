@@ -19,6 +19,17 @@
       (authenticationRequested)="requestGuestAuthentication()"
       (organizerSelected)="openUserInfo($event)"
     >
+      <div eventGuide class="event-guide-actions">
+        @if (item.status === 'published' && item.isEnrolled && !hasEnded()) {
+          <app-first-time kind="events" [planId]="item._id" />
+        }
+        @if (vm.user() && item.status === 'published' && item.chatEnabled !== false && item.chatOptIn !== false && (item.isCreator || item.isEnrolled)) {
+          <a class="event-chat-link" routerLink="/mensajes"
+            [queryParams]="{ conversacion: 'event-' + item._id, origen: '/eventos/detalles/' + item._id }">
+            <i class="pi pi-comments" aria-hidden="true"></i> Chat del evento
+          </a>
+        }
+      </div>
       <section class="detail-attendance" [class.finished]="hasEnded() && item.status === 'published'">
         @if (item.status !== 'cancelled' && !canManageEvent() && item.isEnrolled && !hasEnded()) {
           <p class="detail-owner-note detail-attendance-status">
@@ -26,6 +37,9 @@
               Eres coorganizador. Si te desapuntas, perderás los permisos de organización.
             } @else {
               Ya has confirmado tu asistencia.
+              @if (item.guestCount) {
+                Invitados: {{ item.guestCount }}.
+              }
             }
           </p>
         }
@@ -81,12 +95,6 @@
               <p-tag value="Pendiente de aprobación" severity="warn" />
             }
           </div>
-          @if (vm.user() && item.status === 'published' && item.chatEnabled !== false && (item.isCreator || item.isEnrolled)) {
-            <a class="event-chat-link" routerLink="/mensajes"
-              [queryParams]="{ conversacion: 'event-' + item._id, origen: '/eventos/detalles/' + item._id }">
-              <i class="pi pi-comments" aria-hidden="true"></i> Chat del evento
-            </a>
-          }
           @if (canContactOrganizer()) {
             @if (hasEnded() && item.status === 'published') {
               <button type="button" class="organizer-link" (click)="contactOrganizer()"
@@ -105,9 +113,6 @@
             }
           }
         </div>
-        @if (item.status === 'published' && item.isEnrolled && !hasEnded()) {
-          <app-first-time kind="events" [planId]="item._id" />
-        }
         @if (attendanceError()) {
           <div class="alert error detail-attendance-feedback" role="alert">{{ attendanceError() }}</div>
         }
@@ -369,12 +374,24 @@
   styleClass="attendance-dialog"
 >
   @if (event(); as item) {
+    <label class="attendance-option">
+      <span>¿Traes invitados?</span>
+      <input type="number" min="0" step="1" required name="guestCount"
+        [disabled]="attendanceSubmitting()" [ngModel]="guestCount()" (ngModelChange)="guestCount.set($event)" />
+    </label>
+    @if (item.chatEnabled !== false) {
+      <label class="attendance-option">
+        <span>¿Quieres participar en el chat del evento?</span>
+        <input type="checkbox" role="switch" name="chatOptIn"
+          [disabled]="attendanceSubmitting()" [ngModel]="chatOptIn()" (ngModelChange)="chatOptIn.set($event)" />
+      </label>
+    }
     @if (item.group?.status === 'cancelled') {
       <p>
         El grupo <strong>{{ item.group?.name }}</strong> está cancelado, pero puedes seguir
         asistiendo al evento.
       </p>
-    } @else {
+    } @else if (canJoinGroup()) {
       <p>
         ¿Quieres unirte al grupo <strong>{{ item.group?.name }}</strong> donde se organiza este
         evento?
@@ -408,15 +425,17 @@
       <div class="alert error">{{ vm.error() }}</div>
     }
     <div class="attendance-dialog-actions">
+      @if (canJoinGroup()) {
+        <p-button
+          label="Sí, unirme y asistiré"
+          icon="pi pi-users"
+          [loading]="attendanceSubmitting()"
+          (onClick)="confirmAttendance(true)"
+        />
+      }
       <p-button
-        label="Sí, unirme y asistiré"
-        icon="pi pi-users"
-        [loading]="attendanceSubmitting()"
-        (onClick)="confirmAttendance(true)"
-      />
-      <p-button
-        label="No, solo asistiré"
-        severity="secondary"
+        [label]="canJoinGroup() ? 'No, solo asistiré' : 'Confirmar asistencia'"
+        [severity]="canJoinGroup() ? 'secondary' : 'primary'"
         [loading]="attendanceSubmitting()"
         (onClick)="confirmAttendance(false)"
       />

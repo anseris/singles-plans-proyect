@@ -132,13 +132,16 @@
     </span>
   </div>
 
-  @if (event().interests?.length) {
-    <div class="detail-interests" aria-label="Intereses">
-      @for (interest of event().interests; track interest) {
-        <span>{{ interest }}</span>
-      }
-    </div>
-  }
+  <div class="detail-extras">
+    @if (event().interests?.length) {
+      <div class="detail-interests" aria-label="Intereses">
+        @for (interest of event().interests; track interest) {
+          <span>{{ interest }}</span>
+        }
+      </div>
+    }
+    <ng-content select="[eventGuide]" />
+  </div>
 
   <a
     class="detail-fact detail-clickable-card detail-attendees"

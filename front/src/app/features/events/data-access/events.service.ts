@@ -3,7 +3,7 @@ import type { AgendaItem } from '../../account/pages/agenda/agenda-ics';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subject, tap } from 'rxjs';
-import type { EnrollmentAnswer, EventPermissions, EventTeam, EventAttendee, EventCreateInput, EventDetails, EventItem } from '../models/event.model';
+import type { AttendanceOptions, EnrollmentAnswer, EventPermissions, EventTeam, EventAttendee, EventCreateInput, EventDetails, EventItem } from '../models/event.model';
 import type { EventReviewItem, EventReviewsResponse } from '../../groups/models/group.model';
 
 @Injectable({ providedIn: 'root' })
@@ -122,8 +122,9 @@ export class EventsService {
     joinGroup = false,
     offerId?: string,
     answers?: EnrollmentAnswer[],
+    options?: AttendanceOptions,
   ): Observable<{ message: string; joinedGroup: boolean }> {
-    return this.http.post<{ message: string; joinedGroup: boolean }>(`/api/events/${id}/enroll`, { joinGroup, offerId, answers });
+    return this.http.post<{ message: string; joinedGroup: boolean }>(`/api/events/${id}/enroll`, { joinGroup, offerId, answers, ...options });
   }
 
   unenroll(id: string): Observable<{ message: string }> {

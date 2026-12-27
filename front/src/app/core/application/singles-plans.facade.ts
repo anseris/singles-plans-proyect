@@ -9,6 +9,7 @@ import { GroupsService } from '../../features/groups/data-access/groups.service'
 import { TripsService } from '../../features/trips/data-access/trips.service';
 import type { TripItem } from '../../features/trips/models/trip.model';
 import type {
+  AttendanceOptions,
   EnrollmentAnswer,
   EventCreateInput,
   EventItem,
@@ -751,9 +752,10 @@ export class SinglesPlansFacade {
     joinGroup = false,
     offerId?: string,
     answers?: EnrollmentAnswer[],
+    options?: AttendanceOptions,
   ): Promise<boolean> {
     try {
-      return await enrollInEvent({ eventId: event._id, joinGroup, offerId, answers }, this.eventsApi, this);
+      return await enrollInEvent({ eventId: event._id, joinGroup, offerId, answers, options }, this.eventsApi, this);
     } catch (error) {
       this.error.set(this.errorMessage(error));
       return false;

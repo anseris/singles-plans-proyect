@@ -304,6 +304,20 @@
                     }
                   </select>
                 </label>
+                <label class="settings-field" for="settings-phone">
+                  <span>Teléfono (opcional)</span>
+                  <input
+                    id="settings-phone"
+                    name="phone"
+                    type="tel"
+                    autocomplete="tel"
+                    maxlength="30"
+                    aria-describedby="settings-phone-help"
+                    [ngModel]="phone()"
+                    (ngModelChange)="phone.set($event); showPhone.set(false)"
+                  />
+                  <small id="settings-phone-help">Oculto por defecto. Puedes mostrarlo desde Seguridad.</small>
+                </label>
               </div>
 
               <div class="settings-availability">
@@ -442,6 +456,16 @@
                     (ngModelChange)="showOccupation.set($event)"
                   />
                 </div>
+                @if (phone().trim()) {
+                  <label class="settings-switch">
+                    <span>
+                      <span class="switch-label">Mostrar teléfono</span>
+                      <small>Las personas con sesión iniciada podrán verlo en tu perfil.</small>
+                    </span>
+                    <input type="checkbox" role="switch" name="showPhone" aria-label="Mostrar teléfono"
+                      [ngModel]="showPhone()" (ngModelChange)="showPhone.set($event)" />
+                  </label>
+                }
 
                 <div class="settings-switch">
                   <span>

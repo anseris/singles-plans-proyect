@@ -158,7 +158,7 @@ describe('SinglesPlansFacade registro de eventos', () => {
     const load = vi.spyOn(facade, 'loadEvents').mockResolvedValue();
     expect(await facade.enroll(savedEvent, true)).toBe(true);
     expect(facade.notice()).toBe('ok');
-    expect(enroll).toHaveBeenCalledWith(savedEvent._id, true, undefined, undefined);
+    expect(enroll).toHaveBeenCalledWith(savedEvent._id, true, undefined, undefined, undefined);
     enroll.mockReturnValueOnce(throwError(() => ({ error: { message: 'Sin plazas' } })));
     expect(await facade.enroll(savedEvent)).toBe(false);
     expect(facade.notice()).toBe('');
@@ -171,6 +171,6 @@ describe('SinglesPlansFacade registro de eventos', () => {
     const answers = [{ questionId: 'q-1', answer: 'Sin alergias' }];
 
     expect(await facade.enroll(savedEvent, false, 'offer-1', answers)).toBe(true);
-    expect(enroll).toHaveBeenCalledWith('event-1', false, 'offer-1', answers);
+    expect(enroll).toHaveBeenCalledWith('event-1', false, 'offer-1', answers, undefined);
   });
 });

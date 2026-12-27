@@ -133,8 +133,8 @@ button.detail-fact {
   gap: 10px;
 }
 
+.detail-extras { grid-area: interests; min-width: 0; }
 .detail-interests {
-  grid-area: interests;
   display: flex;
   flex-wrap: wrap;
   align-content: start;

@@ -12,7 +12,7 @@ import { enrollInEvent } from '../use-cases/enroll-in-event.js';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
-import { Enrollment } from '../models/enrollment.model.js';
+import { Enrollment, occupiedSeats } from '../models/enrollment.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
 import { EventReview } from '../models/event-review.model.js';
 import { markScheduleChange } from '../services/event-schedule.js';
@@ -26,6 +26,7 @@ import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { getBlockedByViewerIds, getHiddenUserIdsForViewer } from '../services/user-blocks.js';
 import { normalizeText, tokenizeQuery } from '../services/text-search.js';
 import { User } from '../models/user.model.js';
+import { attendeeLabels } from '../services/attendee-labels.js';
 import { notifyAttendeesAboutEvent } from '../services/account-lifecycle.js';
 
 async function waitingEvents(user: string | undefined) {
@@ -57,7 +58,7 @@ export async function listPublic(req: AuthenticatedRequest, res: Response, next:
       waitingEvents(req.auth?.userId),
       Enrollment.aggregate([
         { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
-        { $group: { _id: '$event', count: { $sum: 1 } } }
+        { $group: { _id: '$event', count: occupiedSeats } }
       ]),
       req.auth?.userId
         ? Enrollment.find({ user: req.auth.userId, event: { $in: eventIds }, status: { $ne: 'cancelled' } }).distinct('event')
@@ -65,7 +66,7 @@ export async function listPublic(req: AuthenticatedRequest, res: Response, next:
       hiddenArray.length
         ? Enrollment.aggregate([
             { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' }, user: { $in: hiddenArray.map((id) => new mongoose.Types.ObjectId(id)) } } },
-            { $group: { _id: '$event', count: { $sum: 1 } } }
+            { $group: { _id: '$event', count: occupiedSeats } }
           ])
         : Promise.resolve([]),
     ]);
@@ -126,7 +127,7 @@ export async function listMine(req: AuthenticatedRequest, res: Response, next: N
             user: { $in: hiddenArray.map((id) => new mongoose.Types.ObjectId(id)) },
           },
         },
-        { $group: { _id: '$event', count: { $sum: 1 } } },
+        { $group: { _id: '$event', count: occupiedSeats } },
       ]);
       for (const entry of hiddenCounts as Array<{ _id: unknown; count: number }>) {
         hiddenByEvent.set(String(entry._id), entry.count);
@@ -194,7 +195,7 @@ export async function listFavoriteEvents(req: AuthenticatedRequest, res: Respons
       waitingEvents(req.auth?.userId),
       Enrollment.aggregate([
         { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
-        { $group: { _id: '$event', count: { $sum: 1 } } },
+        { $group: { _id: '$event', count: occupiedSeats } },
       ]),
       hiddenIds.size
         ? Enrollment.aggregate([
@@ -205,7 +206,7 @@ export async function listFavoriteEvents(req: AuthenticatedRequest, res: Respons
                 user: { $in: [...hiddenIds].map((id) => new mongoose.Types.ObjectId(id)) },
               },
             },
-            { $group: { _id: '$event', count: { $sum: 1 } } },
+            { $group: { _id: '$event', count: occupiedSeats } },
           ])
         : Promise.resolve([]),
       Enrollment.find({ user: userId, event: { $in: eventIds }, status: { $ne: 'cancelled' } }).select('event checkedIn').lean(),
@@ -321,9 +322,12 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
     const accepted = (coorganizers ?? []).filter(entry => entry.accepted && !hiddenIds.has(String(entry.user)));
     const [enrollment, enrolledCount, coorganizerProfiles] = await Promise.all([
       req.auth?.userId
-        ? Enrollment.findOne({ event: event._id, user: req.auth.userId, status: { $ne: 'cancelled' } }).select('checkedIn').lean()
+        ? Enrollment.findOne({ event: event._id, user: req.auth.userId, status: { $ne: 'cancelled' } }).select('checkedIn guestCount chatOptIn').lean()
         : null,
-      Enrollment.countDocuments(visibleFilter),
+      Enrollment.aggregate<{ seats: number }>([
+        { $match: visibleFilter },
+        { $group: { _id: null, seats: occupiedSeats } },
+      ]).then(rows => rows[0]?.seats ?? 0),
       accepted.length ? User.find({
         _id: { $in: accepted.map(entry => entry.user) }, deactivatedAt: null,
       }).select('name avatarUrl').lean() : [],
@@ -349,6 +353,7 @@ export async function getEventDetails(req: AuthenticatedRequest, res: Response, 
       enrolledCount,
       isCreator,
       checkedIn: enrollment?.checkedIn === true,
+      ...(enrollment && { guestCount: enrollment.guestCount ?? 0, chatOptIn: enrollment.chatOptIn !== false }),
       isEnrolled: !!enrollment
     });
   } catch (error) {
@@ -407,7 +412,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const event = await Event.findById(id).select('_id status createdBy startsAt +coorganizers').lean();
+    const event = await Event.findById(id).select('_id group status createdBy startsAt +coorganizers').lean();
     if (!event) {
       res.status(404).json({ message: 'No se encontrÃ³ el evento.' });
       return;
@@ -423,7 +428,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
       : [new Set<string>(), new Set<string>()];
     const profile = { select: 'name avatarUrl', match: { deactivatedAt: null } };
     const [enrollments, list] = await Promise.all([
-      Enrollment.find({ event: event._id })
+      Enrollment.find({ event: event._id }).select('+guestCount')
         .populate({ path: 'user', ...profile }).sort({ createdAt: 1 }).lean(),
       event.status === 'published' && event.startsAt > new Date()
         ? Waitlist.findById('events:' + event._id).select('entries')
@@ -442,6 +447,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
       const id = String(user._id);
       if (hiddenIds.has(id)) return [];
       const status = row.status ?? 'active';
+      const guests = status === 'active' && 'guestCount' in row ? row.guestCount : 0;
       if (status === 'active') confirmed.add(id);
       if (status === 'waiting' && confirmed.has(id)) return [];
       return [{
@@ -450,6 +456,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
         avatarUrl: user.avatarUrl ?? '',
         status,
         isOrganizer: id === String(event.createdBy),
+        ...(typeof guests === 'number' && guests > 0 && { guestCount: guests }),
         ...(status === 'active' && team.has(id) && { isCoorganizer: true }),
         isBlockedByMe: blockedByMeIds.has(id),
       }];
@@ -467,7 +474,7 @@ export async function listEventAttendees(req: AuthenticatedRequest, res: Respons
         });
       }
     }
-    res.json(attendees);
+    res.json(await attendeeLabels(event, req.auth!.userId, attendees));
   } catch (error) {
     next(error);
   }
@@ -925,16 +932,16 @@ export async function unenroll(req: AuthenticatedRequest, res: Response, next: N
         { event: event._id, user: target, status: { $ne: 'cancelled' } },
         { $set: { status: 'cancelled' } },
         { new: true }
-      );
+      ).select('+guestCount');
       if (!enrollment) {
         res.status(404).json({ message: delegated ? 'Esta persona ya no tiene plaza.' : 'No tienes una plaza reservada en este evento.' });
         return;
       }
 
       const countUpdate = await Event.updateOne(
-        { _id: event._id, enrolledCount: { $gt: 0 } },
+        { _id: event._id, enrolledCount: { $gte: 1 + (enrollment.guestCount ?? 0) } },
         {
-          $inc: { enrolledCount: -1 },
+          $inc: { enrolledCount: -1 - (enrollment.guestCount ?? 0) },
           $pull: { coorganizers: { user: target, accepted: true } },
         }
       );

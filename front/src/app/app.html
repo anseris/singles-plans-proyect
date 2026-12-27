@@ -30,22 +30,49 @@
 }
 
 @if (selected(); as notice) {
-  <p-dialog [visible]="true" (visibleChange)="!$event && selected.set(null)"
-    [header]="notice.message ? notice.title : notice.cancelled ? 'Pago cancelado' : 'Pago recibido'" [modal]="true" styleClass="review-prompt-dialog">
-    @if (!notice.message) { <strong>{{ notice.title }}</strong> }
+  <p-dialog
+    [visible]="true"
+    (visibleChange)="!$event && selected.set(null)"
+    [header]="notice.message ? notice.title : notice.cancelled ? 'Pago cancelado' : 'Pago recibido'"
+    [modal]="true"
+    styleClass="review-prompt-dialog"
+  >
+    @if (!notice.message) {
+      <strong>{{ notice.title }}</strong>
+    }
     @if (notice.message) {
       <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ notice.message }}</p>
       @if (notice.coorganizerInvite) {
         <div class="receipt-actions">
-          <p-button label="Aceptar invitación" [disabled]="deciding()" (onClick)="decideInvitation(notice, true)" />
-          <p-button label="Rechazar" severity="secondary" [disabled]="deciding()" (onClick)="decideInvitation(notice, false)" />
+          <p-button
+            label="Aceptar invitación"
+            [disabled]="deciding()"
+            (onClick)="decideInvitation(notice, true)"
+          />
+          <p-button
+            label="Rechazar"
+            severity="secondary"
+            [disabled]="deciding()"
+            (onClick)="decideInvitation(notice, false)"
+          />
         </div>
       } @else if (notice.followRequest) {
-        <p>Si aceptas, esta persona podrá recibir avisos de tus inscripciones y prerreservas
-          en la campana o por correo, según sus preferencias.</p>
+        <p>
+          Si aceptas, esta persona podrá recibir avisos de tus inscripciones y prerreservas en la
+          campana o por correo, según sus preferencias.
+        </p>
         <div class="receipt-actions">
-          <p-button label="Aceptar" [disabled]="deciding()" (onClick)="decideFollow(notice, 'accept')" />
-          <p-button label="Denegar" severity="danger" [disabled]="deciding()" (onClick)="decideFollow(notice, 'deny')" />
+          <p-button
+            label="Aceptar"
+            [disabled]="deciding()"
+            (onClick)="decideFollow(notice, 'accept')"
+          />
+          <p-button
+            label="Denegar"
+            severity="danger"
+            [disabled]="deciding()"
+            (onClick)="decideFollow(notice, 'deny')"
+          />
         </div>
       } @else if (notice.reservationId; as reservationId) {
         <p-button label="Ver tareas" (onClick)="openReservation(reservationId)" />
@@ -59,7 +86,13 @@
         <p-button label="Ver evento" (onClick)="viewPaidEvent(eventId)" />
       }
     } @else if (notice.cancelled) {
-      <p>{{ notice.eventId ? 'Administración ha cancelado el pago de creación del evento.' : 'Administración ha cancelado tu reserva y su pago.' }}</p>
+      <p>
+        {{
+          notice.eventId
+            ? 'Administración ha cancelado el pago de creación del evento.'
+            : 'Administración ha cancelado tu reserva y su pago.'
+        }}
+      </p>
       <p>La cancelación no genera un reembolso automático.</p>
     } @else if (notice.booking; as booking) {
       @switch (receiptView()) {
@@ -75,24 +108,43 @@
           }
           <p>¿Quieres cancelar tu reserva? Esta acción no realiza un reembolso automático.</p>
           <div class="receipt-actions">
-            <p-button label="Mantener reserva" [disabled]="cancelling()" (onClick)="receiptView.set('summary')" />
-            <p-button label="Confirmar cancelación" severity="danger" [loading]="cancelling()" (onClick)="cancelBooking(notice)" />
+            <p-button
+              label="Mantener reserva"
+              [disabled]="cancelling()"
+              (onClick)="receiptView.set('summary')"
+            />
+            <p-button
+              label="Confirmar cancelación"
+              severity="danger"
+              [loading]="cancelling()"
+              (onClick)="cancelBooking(notice)"
+            />
           </div>
         }
         @default {
           <p>La reserva está hecha correctamente y ya hemos recibido el pago</p>
           @if (receiptView() === 'details') {
             <p>Titular · {{ booking.name }}</p>
-            @if (booking.startsAt) { <p>Salida · {{ booking.startsAt | date:'longDate' }}</p> }
-            @if (booking.stop) { <p>Parada · {{ booking.stop }}</p> }
-            @if (booking.insurances.length) { <p>Seguros · {{ booking.insurances.join(', ') }}</p> }
-            <p>Total pagado · {{ booking.total | currency:'EUR' }}</p>
+            @if (booking.startsAt) {
+              <p>Salida · {{ booking.startsAt | date: 'longDate' }}</p>
+            }
+            @if (booking.stop) {
+              <p>Parada · {{ booking.stop }}</p>
+            }
+            @if (booking.insurances.length) {
+              <p>Seguros · {{ booking.insurances.join(', ') }}</p>
+            }
+            <p>Total pagado · {{ booking.total | currency: 'EUR' }}</p>
           }
           <div class="receipt-actions">
             @if (receiptView() === 'summary') {
               <p-button label="Ver reserva" (onClick)="receiptView.set('details')" />
             }
-            <p-button label="Cancelar reserva" severity="danger" (onClick)="receiptView.set('cancel')" />
+            <p-button
+              label="Cancelar reserva"
+              severity="danger"
+              (onClick)="receiptView.set('cancel')"
+            />
           </div>
         }
       }
@@ -103,7 +155,9 @@
         <p-button label="Cerrar" severity="secondary" (onClick)="closeNotice()" />
       </div>
     }
-    @if (receiptError()) { <p role="alert">{{ receiptError() }}</p> }
+    @if (receiptError()) {
+      <p role="alert">{{ receiptError() }}</p>
+    }
   </p-dialog>
 }
 
@@ -122,7 +176,13 @@
 <p-dialog
   [visible]="vm.dialogOpen()"
   (visibleChange)="vm.dialogOpen.set($event)"
-  [header]="vm.authStep() === 'login' ? 'Qué bueno verte' : vm.authStep() === 'forgot-password' ? 'Restablecer contraseña' : 'Únete a Plandeando'"
+  [header]="
+    vm.authStep() === 'login'
+      ? 'Qué bueno verte'
+      : vm.authStep() === 'forgot-password'
+        ? 'Restablecer contraseña'
+        : 'Únete a Plandeando'
+  "
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
@@ -182,7 +242,9 @@
           placeholder="tu@email.com"
         />
         @if (vm.loginFieldError('email')) {
-          <small id="login-email-error" role="alert" class="field-error">{{ vm.loginFieldError('email') }}</small>
+          <small id="login-email-error" role="alert" class="field-error">{{
+            vm.loginFieldError('email')
+          }}</small>
         }
       </label>
 
@@ -201,7 +263,9 @@
           placeholder="Tu contraseña"
         />
         @if (vm.loginFieldError('password')) {
-          <small id="login-password-error" role="alert" class="field-error">{{ vm.loginFieldError('password') }}</small>
+          <small id="login-password-error" role="alert" class="field-error">{{
+            vm.loginFieldError('password')
+          }}</small>
         }
       </label>
 
@@ -229,7 +293,9 @@
 
     <div class="auth-links">
       <button type="button" (click)="vm.forgotPassword()">¿Olvidaste tu contraseña?</button>
-      <button type="button" (click)="vm.getHelp()">¿Problemas para iniciar sesión? Obtener ayuda</button>
+      <button type="button" (click)="vm.getHelp()">
+        ¿Problemas para iniciar sesión? Obtener ayuda
+      </button>
     </div>
 
     <p class="auth-switch">
@@ -296,7 +362,9 @@
           placeholder="Tu nombre"
         />
         @if (vm.registerFieldError('name')) {
-          <small id="register-name-error" role="alert" class="field-error">{{ vm.registerFieldError('name') }}</small>
+          <small id="register-name-error" role="alert" class="field-error">{{
+            vm.registerFieldError('name')
+          }}</small>
         }
       </label>
 
@@ -316,7 +384,9 @@
           placeholder="tu@email.com"
         />
         @if (vm.registerFieldError('email')) {
-          <small id="register-email-error" role="alert" class="field-error">{{ vm.registerFieldError('email') }}</small>
+          <small id="register-email-error" role="alert" class="field-error">{{
+            vm.registerFieldError('email')
+          }}</small>
         }
       </label>
 
@@ -335,7 +405,9 @@
           placeholder="Mínimo 8 caracteres"
         />
         @if (vm.registerFieldError('password')) {
-          <small id="register-password-error" role="alert" class="field-error">{{ vm.registerFieldError('password') }}</small>
+          <small id="register-password-error" role="alert" class="field-error">{{
+            vm.registerFieldError('password')
+          }}</small>
         }
       </label>
 
@@ -343,7 +415,9 @@
         <span>Repita contraseña</span>
         <p-password
           inputId="register-confirm-password"
-          [errorId]="vm.registerFieldError('confirmPassword') ? 'register-confirm-password-error' : null"
+          [errorId]="
+            vm.registerFieldError('confirmPassword') ? 'register-confirm-password-error' : null
+          "
           name="registerConfirmPassword"
           [ngModel]="vm.registerForm().confirmPassword"
           (ngModelChange)="vm.setRegisterField('confirmPassword', $event)"
@@ -354,7 +428,9 @@
           placeholder="Repite tu contraseña"
         />
         @if (vm.registerFieldError('confirmPassword')) {
-          <small id="register-confirm-password-error" role="alert" class="field-error">{{ vm.registerFieldError('confirmPassword') }}</small>
+          <small id="register-confirm-password-error" role="alert" class="field-error">{{
+            vm.registerFieldError('confirmPassword')
+          }}</small>
         }
       </label>
 
@@ -363,7 +439,9 @@
         <input
           id="register-location"
           [attr.aria-invalid]="vm.registerFieldError('location') ? 'true' : null"
-          [attr.aria-describedby]="vm.registerFieldError('location') ? 'register-location-error' : null"
+          [attr.aria-describedby]="
+            vm.registerFieldError('location') ? 'register-location-error' : null
+          "
           pInputText
           name="registerLocation"
           [ngModel]="vm.registerForm().location"
@@ -373,7 +451,9 @@
           placeholder="Ciudad o zona"
         />
         @if (vm.registerFieldError('location')) {
-          <small id="register-location-error" role="alert" class="field-error">{{ vm.registerFieldError('location') }}</small>
+          <small id="register-location-error" role="alert" class="field-error">{{
+            vm.registerFieldError('location')
+          }}</small>
         }
       </label>
 
@@ -391,7 +471,9 @@
           <label for="register-adult" class="auth-check-label">Tengo 18 años o más</label>
         </div>
         @if (vm.registerFieldError('adult')) {
-          <small id="register-adult-error" role="alert" class="field-error">{{ vm.registerFieldError('adult') }}</small>
+          <small id="register-adult-error" role="alert" class="field-error">{{
+            vm.registerFieldError('adult')
+          }}</small>
         }
       </div>
 
@@ -415,15 +497,16 @@
 
     <p class="auth-legal">
       Al registrarte, aceptas las
-      <a href="#" class="auth-legal-link">Condiciones del servicio</a>,
-      la <a href="#" class="auth-legal-link">Política de privacidad</a>
-      y la <a href="#" class="auth-legal-link">Política de cookies</a>.
+      <a href="#" class="auth-legal-link">Condiciones del servicio</a>, la
+      <a href="#" class="auth-legal-link">Política de privacidad</a> y la
+      <a href="#" class="auth-legal-link">Política de cookies</a>.
     </p>
   }
 
   @if (vm.authStep() === 'forgot-password') {
     <p class="dialog-subtitle">
-      Escribe tu correo electrónico y te enviaremos las instrucciones para restablecer la contraseña.
+      Escribe tu correo electrónico y te enviaremos las instrucciones para restablecer la
+      contraseña.
     </p>
 
     <form class="auth-form" (ngSubmit)="requestPasswordReset()" novalidate>
@@ -460,7 +543,6 @@
   }
 </p-dialog>
 
-
 <p-dialog
   [visible]="reviewListOpen()"
   (visibleChange)="!$event && reviewListOpen.set(false)"
@@ -481,7 +563,9 @@
       (click)="openNotice(notice)"
     >
       <span class="payment-notice-head">
-        @if (!notice.read) { <span class="payment-notice-badge">Nueva</span> }
+        @if (!notice.read) {
+          <span class="payment-notice-badge">Nueva</span>
+        }
         <strong class="payment-notice-title">
           @if (notice.message) {
             {{ notice.title }}
@@ -516,34 +600,48 @@
   @if (!pendingReviewEvents().length && !notices().length && !noticesFailed()) {
     <p>No tienes notificaciones pendientes.</p>
   } @else if (pendingReviewEvents().length) {
-  <p class="dialog-subtitle">¿Quieres valorar los eventos en los que te inscribiste?</p>
-  <ul class="review-event-list">
-    @for (event of pendingReviewEvents(); track event._id) {
-      <li class="review-event-item">
-        <div class="review-event-info">
-          <strong>{{ event.title }}</strong>
-          <small>{{ event.endsAt | date: "d 'de' MMMM" : '' : 'es-ES' }}</small>
-        </div>
-        <div class="review-event-actions">
-          <span class="review-attended-slot">
-            @if (attendance.isConfirmed(event._id)) {
-              <i class="pi pi-check-circle review-attended-check" aria-label="Asistencia confirmada"></i>
-            } @else {
-              <label class="review-attended-label">
-                <input type="checkbox" (change)="confirmAttended(event._id)" />
-                ¿Has asistido?
-              </label>
-            }
-          </span>
-          <p-button label="Valorar" icon="pi pi-star" size="small" [disabled]="!attendance.isConfirmed(event._id)" (onClick)="rateFromList(event)" />
-          <p-button label="Descartar" severity="secondary" size="small" (onClick)="dismissReviewEvent(event)" />
-        </div>
-      </li>
-    }
-  </ul>
-  <div class="review-prompt-actions">
-    <p-button label="No valorar" severity="secondary" (onClick)="dismissAllReviews()" />
-  </div>
+    <p class="dialog-subtitle">¿Quieres valorar los eventos en los que te inscribiste?</p>
+    <ul class="review-event-list">
+      @for (event of pendingReviewEvents(); track event._id) {
+        <li class="review-event-item">
+          <div class="review-event-info">
+            <strong>{{ event.title }}</strong>
+            <small>{{ event.endsAt | date: "d 'de' MMMM" : '' : 'es-ES' }}</small>
+          </div>
+          <div class="review-event-actions">
+            <span class="review-attended-slot">
+              @if (attendance.isConfirmed(event._id)) {
+                <i
+                  class="pi pi-check-circle review-attended-check"
+                  aria-label="Asistencia confirmada"
+                ></i>
+              } @else {
+                <label class="review-attended-label">
+                  <input type="checkbox" (change)="confirmAttended(event._id)" />
+                  ¿Has asistido?
+                </label>
+              }
+            </span>
+            <p-button
+              label="Valorar"
+              icon="pi pi-star"
+              size="small"
+              [disabled]="!attendance.isConfirmed(event._id)"
+              (onClick)="rateFromList(event)"
+            />
+            <p-button
+              label="Descartar"
+              severity="secondary"
+              size="small"
+              (onClick)="dismissReviewEvent(event)"
+            />
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="review-prompt-actions">
+      <p-button label="No valorar" severity="secondary" (onClick)="dismissAllReviews()" />
+    </div>
   }
 </p-dialog>
 
@@ -558,9 +656,11 @@
   styleClass="review-prompt-dialog"
 >
   @if (currentReviewPromptEvent(); as event) {
-    <p class="dialog-subtitle">¿Qué tal fue tu experiencia en <strong>{{ event.title }}</strong>?</p>
+    <p class="dialog-subtitle">
+      ¿Qué tal fue tu experiencia en <strong>{{ event.title }}</strong>?
+    </p>
     <div class="star-picker" aria-label="Selecciona una puntuación de 1 a 5">
-      @for (star of [1,2,3,4,5]; track star) {
+      @for (star of [1, 2, 3, 4, 5]; track star) {
         <button
           type="button"
           class="star-btn"
@@ -569,9 +669,13 @@
           (mouseleave)="reviewPromptHover.set(0)"
           (click)="reviewPromptRating.set(star)"
           [attr.aria-label]="star + ' estrellas'"
-        >★</button>
+        >
+          ★
+        </button>
       }
-      <span class="star-picker-label">{{ reviewPromptRating() ? reviewPromptRating() + ' / 5' : 'Elige una puntuación' }}</span>
+      <span class="star-picker-label">{{
+        reviewPromptRating() ? reviewPromptRating() + ' / 5' : 'Elige una puntuación'
+      }}</span>
     </div>
     <label class="review-label" for="app-review-comment">Reseña (opcional)</label>
     <textarea
@@ -594,8 +698,15 @@
         [disabled]="reviewPromptRating() < 1 || reviewPromptSubmitting()"
         (onClick)="submitReviewPrompt()"
       />
-      <p-button label="Volver al listado" severity="secondary" [disabled]="reviewPromptSubmitting()" (onClick)="backToReviewList()" />
-      <button type="button" class="attendance-cancel" (click)="goToReviewEvent()">Ver evento</button>
+      <p-button
+        label="Volver al listado"
+        severity="secondary"
+        [disabled]="reviewPromptSubmitting()"
+        (onClick)="backToReviewList()"
+      />
+      <button type="button" class="attendance-cancel" (click)="goToReviewEvent()">
+        Ver evento
+      </button>
     </div>
   }
 </p-dialog>

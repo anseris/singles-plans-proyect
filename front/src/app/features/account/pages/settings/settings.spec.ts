@@ -323,6 +323,28 @@ describe('SettingsPage', () => {
     expect(interestIcon('Padel')).toBe('pi-sparkles');
   });
 
+  it('solo permite mostrar el teléfono cuando se ha introducido y lo oculta al borrarlo', async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    const page = fixture.componentInstance;
+    page.selectTab('security');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const toggle = () => fixture.nativeElement.querySelector('[name="showPhone"]');
+    expect(toggle()).toBeNull();
+    page.phone.set('600 000 000');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(toggle().checked).toBe(false);
+    toggle().click();
+    await page.save();
+    expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ phone: '600 000 000', showPhone: true }));
+    page.phone.set('');
+    fixture.detectChanges();
+    expect(toggle()).toBeNull();
+    await page.save();
+    expect(updateProfile).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '', showPhone: false }));
+  });
+
   it('muestra y permite editar la disponibilidad en Información personal', async () => {
     user.set({ ...user()!, availability: ['morning', 'weekends'] });
     const fixture = TestBed.createComponent(SettingsPage);

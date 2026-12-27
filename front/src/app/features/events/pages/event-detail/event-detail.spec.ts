@@ -107,6 +107,25 @@ describe('EventDetailPage', () => {
     expect(page.attendanceError()).toBe('La inscripción ya está cerrada.');
   });
 
+  it('abre la modal, valida invitados y permite reservar sin chat', async () => {
+    const page = TestBed.runInInjectionContext(() => new EventDetailPage());
+    page.event.set({ _id: 'event-1', enrolledCount: 1, chatEnabled: true } as EventDetails);
+    page.requestAttendance();
+    expect(page.attendanceDialogOpen()).toBe(true);
+    expect(page.guestCount()).toBe(0);
+    expect(enroll).not.toHaveBeenCalled();
+    page.guestCount.set(1.5);
+    await page.confirmAttendance(false);
+    expect(enroll).not.toHaveBeenCalled();
+    page.guestCount.set(2);
+    page.chatOptIn.set(false);
+    await page.confirmAttendance(false);
+    expect(page.attendanceDialogOpen()).toBe(false);
+    expect(page.event()).toMatchObject({ enrolledCount: 4, guestCount: 2, chatOptIn: false });
+    expect(enroll).toHaveBeenCalledWith(expect.anything(), false, undefined, [],
+      { guestCount: 2, chatOptIn: false });
+  });
+
   it('pide las respuestas obligatorias y las envía al inscribirse', async () => {
     const page = TestBed.runInInjectionContext(() => new EventDetailPage());
     page.event.set({
@@ -136,6 +155,7 @@ describe('EventDetailPage', () => {
         { questionId: 'q-1', answer: 'Sin alergias' },
         { questionId: 'q-2', answer: 'Vengo en coche' },
       ],
+      { guestCount: 0, chatOptIn: true },
     );
     expect(page.attendanceError()).toBe('');
   });

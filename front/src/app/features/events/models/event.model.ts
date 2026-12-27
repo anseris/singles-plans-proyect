@@ -17,6 +17,11 @@ export interface EventInvitation extends EventPermissions {
   name: string;
 }
 
+export interface AttendanceOptions {
+  guestCount: number;
+  chatOptIn: boolean;
+}
+
 export interface EnrollmentAnswer {
   questionId: string;
   answer: string;
@@ -66,11 +71,16 @@ export interface EventItem {
 }
 
 export interface EventDetails extends EventItem {
+  guestCount?: number;
+  chatOptIn?: boolean;
   isCreator: boolean;
   isEnrolled: boolean;
 }
 
 export interface EventAttendee {
+  isNewToGroup?: boolean;
+  familiarFace?: boolean;
+  guestCount?: number;
   id: string;
   name: string;
   avatarUrl?: string;

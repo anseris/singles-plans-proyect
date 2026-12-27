@@ -34,6 +34,26 @@ async function addGroupMembership(userId: unknown) {
 
 describe('Perfil público: visibilidad', () => {
   before(setupTestApi);
+
+  test('el teléfono es privado hasta autorizarlo y vuelve a ocultarse al quitarlo', async () => {
+    const user = await createTestUser();
+    const token = tokenFor(user);
+    const viewer = tokenFor(await createTestUser());
+    const phone = '+34 600 000 000';
+    const update = (fields: object) => api('/api/auth/me', {
+      method: 'PATCH', token, body: { name: user.name, location: 'Madrid', ...fields },
+    });
+    const profile = '/api/users/' + user.id;
+    const visible = async () => (await api(profile, { token: viewer })).body.phone;
+    assert.equal((await update({ phone: 'texto' })).status, 400);
+    assert.equal((await update({ phone })).body.phone, phone);
+    assert.equal(await visible(), undefined);
+    assert.equal((await update({ showPhone: true })).status, 200);
+    assert.equal(await visible(), phone);
+    assert.equal((await api(profile)).body.phone, undefined);
+    assert.equal((await update({ phone: '' })).body.showPhone, false);
+    assert.equal(await visible(), undefined);
+  });
   after(teardownTestApi);
   beforeEach(resetDatabase);
 

@@ -14,7 +14,7 @@ export async function rooms(user: string, id?: string) {
   const [account, memberships] = await Promise.all([
     User.exists({ _id: user, deactivatedAt: null }),
     Enrollment.find({ user, status: 'active', ...(id && { event: id }) })
-      .select('event chatSince chatRead').lean(),
+      .select('event chatSince chatRead chatOptIn').lean(),
   ]);
   if (!account) return [];
   const seats = new Map(memberships.map(row => [String(row.event), row]));
@@ -23,7 +23,7 @@ export async function rooms(user: string, id?: string) {
     $or: [{ createdBy: user }, { _id: { $in: [...seats.keys()] } }],
   }).select('title createdBy chatSequence creatorChatRead').lean();
 
-  return events.map(event => {
+  return events.filter(event => seats.get(String(event._id))?.chatOptIn !== false).map(event => {
     const eventId = String(event._id);
     const owner = String(event.createdBy) === user;
     const seat = seats.get(eventId);
@@ -141,7 +141,7 @@ export async function readEventChat(req: AuthenticatedRequest, res: Response) {
     const result = room.owner
       ? await Event.updateOne({ _id: id, createdBy: user, status: 'published', chatEnabled: { $ne: false } },
           { $max: { creatorChatRead: room.sequence } }, { timestamps: false })
-      : await Enrollment.updateOne({ event: id, user, status: 'active' },
+      : await Enrollment.updateOne({ event: id, user, status: 'active', chatOptIn: { $ne: false } },
           { $max: { chatRead: room.sequence } }, { timestamps: false });
     if (!result.matchedCount) return denied(res);
   }

@@ -54,6 +54,9 @@ export class EventAttendeesPage {
   readonly activeAttendees = computed(() =>
     this.attendees().filter((attendee) => attendee.status === 'active'),
   );
+  readonly guestTotal = computed(() =>
+    this.activeAttendees().reduce((total, person) => total + (person.guestCount ?? 0), 0),
+  );
   readonly cancelledAttendees = computed(() =>
     this.attendees().filter((attendee) => attendee.status === 'cancelled'),
   );

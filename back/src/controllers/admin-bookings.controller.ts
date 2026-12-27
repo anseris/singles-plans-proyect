@@ -4,6 +4,7 @@ import { isObjectIdOrHexString } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { User } from '../models/user.model.js';
+import { brandedEmail } from '../services/email-template.js';
 import { createMailer, readSmtpConfig } from '../services/smtp.js';
 import { sendAdminMessage } from '../services/admin-message.js';
 import { getContactDecision } from '../services/contact-permission.js';
@@ -120,6 +121,7 @@ export async function contactBooking(req: AuthenticatedRequest, res: Response): 
         to: { name: '', address: booking.personalData.email },
         subject: 'Plandeando · Reserva de ' + title,
         text,
+        ...brandedEmail({ category: 'Tu reserva de viaje', title, message: text }),
       });
     } catch {
       res.status(502).json({ message: 'No se pudo enviar el correo. Inténtalo de nuevo.' });

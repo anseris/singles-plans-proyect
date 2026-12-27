@@ -45,7 +45,7 @@ for (const kind of ['events', 'trips'] as const) {
     const { call, anna, luis, owner, url } = await setup();
     assert.equal((await api(url)).status, 401);
     assert.equal((await call(owner)).status, 404);
-    assert.equal((await call(owner, { introduce: true })).status, 404);
+    assert.equal((await call(owner, { guide: true })).status, 404);
     for (const body of [{ introduce: 'true' }, { guide: true, introduce: true },
       { introduce: true, user: anna._id }, { message: 'texto privado' }]) {
       assert.equal((await call(luis, body)).status, 400);
@@ -55,6 +55,16 @@ for (const kind of ['events', 'trips'] as const) {
     assert.equal(initial.introduce, false);
     assert.equal(initial.responsible, kind === 'events' ? 'Organización' : 'Coordinación del viaje');
     assert.doesNotMatch(JSON.stringify(initial), /Nombre privado|123456789/);
+    if (kind === 'events') {
+      await Enrollment.updateMany({}, { introductionOptIn: true });
+      assert.equal((await call(luis, { introduce: true })).status, 400);
+      const saved = (await call(anna, { guide: true })).body;
+      assert.equal(saved.guide, true);
+      assert.equal(saved.introduce, false);
+      assert.deepEqual(saved.introductions, []);
+      assert.equal((await call(luis)).body.guide, false);
+      return;
+    }
     const before = (await call(luis, { introduce: true })).body;
     assert.deepEqual(before.introductions, []);
     assert.equal((await call(anna, { guide: true })).body.introduce, false);
@@ -64,8 +74,7 @@ for (const kind of ['events', 'trips'] as const) {
     assert.equal(joined.guide, true);
     assert.deepEqual(joined.introductions, ['Luis']);
     assert.deepEqual((await call(luis)).body, { ...before, introductions: ['Ana'] });
-    const row = kind === 'events' ? await Enrollment.findOne({ user: anna._id }).lean()
-      : await TripBooking.findOne({ user: anna._id }).lean();
+    const row = await TripBooking.findOne({ user: anna._id }).lean();
     assert.ok(row);
     assert.equal('firstTimeGuide' in row, false);
     assert.equal('introductionOptIn' in row, false);
@@ -76,8 +85,10 @@ for (const kind of ['events', 'trips'] as const) {
 
   test(kind + ' · exclusión por bloqueo, inactividad, baja y fin del plan', async () => {
     const { call, anna, luis, id } = await setup();
-    await call(anna, { introduce: true });
-    await call(luis, { introduce: true });
+    if (kind === 'trips') {
+      await call(anna, { introduce: true });
+      await call(luis, { introduce: true });
+    }
     await UserBlock.create({ blocker: anna._id, blocked: luis._id });
     assert.deepEqual((await call(anna)).body.introductions, []);
     assert.deepEqual((await call(luis)).body.introductions, []);
@@ -91,7 +102,7 @@ for (const kind of ['events', 'trips'] as const) {
     } else {
       await TripBooking.updateOne({ user: anna._id }, { status: 'pre_reserved' });
     }
-    assert.equal((await call(anna, { introduce: true })).status, 404);
+    assert.equal((await call(anna, { guide: true })).status, 404);
     assert.deepEqual((await call(luis)).body.introductions, []);
     if (kind === 'events') {
       await activateEventSeat(String(id), String(anna._id));

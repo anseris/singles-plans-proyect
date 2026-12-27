@@ -133,6 +133,7 @@ export class UserInfo {
                   aboutMe: user.aboutMe ?? '',
                   interests: user.showInterests === false ? [] : [...(user.interests ?? [])],
                   maritalStatus: user.showMaritalStatus ? (user.maritalStatus ?? '') : '',
+                  phone: user.showPhone ? user.phone : undefined,
                   occupation: user.showOccupation ? (user.occupation ?? '') : '',
                   socialLinks: user.showSocialLinks
                     ? {

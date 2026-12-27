@@ -104,6 +104,9 @@
             <dd class="user-info-about">{{ person.aboutMe }}</dd>
           </div>
         }
+        @if (person.phone) {
+          <div><dt>Teléfono</dt><dd>{{ person.phone }}</dd></div>
+        }
         @if (occupationLabel()) {
           <div>
             <dt><i class="pi pi-briefcase"></i> Trabajo</dt>

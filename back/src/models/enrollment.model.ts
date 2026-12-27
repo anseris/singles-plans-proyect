@@ -14,6 +14,8 @@ const enrollmentSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     status: { type: String, enum: ['active', 'cancelled'], default: 'active' },
     absent: { type: Boolean, select: false },
+    guestCount: { type: Number, min: 0, default: 0, select: false },
+    chatOptIn: { type: Boolean, default: true, select: false },
     chatSince: { type: Number, select: false },
     chatRead: { type: Number, select: false },
     checkedIn: { type: Boolean, select: false },
@@ -41,5 +43,8 @@ const enrollmentSchema = new Schema(
 enrollmentSchema.index({ event: 1, user: 1 }, { unique: true });
 
 enrollmentSchema.index({ user: 1, status: 1, event: 1 });
+
+// Cada inscripción ocupa la plaza del titular y las de sus invitados.
+export const occupiedSeats = { $sum: { $add: [1, { $ifNull: ['$guestCount', 0] }] } };
 
 export const Enrollment = model('Enrollment', enrollmentSchema);

@@ -38,6 +38,17 @@ describe('EventAttendeesPage', () => {
     });
   });
 
+  it('suma únicamente los invitados de las inscripciones activas', () => {
+    const page = TestBed.runInInjectionContext(() => new EventAttendeesPage());
+    page.attendees.set([
+      { id: '1', name: 'Ana', status: 'active', guestCount: 2 },
+      { id: '2', name: 'Eva', status: 'active' },
+      { id: '3', name: 'Luis', status: 'cancelled', guestCount: 1 },
+    ]);
+    expect(page.guestTotal()).toBe(2);
+    expect(page.activeAttendees()).toHaveLength(2);
+  });
+
   it('separa los asistentes activos de quienes han cancelado', () => {
     const page = TestBed.runInInjectionContext(() => new EventAttendeesPage());
     page.attendees.set([

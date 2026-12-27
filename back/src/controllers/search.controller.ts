@@ -1,7 +1,7 @@
 import type { NextFunction, Response } from 'express';
 import mongoose from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
-import { Enrollment } from '../models/enrollment.model.js';
+import { Enrollment, occupiedSeats } from '../models/enrollment.model.js';
 import { Event } from '../models/event.model.js';
 import { Group } from '../models/group.model.js';
 import { Trip } from '../models/trip.model.js';
@@ -102,7 +102,7 @@ async function searchEvents(req: AuthenticatedRequest, tokens: string[], city: s
   const [counts, enrolledEventIds, hiddenCounts] = await Promise.all([
     Enrollment.aggregate([
       { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' } } },
-      { $group: { _id: '$event', count: { $sum: 1 } } },
+      { $group: { _id: '$event', count: occupiedSeats } },
     ]),
     req.auth?.userId
       ? Enrollment.find({ user: req.auth.userId, event: { $in: eventIds }, status: { $ne: 'cancelled' } }).distinct('event')
@@ -110,7 +110,7 @@ async function searchEvents(req: AuthenticatedRequest, tokens: string[], city: s
     hiddenArray.length
       ? Enrollment.aggregate([
           { $match: { event: { $in: eventIds }, status: { $ne: 'cancelled' }, user: { $in: hiddenArray.map((id) => new mongoose.Types.ObjectId(id)) } } },
-          { $group: { _id: '$event', count: { $sum: 1 } } },
+          { $group: { _id: '$event', count: occupiedSeats } },
         ])
       : Promise.resolve([]),
   ]);

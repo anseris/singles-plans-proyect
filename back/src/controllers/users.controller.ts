@@ -38,6 +38,7 @@ interface PublicUser {
   isBlockedByMe: boolean;
   isReportedByMe: boolean;
   maritalStatus?: string;
+  phone?: string;
   occupation?: string;
   socialLinks?: PublicSocialLinks;
   groups: PublicGroup[];
@@ -53,7 +54,7 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
 
     const user = await User.findOne({ _id: id, deactivatedAt: null })
       .select(
-        'name avatarUrl location aboutMe interests showGroups showMaritalStatus showSocialLinks showOccupation showInterests maritalStatus occupation createdAt contactPermission facebookUrl instagramUrl twitterUrl linkedinUrl',
+        'name avatarUrl location aboutMe interests showGroups showMaritalStatus showSocialLinks showOccupation phone showPhone showInterests maritalStatus occupation createdAt contactPermission facebookUrl instagramUrl twitterUrl linkedinUrl',
       )
       .lean();
     if (!user) {
@@ -102,6 +103,9 @@ export async function getPublicUser(req: AuthenticatedRequest, res: Response, ne
       result.maritalStatus = user.maritalStatus;
     }
 
+    if (req.auth && !isBlockedByMe && !isReportedByMe && user.showPhone && user.phone) {
+      result.phone = user.phone;
+    }
     if (user.showOccupation && user.occupation && user.occupation !== 'prefiero-no-decirlo') {
       result.occupation = user.occupation;
     }

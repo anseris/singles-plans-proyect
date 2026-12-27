@@ -34,7 +34,7 @@ async function welcome(req: AuthenticatedRequest, res: Response) {
     const body = req.body;
     const field = Object.keys(body ?? {})[0];
     if (!field || Object.keys(body).length !== 1 ||
-        (field !== 'guide' && field !== 'introduce') || typeof body[field] !== 'boolean') {
+        (field !== 'guide' && (event || field !== 'introduce')) || typeof body[field] !== 'boolean') {
       return res.status(400).json({ message: 'Elige una sola preferencia de bienvenida.' });
     }
     const change = { $set: field === 'guide'
@@ -56,13 +56,11 @@ async function welcome(req: AuthenticatedRequest, res: Response) {
   const organizer = host && !blocked.has(String(host.createdBy))
     ? await User.findOne({ _id: host.createdBy, deactivatedAt: null }).select('name').lean()
     : null;
-  const introduce = own.introductionOptIn === true;
+  const introduce = !event && own.introductionOptIn === true;
   let introductions: string[] = [];
   if (introduce) {
     const optedIn = { status: 'active' as const, introductionOptIn: true };
-    const people = event
-      ? await Enrollment.distinct('user', { ...optedIn, event: id })
-      : await TripBooking.distinct('user', { ...optedIn, trip: id });
+    const people = await TripBooking.distinct('user', { ...optedIn, trip: id });
     const visible = people.filter(user => String(user) !== me && !blocked.has(String(user)));
     const profiles = await User.find({ _id: { $in: visible }, deactivatedAt: null })
       .select('name -_id').sort({ name: 1 }).lean();

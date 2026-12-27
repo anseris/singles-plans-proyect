@@ -15,6 +15,9 @@ Envía JSON con `Content-Type: application/json`. Para una inscripción ordinari
 }
 ```
 
+- `guestCount` indica el número entero de invitados, desde cero. Si se omite vale cero. La reserva ocupa una plaza por invitado más la del titular y respeta las ofertas de la lista de espera. La baja libera la reserva completa.
+- `chatOptIn` es un booleano que por defecto vale `true`. Si vale `false`, la inscripción no da acceso al chat ni a sus avisos. Desactivar el chat del evento impide el acceso a todos. Solo el titular recibe sus dos preferencias en el detalle del evento.
+- En `GET /api/events/:id/attendees`, cada inscripción activa visible con invitados incluye `guestCount`. El listado no expone la preferencia del chat.
 - Solo el booleano `true` activa `joinGroup`.
 - Para aceptar una oferta de lista de espera, añade `offerId` con el identificador vigente de la cuenta para ese evento. Si no tienes oferta, omite el campo. Esta operación no añade a la lista de espera.
 - Cada `questionId` debe corresponder a una pregunta del evento y aparecer como máximo una vez. El evento admite hasta cinco preguntas. Omitir `answers` o enviar `null` equivale a enviar una lista vacía.

@@ -116,6 +116,8 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly showGroups = signal(false);
   readonly showMaritalStatus = signal(false);
   readonly showSocialLinks = signal(false);
+  readonly phone = signal('');
+  readonly showPhone = signal(false);
   readonly showOccupation = signal(false);
   readonly showInterests = signal(true);
   readonly birthDate = signal('');
@@ -208,6 +210,8 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.showGroups.set(current.showGroups ?? false);
       this.showMaritalStatus.set(current.showMaritalStatus ?? false);
       this.showSocialLinks.set(current.showSocialLinks ?? false);
+      this.phone.set(current.phone ?? '');
+      this.showPhone.set(current.showPhone ?? false);
       this.showOccupation.set(current.showOccupation ?? false);
       this.showInterests.set(current.showInterests ?? true);
       this.birthDate.set(current.birthDate ?? '');
@@ -579,6 +583,8 @@ export class SettingsPage implements OnInit, OnDestroy {
         showGroups: this.showGroups(),
         showMaritalStatus: this.showMaritalStatus(),
         showSocialLinks: this.showSocialLinks(),
+        phone: this.phone().trim(),
+        showPhone: !!this.phone().trim() && this.showPhone(),
         showOccupation: this.showOccupation(),
         showInterests: this.showInterests(),
         birthDate: this.birthDate(),

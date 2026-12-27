@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiDialog } from '../../design-system';
 import { visibleTicks } from '../../../core/visible-polling';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -15,7 +16,7 @@ interface Welcome {
 
 @Component({
   selector: 'app-first-time',
-  imports: [RouterLink],
+  imports: [RouterLink, UiDialog],
   templateUrl: './first-time.html',
   styleUrl: './first-time.scss',
 })
@@ -26,6 +27,7 @@ export class FirstTime {
   readonly state = signal<Welcome | null>(null);
   readonly error = signal('');
   readonly saving = signal(false);
+  readonly instructionsOpen = signal(false);
   private readonly http = inject(HttpClient);
   private revision = 0;
 
@@ -34,6 +36,7 @@ export class FirstTime {
       const account = this.user()?.id;
       this.kind();
       this.planId();
+      this.instructionsOpen.set(false);
       this.state.set(null);
       this.error.set('');
       this.saving.set(false);

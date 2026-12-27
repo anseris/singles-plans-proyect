@@ -101,7 +101,7 @@
         [class.active]="activeTab() === 'active'"
         (click)="activeTab.set('active')"
       >
-        Asistentes <span>{{ activeAttendees().length }}</span>
+        Asistentes <span>{{ activeAttendees().length + guestTotal() }}</span>
       </button>
       <button
         id="attendees-cancelled-tab"
@@ -146,6 +146,9 @@
         <div class="attendees-summary">
           @if (activeTab() === 'active') {
             Inscripciones activas · {{ activeAttendees().length }}
+            @if (guestTotal()) {
+              · {{ guestTotal() }} {{ guestTotal() === 1 ? 'invitado' : 'invitados' }}
+            }
           } @else if (activeTab() === 'absent') {
             Ausencias confirmadas · {{ absences().length }}
           } @else if (activeTab() === 'waiting') {
@@ -165,6 +168,15 @@
               />
               <span class="attendee-name">
                 <span class="person-name">{{ attendee.name || 'Usuario de Plandeando' }}</span>
+                @if (attendee.isNewToGroup) {
+                  <span class="organizer-attendee newcomer">Es nuevo</span>
+                }
+                @if (attendee.familiarFace) {
+                  <span class="organizer-attendee familiar">Cara conocida</span>
+                }
+                @if (attendee.status === 'active' && attendee.guestCount) {
+                  <span class="organizer-attendee">+{{ attendee.guestCount }} {{ attendee.guestCount === 1 ? 'invitado' : 'invitados' }}</span>
+                }
                 @if (attendee.isOrganizer) { <span class="organizer-attendee">Organizador</span> }
                 @if (attendee.isCoorganizer) {
                   <span class="organizer-attendee coorganizer">Coorganizador</span>
