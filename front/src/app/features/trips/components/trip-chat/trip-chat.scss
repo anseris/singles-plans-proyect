@@ -1,0 +1,31 @@
+:host {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid rgb(16 53 56 / 8%);
+  border-radius: 20px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+summary { cursor: pointer; font-weight: 700; }
+li { margin-block: 8px; }
+p { margin: 0; }
+.history {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  height: min(45dvh, 420px);
+  overflow: auto;
+}
+article {
+  align-self: flex-start;
+  max-width: 88%;
+  background: #f0f3f5;
+  padding: 12px;
+  border-radius: 14px;
+  &.mine { align-self: flex-end; background: var(--brand-soft); }
+  small { margin-left: 10px; }
+  p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+form { display: flex; gap: 8px; margin-top: 12px; }
+input { flex: 1; min-width: 0; padding: 10px; border: 1px solid #aebbbe; border-radius: 10px; }

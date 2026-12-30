@@ -584,3 +584,22 @@
     </div>
   }
 </section>
+
+@if (chatPrompt()) {
+  <p-dialog header="¿Quieres participar en el chat del viaje?" [visible]="true" [modal]="true"
+    (visibleChange)="chatPrompt.set($event)">
+    <label class="chat-choice">
+      <input type="checkbox" role="switch" aria-label="Participar en el chat del viaje"
+        aria-describedby="chat-note" [checked]="chatOptIn()" (change)="chatOptIn.set(!chatOptIn())" />
+      {{ chatOptIn() ? 'Sí' : 'No' }}
+    </label>
+    <p id="chat-note" aria-live="polite">
+      @if (chatOptIn()) {
+        Cuando se confirme tu reserva, los demás participantes del chat podrán ver que asistes al viaje y podrás comunicarte con ellos.
+      } @else {
+        No aparecerás en la lista del chat, no podrás ver quién participa ni comunicarte con los demás viajeros por este chat.
+      }
+    </p>
+    <p-button [label]="paymentMethod() === 'form' ? 'Enviar formulario' : 'Continuar al pago'" (onClick)="continueBooking()" />
+  </p-dialog>
+}

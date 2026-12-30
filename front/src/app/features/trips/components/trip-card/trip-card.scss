@@ -1,3 +1,5 @@
+@use '../../full-stamp';
+
 :host {
   display: block;
   height: 100%;
@@ -84,13 +86,6 @@
   margin-top: 10px;
   font-size: 13px;
   font-weight: 700;
-
-  strong {
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--night);
-    color: white;
-  }
 
   a {
     color: var(--night);

@@ -52,6 +52,9 @@
         } @else {
           <span aria-hidden="true"><i class="pi pi-send"></i></span>
         }
+        @if (isTripFull(item)) {
+          <strong class="trip-full-stamp">Completo</strong>
+        }
         @if (item.category) {
           <span class="trip-detail-category">{{ item.category }}</span>
         }
@@ -197,9 +200,6 @@
 
     <div class="trip-detail-layout">
       <div class="trip-detail-main">
-        @if (booking()?.status === 'active' && !canOpenWall()) {
-          <app-first-time kind="trips" [planId]="item._id" />
-        }
         @if (tabs().length) {
           <section class="trip-tabs-panel">
             <div class="trip-tabs" role="tablist" aria-label="Información del viaje">
@@ -466,7 +466,8 @@
         }
       </div>
 
-      <aside class="trip-booking-card" aria-label="Resumen de la reserva">
+      <div class="trip-sidebar">
+      <aside #reservationCard class="trip-booking-card" [class.has-booking]="!!booking()" aria-label="Resumen de la reserva" tabindex="-1">
         <p class="eyebrow">TU RESERVA</p>
 
         @if (mine.error()) {
@@ -481,7 +482,12 @@
             }}
           </p>
           <strong>{{ formatPrice(booked.totalPrice) }}</strong>
-          <p-button label="Cancelar reserva" severity="danger" (onClick)="cancelOpen.set(true)" />
+          <app-booking-actions [tripId]="item._id" [reservationId]="booked._id" [coordinator]="!!item.coordinator" />
+          <div class="trip-cancel-action">
+            <button type="button" class="sp-button sp-button-danger sp-button-block" (click)="cancelOpen.set(true)">
+              <i class="pi pi-times-circle" aria-hidden="true"></i>Cancelar reserva
+            </button>
+          </div>
         } @else if (isClosed(item)) {
           <strong>{{ departureLabel(item) }}</strong>
         } @else {
@@ -553,12 +559,16 @@
           </app-waitlist>
         }
       </aside>
+      @if (booking()?.status === 'active') {
+        <app-trip-chat [tripId]="item._id" [enabled]="booking()?.chatOptIn === true" />
+      }
+      </div>
     </div>
 
     <div class="trip-price-dock">
       @if (booking(); as booked) {
         <strong>{{ formatPrice(booked.totalPrice) }}</strong>
-        <p-button label="Cancelar reserva" severity="danger" (onClick)="cancelOpen.set(true)" />
+        <p-button label="Ver mi reserva" (onClick)="reservationCard.focus(); reservationCard.scrollIntoView({ block: 'center' })" />
       } @else if (isClosed(item)) {
         <strong>{{ departureLabel(item) }}</strong>
       } @else if (!mine.isLoading() && !mine.error()) {

@@ -3,6 +3,7 @@ import localeEs from '@angular/common/locales/es';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
+import { of } from 'rxjs';
 import type { EventItem } from '../../models/event.model';
 import { TripsService } from '../../../trips/data-access/trips.service';
 import type { TripItem } from '../../../trips/models/trip.model';
@@ -175,7 +176,7 @@ describe('EventsPage', () => {
     expect(fixture.nativeElement.querySelector('.event-share-email input')).not.toBeNull();
   });
 
-  it('muestra reservas y favoritos de viajes, filtra y comparte el viaje seleccionado', () => {
+  it('separa los viajes por periodo y conserva los favoritos del resumen', async () => {
     const trip: TripItem = {
       _id: 'trip-1', title: 'Viaje de prueba', description: 'Prueba', category: 'Naturaleza',
       destination: 'Destino', startsAt: '2030-01-01T10:00:00Z', endsAt: '2030-01-02T10:00:00Z',
@@ -194,6 +195,19 @@ describe('EventsPage', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[aria-label="Vistas de viajes"] button');
+    expect(Array.from(tabs, tab => tab.textContent?.trim())).toEqual([
+      'Próximos viajes', 'Viajes a los que asistiré', 'Viajes a los que he asistido',
+    ]);
+    fixture.componentRef.setInput('travelerId', 'user-1');
+    TestBed.inject(TripsService).myTrips = period => of([{ ...trip, title: period }]);
+    for (const [index, title] of ['Viaje de prueba', 'upcoming', 'past'].entries()) {
+      tabs[index].click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(root.querySelector('.trip-card h3')?.textContent).toBe(title);
+    }
     expect(root.querySelector('.trip-summary-cards a')?.getAttribute('href')).toBe('/cuenta/reservas');
     expect(root.querySelector('.trip-summary-cards a')?.textContent).toContain('2');
     const favoriteCard = root.querySelector<HTMLButtonElement>('.trip-summary-cards button')!;

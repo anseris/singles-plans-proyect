@@ -114,6 +114,7 @@ const tripSchema = new Schema(
       select: false, default: undefined,
     },
     publication: { type: String, enum: publications, default: 'published', required: true },
+    chatSequence: { type: Number, select: false },
     operation: { type: String, enum: operations },
     modality: { type: String, trim: true, maxlength: 100 },
     origin: { type: String, trim: true, maxlength: 160 },

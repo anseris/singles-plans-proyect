@@ -40,6 +40,19 @@ async function withAvailability<T extends { _id: mongoose.Types.ObjectId; capaci
   });
 }
 
+export async function listMyTrips(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const past = req.query['period'] === 'past';
+  const ids = await TripBooking.distinct('trip', { user: req.auth!.userId, status: 'active' });
+  const now = new Date();
+  const trips = await Trip.find({
+    ...published,
+    _id: { $in: ids },
+    operation: { $ne: 'cancelled' },
+    endsAt: past ? { $lte: now } : { $gt: now },
+  }).select('-createdBy').sort({ startsAt: past ? -1 : 1 }).lean();
+  res.json(await withAvailability(trips));
+}
+
 export async function listPublicTrips(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const trips = await Trip.find({ ...published, startsAt: { $gte: new Date() } })

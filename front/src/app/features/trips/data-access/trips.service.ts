@@ -6,7 +6,14 @@ import { Subject, merge, switchMap, tap, timer } from 'rxjs';
 import type { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 
+interface TripRoom {
+  participants: { id: string; name: string; mine: boolean }[];
+  messages: { _id: string; content: string; createdAt: string; sender: string }[];
+}
+
 interface MyBooking {
+  _id: string;
+  chatOptIn?: boolean;
   trip: string;
   status: 'active' | 'pre_reserved';
   updatedAt: string;
@@ -61,6 +68,20 @@ export class TripsService {
         switchMap(() => this.http.get<MyBooking[]>('/api/trips/mine/bookings')),
       )),
   });
+
+  tripChat(id: string, messages: boolean) {
+    return this.http.get<TripRoom>('/api/trips/' + encodeURIComponent(id) + '/chat', {
+      params: { messages: messages ? '1' : '0' },
+    });
+  }
+
+  sendTripMessage(id: string, content: string) {
+    return this.http.post('/api/trips/' + encodeURIComponent(id) + '/chat', { content }, { responseType: 'text' });
+  }
+
+  contactOrganizer(id: string, message: string) {
+    return this.http.post('/api/trips/' + encodeURIComponent(id) + '/contact', { message });
+  }
 
   bookingFor(id: string) {
     return this.mine.hasValue() ? this.mine.value().find((b) => b.trip === id) : undefined;
@@ -128,6 +149,10 @@ export class TripsService {
         encodeURIComponent(documentId),
       { responseType: 'blob' },
     );
+  }
+
+  myTrips(period: 'upcoming' | 'past'): Observable<TripItem[]> {
+    return this.http.get<TripItem[]>('/api/trips/mine/trips', { params: { period } });
   }
 
   listPublic(): Observable<TripItem[]> {

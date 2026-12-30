@@ -11,6 +11,7 @@
   [authenticated]="!!vm.user()"
   [events]="vm.visibleEvents()"
   [filteredEvents]="vm.filteredEvents()"
+  [travelerId]="vm.user()?.id"
   [trips]="vm.trips()"
   [filteredTrips]="vm.filteredTrips()"
   [favoriteTrips]="favoriteTrips.hasValue() ? favoriteTrips.value() : []"

@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import assert from 'node:assert/strict';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,6 +8,7 @@ import { api, createTestUser, setupTestApi, teardownTestApi, tokenFor } from './
 import { taskNotices } from '../src/services/trip-tasks.js';
 import { Trip } from '../src/models/trip.model.js';
 import { TripBooking } from '../src/models/trip-booking.model.js';
+import { TripChatMessage } from '../src/models/trip-chat-message.model.js';
 
 let directory = '';
 
@@ -168,7 +170,15 @@ test('el panel del viajero es privado y centraliza pagos, bonos, documentos y co
   assert.equal(publicTrip.body.coordinatorContact, undefined);
   assert.equal(JSON.stringify((await api('/api/trips')).body).includes('coordina@example.test'), false);
 
+  const upcoming = '/api/trips/mine/trips?period=upcoming';
+  const past = '/api/trips/mine/trips?period=past';
+  const auth = { token: tokenFor(owner) };
+  assert.equal((await api(upcoming)).status, 401);
+  assert.deepEqual((await api(upcoming, auth)).body, []);
   await TripBooking.updateOne({ _id: booking._id }, { status: 'active', paidAt: new Date() });
+  assert.equal((await api(upcoming, auth)).body[0]._id, String(trip._id));
+  assert.deepEqual((await api(upcoming, { token: tokenFor(other) })).body, []);
+  assert.deepEqual((await api(past, auth)).body, []);
   assert.equal((await api(panel, { token: tokenFor(owner) })).body.payment.status, 'paid');
 
   assert.equal((await api(`${adminPath}/${created.body.id}`, { method: 'DELETE', token: tokenFor(owner) })).status, 403);
@@ -176,6 +186,100 @@ test('el panel del viajero es privado y centraliza pagos, bonos, documentos y co
   assert.equal((await readdir(directory)).length, 0);
   assert.equal((await api(file, { token: tokenFor(owner) })).status, 404);
 
+  await Trip.updateOne({ _id: trip._id }, { startsAt: new Date(0), endsAt: new Date(86400000) });
+  assert.deepEqual((await api(upcoming, auth)).body, []);
+  assert.equal((await api(past, auth)).body[0]._id, String(trip._id));
   await TripBooking.updateOne({ _id: booking._id }, { status: 'cancelled' });
+  assert.deepEqual((await api(past, auth)).body, []);
   assert.equal((await api(panel, { token: tokenFor(owner) })).status, 404);
+});
+
+test('el chat del viaje exige reserva confirmada y consentimiento para leer y escribir', async () => {
+  const owner = await createTestUser();
+  const other = await createTestUser();
+  const admin = await createTestUser({ role: 'admin' });
+  const trip = await Trip.create({
+    title: 'Salida de prueba', description: 'Prueba', destination: 'Destino', days: 2,
+    startsAt: new Date(Date.now() + 864e5), endsAt: new Date(Date.now() + 1728e5),
+    capacity: 5, price: 100, createdBy: admin._id,
+  });
+  const data = {
+    trip: trip._id, paymentMethod: 'form', acceptedTerms: true,
+    basePrice: 100, insuranceTotal: 0, busTotal: 0, totalPrice: 100,
+    personalData: { fullName: 'Prueba', email: 'test@example.test', phone: '600000000',
+      documentId: 'DOC-PRUEBA', birthDate: new Date('1990-01-01') },
+  };
+  const a = await TripBooking.create({ ...data, user: owner._id, status: 'active' });
+  const b = await TripBooking.create({ ...data, user: other._id, status: 'pre_reserved' });
+  const path = '/api/trips/' + trip._id + '/chat';
+  const token = tokenFor(owner);
+  const second = tokenFor(other);
+  const send = (token: string) => api(path, { token, method: 'POST', body: { content: 'Hola' } });
+  assert.equal((await api(path)).status, 401);
+  assert.equal((await api(path, { token })).status, 404);
+  assert.equal((await send(token)).status, 404);
+  await TripBooking.updateMany({ trip: trip._id }, { chatOptIn: true });
+  assert.equal((await api(path, { token: second })).status, 404);
+  assert.equal((await api(path, { token })).body.participants.length, 1);
+  await TripBooking.updateOne({ _id: b._id }, { status: 'active' });
+  // Las instalaciones anteriores mantienen este índice y pueden tener un mensaje sin secuencia.
+  await TripChatMessage.collection.createIndex({ trip: 1, sequence: -1 }, { unique: true });
+  const legacy = { trip: trip._id, sender: other._id, content: 'Anterior', createdAt: new Date() };
+  await TripChatMessage.collection.insertMany([legacy, { ...legacy, sequence: 8 }]);
+  assert.equal((await send(second)).status, 201);
+  const simultaneous = await Promise.all([send(second), send(second)]);
+  assert.deepEqual(simultaneous.map(result => result.status), [201, 201]);
+  const rows = await TripChatMessage.collection.find({ trip: trip._id, content: 'Hola' }).sort({ sequence: 1 }).toArray();
+  assert.deepEqual(rows.map(row => row['sequence']), [9, 10, 11]);
+  const read = async () => (await api(path + '?messages=1', { token })).body;
+  const room = await read();
+  assert.equal(room.participants.length, 2);
+  assert.equal(room.messages[0].content, 'Hola');
+  assert.equal(JSON.stringify(room).includes('test@example.test'), false);
+  await Trip.updateOne({ _id: trip._id }, { startsAt: new Date(0), endsAt: new Date(86400000) });
+  assert.equal((await read()).participants.length, 2);
+  await TripBooking.updateOne({ _id: b._id }, { status: 'cancelled' });
+  assert.equal((await send(second)).status, 404);
+  assert.deepEqual((await read()).messages, []);
+  assert.equal((await read()).participants.length, 1);
+});
+
+test('la consulta se envía al administrador y solo desde una reserva propia', async t => {
+  const owner = await createTestUser();
+  const other = await createTestUser();
+  const admin = await createTestUser({ role: 'admin' });
+  const trip = await Trip.create({
+    title: 'Salida de prueba', description: 'Prueba', destination: 'Destino', days: 2,
+    startsAt: new Date(Date.now() + 864e5), endsAt: new Date(Date.now() + 1728e5),
+    capacity: 5, price: 100, createdBy: admin._id,
+  });
+  const data = {
+    trip: trip._id, paymentMethod: 'form', acceptedTerms: true,
+    basePrice: 100, insuranceTotal: 0, busTotal: 0, totalPrice: 100,
+    personalData: { fullName: 'Prueba', email: 'test@example.test', phone: '600000000',
+      documentId: 'DOC-PRUEBA', birthDate: new Date('1990-01-01') },
+  };
+  const a = await TripBooking.create({ ...data, user: owner._id, status: 'active' });
+  const previous = process.env;
+  process.env = { ...previous, ADMIN_EMAIL: 'admin@example.test', SMTP_HOST: 'test.invalid',
+    SMTP_USER: 'test', SMTP_PASSWORD: 'test', SMTP_FROM: 'test@example.test', SMTP_PORT: '587' };
+  t.after(() => { process.env = previous; });
+  const sent: string[] = [];
+  t.mock.method(nodemailer, 'createTransport', () => ({
+    async sendMail(mail: { to: { address: string }; text: string }) {
+      assert.equal(mail.to.address, 'admin@example.test');
+      sent.push(mail.text);
+    },
+  }));
+  const send = (token: string, message = 'Consulta de prueba') => api('/api/trips/' + trip._id + '/contact',
+    { method: 'POST', token, body: { message, to: 'otro@example.test' } });
+  assert.equal((await send(tokenFor(other))).status, 404);
+  assert.equal((await send(tokenFor(owner), '  ')).status, 400);
+  assert.equal((await send(tokenFor(owner))).status, 200);
+  assert.equal((await send(tokenFor(owner))).status, 429);
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].includes('Consulta de prueba'));
+  assert.ok(sent[0].includes(String(a._id)));
+  assert.ok(sent[0].includes(owner.email));
+  assert.equal((await TripBooking.findById(a._id))?.updatedAt.getTime(), a.updatedAt.getTime());
 });

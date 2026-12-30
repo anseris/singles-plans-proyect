@@ -1,3 +1,4 @@
+import { TripChatMessage } from '../models/trip-chat-message.model.js';
 import { EventChatMessage } from '../models/event-chat-message.model.js';
 import { SupportTicket } from '../models/support-ticket.model.js';
 import { Waitlist } from '../models/waitlist.model.js';
@@ -61,6 +62,7 @@ export async function connectDatabase(): Promise<void> {
     'enrollments',
     'chatconversations',
     'chatmessages',
+    'tripchatmessages',
     'eventchatmessages',
     'spontaneousplans',
     'spontaneousplanenrollments',
@@ -93,6 +95,7 @@ export async function connectDatabase(): Promise<void> {
     Enrollment.createIndexes(),
     ChatConversation.createIndexes(),
     ChatMessage.createIndexes(),
+    TripChatMessage.createIndexes(),
     EventChatMessage.createIndexes(),
     SpontaneousPlan.createIndexes(),
     SpontaneousPlanEnrollment.createIndexes(),

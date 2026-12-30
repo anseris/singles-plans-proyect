@@ -76,6 +76,11 @@ export function departureLabel(trip: Pick<TripItem, 'operation'>) {
   return trip.operation ? operationLabels[trip.operation] : '';
 }
 
+export function isTripFull(trip: TripItem) {
+  const { availableSeats, capacity, bookedCount } = trip;
+  return !isClosed(trip) && (availableSeats ?? capacity - (bookedCount ?? 0)) <= 0;
+}
+
 export function isClosed(trip: Pick<TripItem, 'operation'>) {
   return trip.operation === 'cancelled' || trip.operation === 'closed';
 }
@@ -142,6 +147,7 @@ export interface TripBookingInput {
   busStopIndex: number | null;
   roomType?: TripRoomType | null;
   roomPreference?: string;
+  chatOptIn: boolean;
   acceptedTerms: boolean;
 }
 

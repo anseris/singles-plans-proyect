@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SinglesPlansFacade } from '../../../../core/application/singles-plans.facade';
-import { UiButton, UiCheckbox, UiInputText } from '../../../../shared/design-system';
+import { UiButton, UiDialog, UiCheckbox, UiInputText } from '../../../../shared/design-system';
 import { TripPayment } from '../../components/trip-payment/trip-payment';
 import { TripsService } from '../../data-access/trips.service';
 import type {
@@ -53,7 +53,7 @@ function emptyPersonalData(): TripBookingPersonalData {
 
 @Component({
   selector: 'app-trip-booking',
-  imports: [TripPayment, FormsModule, RouterLink, UiButton, UiCheckbox, UiInputText],
+  imports: [TripPayment, FormsModule, RouterLink, UiButton, UiDialog, UiCheckbox, UiInputText],
   templateUrl: './trip-booking.html',
   styleUrl: './trip-booking.scss',
 })
@@ -75,11 +75,13 @@ export class TripBookingPage implements OnInit {
     () => this.paymentMethod() !== null && this.paymentMethod() !== 'form',
   );
   readonly submitLabel = computed(() => {
-    if (this.payNow()) return 'Simular pago';
+    if (this.payNow()) return 'Confirmar reserva';
     return this.paymentMethod() === 'form' ? 'Enviar formulario' : 'Confirmar';
   });
   readonly formNotice =
     'Tu plaza quedará prerreservada. En menos de 48 horas nos pondremos en contacto contigo para darte las instrucciones de pago. La reserva solo se confirmará cuando realices el pago.';
+  readonly chatPrompt = signal(false);
+  readonly chatOptIn = signal(false);
   readonly acceptedTerms = signal(false);
   readonly termsTouched = signal(false);
   readonly submitting = signal(false);
@@ -260,6 +262,13 @@ export class TripBookingPage implements OnInit {
 
     this.loginRequired.set(false);
     this.submitError.set('');
+    this.chatPrompt.set(true);
+  }
+
+  async continueBooking(): Promise<void> {
+    const paymentMethod = this.paymentMethod();
+    if (!paymentMethod || !this.chatPrompt()) return;
+    this.chatPrompt.set(false);
     if (paymentMethod === 'form') {
       await this.saveBooking(paymentMethod);
     } else {
@@ -288,6 +297,7 @@ export class TripBookingPage implements OnInit {
           busStopIndex: this.selectedBusStop() ? this.busStopIndex() : null,
           roomType: this.roomingEnabled() ? this.roomType() : null,
           roomPreference: this.roomingEnabled() ? this.roomPreference().trim() : '',
+          chatOptIn: this.chatOptIn(),
           acceptedTerms: this.acceptedTerms(),
         }),
       );

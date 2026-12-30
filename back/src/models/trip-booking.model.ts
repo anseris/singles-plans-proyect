@@ -93,6 +93,8 @@ const tripBookingSchema = new Schema(
       enum: ['simulated_card', 'simulated_bizum', 'form'],
       required: true,
     },
+    chatOptIn: { type: Boolean, default: false },
+    organizerContactAt: { type: Date, select: false },
     acceptedTerms: { type: Boolean, required: true },
   },
   { timestamps: true },

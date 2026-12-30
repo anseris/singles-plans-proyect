@@ -206,8 +206,10 @@
     }
     @if (activeSection() === 'trips' && authenticated()) {
       <div class="event-view-tabs" role="tablist" aria-label="Vistas de viajes">
-        <button type="button" role="tab" [attr.aria-selected]="tripView() === 'all'" [class.active]="tripView() === 'all'" (click)="tripView.set('all')">Todos los viajes</button>
-        <button type="button" role="tab" [attr.aria-selected]="tripView() === 'favorites'" [class.active]="tripView() === 'favorites'" (click)="tripView.set('favorites')">Viajes favoritos <span>{{ favoriteTrips().length }}</span></button>
+        @for (tab of tripTabs; track tab.view) {
+          <button type="button" role="tab" [attr.aria-selected]="tripView() === tab.view"
+            [class.active]="tripView() === tab.view" (click)="tripView.set(tab.view)">{{ tab.label }}</button>
+        }
       </div>
     }
     @if (activeSection() === 'trips' && favoriteTripsError()) {
@@ -293,7 +295,7 @@
         >{{ activeSection() === 'trips' && !adminView() ? visibleTrips().length : filteredEvents().length }}
         {{
           activeSection() === 'trips'
-            ? (tripView() === 'favorites' ? 'viajes favoritos' : 'viajes disponibles')
+            ? (tripView() === 'favorites' ? 'viajes favoritos' : tripView() === 'past' ? 'viajes realizados' : tripView() === 'upcoming' ? 'viajes confirmados' : 'viajes disponibles')
             : eventListView() === 'suggested'
             ? 'sugerencias para ti'
             : eventListView() === 'saved'
@@ -332,13 +334,22 @@
     @if (notice()) {
       <div class="alert success"><i class="pi pi-check-circle"></i>{{ notice() }}</div>
     }
-    @if (loading() || (activeSection() === 'trips' && tripView() === 'favorites' && favoriteTripsLoading())) {
+    @if (loading() || personalTrips.isLoading() || (activeSection() === 'trips' && tripView() === 'favorites' && favoriteTripsLoading())) {
       <div class="plan-grid">
         <div class="empty-state">
           <i class="pi pi-spin pi-spinner"></i>
           <p>{{ activeSection() === 'events' ? 'Buscando eventos...' : 'Buscando viajes...' }}</p>
         </div>
       </div>
+    } @else if (personalTrips.error()) {
+      <div class="alert error" role="alert">No se pudieron cargar tus viajes.
+        <button type="button" (click)="personalTrips.reload()">Reintentar</button>
+      </div>
+    } @else if (!tripCatalog().length && (tripView() === 'past' || tripView() === 'upcoming')) {
+      <div class="plan-grid"><div class="empty-state">
+        <h3>{{ tripView() === 'past' ? 'Todavía no has realizado ningún viaje' : 'No tienes viajes confirmados' }}</h3>
+        <button class="outline-button" type="button" (click)="tripView.set('all')">Ver próximos viajes</button>
+      </div></div>
     } @else if (activeSection() === 'trips' && tripView() === 'favorites' && !favoriteTrips().length && !favoriteTripsError()) {
       <div class="plan-grid"><div class="empty-state"><i class="pi pi-heart"></i><h3>No tienes viajes favoritos</h3><p>Pulsa el corazón de un viaje para guardarlo aquí.</p></div></div>
     } @else if ((activeSection() === 'trips' && !adminView() ? tripCatalog().length : events().length) === 0) {

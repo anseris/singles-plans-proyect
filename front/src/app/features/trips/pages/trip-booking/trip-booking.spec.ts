@@ -83,6 +83,7 @@ describe('Preferencias de habitación en la inscripción', () => {
     fixture.detectChanges();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     await page.submit();
+    await page.continueBooking();
     fixture.detectChanges();
 
     expect(book).toHaveBeenCalledWith(
@@ -211,6 +212,19 @@ describe('Forma de pago de la inscripción', () => {
       vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
       await page.submit();
       fixture.detectChanges();
+      expect(page.chatPrompt()).toBe(true);
+      expect(book).not.toHaveBeenCalled();
+      expect(page.chatOptIn()).toBe(false);
+      const toggle = root.querySelector<HTMLInputElement>('dialog input[role="switch"]')!;
+      expect(toggle.checked).toBe(false);
+      expect(root.querySelector('#chat-note')?.textContent).toContain('No aparecerás');
+      if (method !== 'form') {
+        toggle.click();
+        fixture.detectChanges();
+        expect(root.querySelector('#chat-note')?.textContent).toContain('podrás comunicarte');
+      }
+      await page.continueBooking();
+      fixture.detectChanges();
       if (method !== 'form') {
         expect(book).not.toHaveBeenCalled();
         const click = (text: string) => {
@@ -223,6 +237,7 @@ describe('Forma de pago de la inscripción', () => {
         click('Volver');
         expect(book).not.toHaveBeenCalled();
         await page.submit();
+        await page.continueBooking();
         fixture.detectChanges();
         vi.useFakeTimers();
         try {
@@ -249,7 +264,7 @@ describe('Forma de pago de la inscripción', () => {
           vi.useRealTimers();
         }
       }
-      expect(book).toHaveBeenCalledWith('trip', expect.objectContaining({ paymentMethod: method }));
+      expect(book).toHaveBeenCalledWith('trip', expect.objectContaining({ paymentMethod: method, chatOptIn: method !== 'form' }));
       expect(root.textContent).toContain(method === 'form' ? 'menos de 48 horas' : 'ningún cargo');
       vi.restoreAllMocks();
     },

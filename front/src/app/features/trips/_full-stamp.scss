@@ -1,0 +1,18 @@
+.trip-full-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-11deg);
+  padding: 0.32em 0.62em;
+  border: 0.22em double currentColor;
+  border-radius: 0.12em;
+  background: rgb(255 249 231 / 95%);
+  box-shadow: 0 0 0 0.12em #fff9e7, 0 0.2em 0.5em rgb(0 0 0 / 28%);
+  color: #103f43;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+}

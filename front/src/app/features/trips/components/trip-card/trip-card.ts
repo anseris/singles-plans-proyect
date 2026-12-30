@@ -2,7 +2,7 @@ import { BookingBadge } from '../booking-badge/booking-badge';
 import { TripsService } from '../../data-access/trips.service';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { departureLabel, isClosed, type TripItem } from '../../models/trip.model';
+import { departureLabel, isTripFull, isClosed, type TripItem } from '../../models/trip.model';
 
 @Component({
   selector: 'app-trip-card',
@@ -11,15 +11,12 @@ import { departureLabel, isClosed, type TripItem } from '../../models/trip.model
   styleUrl: './trip-card.scss',
 })
 export class TripCard {
-  readonly departureLabel = departureLabel;
   readonly isClosed = isClosed;
+  readonly departureLabel = departureLabel;
+  readonly full = computed(() => isTripFull(this.trip()));
   private readonly trips = inject(TripsService);
   readonly booking = computed(() => this.trips.bookingFor(this.trip()._id));
   readonly trip = input.required<TripItem>();
-  readonly full = computed(() => {
-    const { availableSeats, capacity, bookedCount } = this.trip();
-    return (availableSeats ?? capacity - (bookedCount ?? 0)) <= 0;
-  });
   readonly isFavorite = input(false);
   readonly favoriteDisabled = input(false);
   readonly favoriteToggleRequested = output<TripItem>();

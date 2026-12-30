@@ -1,5 +1,7 @@
+import { rxResource } from '@angular/core/rxjs-interop';
+import { TripsService } from '../../../trips/data-access/trips.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, HostListener, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
@@ -54,7 +56,23 @@ export class EventsPage {
   readonly savingInterestTripId = input<string | null>(null);
   readonly recommendationNotice = input('');
   readonly showRecommendations = signal(true);
-  readonly tripView = signal<'all' | 'favorites'>('all');
+  readonly travelerId = input<string>();
+  readonly tripTabs = [
+    { view: 'all', label: 'Próximos viajes' },
+    { view: 'upcoming', label: 'Viajes a los que asistiré' },
+    { view: 'past', label: 'Viajes a los que he asistido' },
+  ] as const;
+  readonly tripView = signal<'all' | 'favorites' | 'upcoming' | 'past'>('all');
+  private readonly tripsApi = inject(TripsService);
+  readonly personalTrips = rxResource({
+    params: () => {
+      const period = this.tripView();
+      const id = this.travelerId();
+      if (!id || this.activeSection() !== 'trips' || period === 'all' || period === 'favorites') return undefined;
+      return { id, period } as const;
+    },
+    stream: ({ params }) => this.tripsApi.myTrips(params.period),
+  });
   readonly favoriteTripIds = computed(() => new Set(this.favoriteTrips().map((trip) => trip._id)));
   readonly loading = input.required<boolean>();
   readonly error = input.required<string>();
@@ -107,7 +125,11 @@ export class EventsPage {
   });
 
   readonly tripFiltersOpen = signal(false);
-  readonly tripCatalog = computed(() => this.tripView() === 'favorites' ? this.favoriteTrips() : this.trips());
+  readonly tripCatalog = computed(() => {
+    if (this.tripView() === 'all') return this.trips();
+    if (this.tripView() === 'favorites') return this.favoriteTrips();
+    return this.personalTrips.hasValue() ? this.personalTrips.value() : [];
+  });
   readonly tripLimits = computed(() => tripRangeLimits(this.tripCatalog()));
   private rangeFilters() {
     return linkedSignal<ReturnType<typeof tripRangeLimits>, TripFilters>({
@@ -123,11 +145,14 @@ export class EventsPage {
   readonly searchedTrips = computed(() => {
     if (this.tripView() === 'all') return this.filteredTrips();
     const query = this.searchTerm().trim().toLocaleLowerCase('es');
-    return this.favoriteTrips().filter((trip) =>
+    return this.tripCatalog().filter((trip) =>
       `${trip.title} ${trip.description} ${trip.destination}`.toLocaleLowerCase('es').includes(query),
     );
   });
-  readonly visibleTrips = computed(() => filterTrips(this.searchedTrips(), this.tripFilters()));
+  readonly visibleTrips = computed(() => {
+    const trips = filterTrips(this.searchedTrips(), this.tripFilters());
+    return this.tripView() === 'past' && this.tripFilters().sort === 'date' ? trips.reverse() : trips;
+  });
   readonly draftTripResultCount = computed(() =>
     filterTrips(this.searchedTrips(), this.tripDraftFilters()).length,
   );

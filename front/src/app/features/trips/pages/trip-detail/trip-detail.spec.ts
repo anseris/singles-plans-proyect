@@ -72,7 +72,8 @@ describe('TripDetailPage', () => {
             expressInterest: () => of(undefined),
             removeInterest: () => of(undefined),
             mine: { error: () => undefined, isLoading: () => false },
-            bookingFor: () => (booked ? { status: 'active', totalPrice: 250 } : undefined),
+            bookingFor: () => (booked ? { _id: 'reserva', status: 'active', totalPrice: 250 } : undefined),
+            contactOrganizer: vi.fn(() => of({ ok: true })),
             cancel: () => of({}),
           },
         },
@@ -101,6 +102,30 @@ describe('TripDetailPage', () => {
     expect(page.textContent).not.toContain('Apuntarme');
   });
 
+  it('abre las instrucciones y permite contactar desde la reserva', async () => {
+    const fixture = await render(sampleTrip, true);
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('app-first-time')).toBeNull();
+    const actions = root.querySelectorAll<HTMLButtonElement>('.trip-booking-card app-booking-actions button');
+    actions[0].click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('dialog li')).toHaveLength(3);
+    expect(root.querySelector('dialog a')?.getAttribute('href')).toBe('/cuenta/reservas/reserva');
+    root.querySelector<HTMLButtonElement>('dialog button')!.click();
+    fixture.detectChanges();
+    actions[1].click();
+    fixture.detectChanges();
+    const input = root.querySelector('textarea')!;
+    input.value = '¿Dónde quedamos?';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('dialog p-button button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(TripsService).contactOrganizer).toHaveBeenCalledWith('trip-1', input.value);
+    expect(root.textContent).toContain('Correo enviado');
+  });
+
   it('muestra la reserva y las condiciones antes de cancelar', async () => {
     const fixture = await render(
       { ...sampleTrip, cancellationPolicy: '<p>Hasta siete días antes</p>' },
@@ -111,7 +136,7 @@ describe('TripDetailPage', () => {
       'Ya estás apuntado',
     );
     expect(root.textContent).not.toContain('Apuntarme');
-    root.querySelector<HTMLButtonElement>('.trip-booking-card button')!.click();
+    root.querySelector<HTMLButtonElement>('.trip-booking-card .sp-button-danger')!.click();
     fixture.detectChanges();
     expect(root.querySelector('[role="dialog"]')?.textContent).toContain('Hasta siete días antes');
     expect(fixture.componentInstance.cancelled()).toBe(false);
@@ -152,6 +177,7 @@ describe('TripDetailPage', () => {
     const fixture = await render({ ...sampleTrip, availableSeats: 0 });
     const text = fixture.nativeElement.querySelector('.trip-summary').textContent as string;
 
+    expect(fixture.nativeElement.querySelector('.trip-hero-media .trip-full-stamp')?.textContent).toBe('Completo');
     expect(text).toContain('Completo · 12 plazas');
     expect(text).toContain('Transporte no incluido');
     expect(text).toContain('no tiene condiciones de cancelación publicadas');

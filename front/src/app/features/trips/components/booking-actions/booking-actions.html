@@ -1,0 +1,29 @@
+<p-button label="Ver instrucciones" icon="pi pi-book" severity="secondary" styleClass="sp-button-block"
+  (onClick)="dialog.set('instructions')" />
+<p-button label="Contactar con el organizador" icon="pi pi-envelope" styleClass="sp-button-block" [disabled]="sending()"
+  (onClick)="sent.set(false); error.set(''); dialog.set('contact')" />
+@if (sent()) {
+  <p role="status">Correo enviado a la administración de Plandeando.</p>
+}
+@if (dialog() === 'instructions') {
+  <p-dialog header="Instrucciones del viaje" [visible]="true" [dismissableMask]="true"
+    (visibleChange)="dialog.set(null)">
+    <p>Responsable del plan · <strong>{{ coordinator() ? 'Coordinación del viaje' : 'Organización del viaje' }}</strong></p>
+    <ol>
+      <li>Revisa la hora, la parada de salida y los documentos en
+        <a [routerLink]="['/cuenta/reservas', reservationId()]">tu reserva</a>.</li>
+      <li>Guarda los bonos y el contacto de coordinación si está disponible.</li>
+      <li>Llega con antelación y confirma tu nombre con el equipo antes de salir.</li>
+    </ol>
+  </p-dialog>
+} @else if (dialog() === 'contact') {
+  <p-dialog header="Contactar con el organizador" [visible]="true" (visibleChange)="dialog.set(null)">
+    <p>Enviaremos tu consulta a la administración de Plandeando con tu nombre, correo de cuenta y referencia de reserva.</p>
+    <label>Mensaje
+      <textarea #text rows="6" maxlength="2000" [disabled]="sending()" [value]="message()"
+        (input)="message.set(text.value)" placeholder="¿Qué necesitas saber sobre el viaje?"></textarea>
+    </label>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    <p-button label="Enviar correo" [loading]="sending()" [disabled]="!message().trim()" (onClick)="send()" />
+  </p-dialog>
+}

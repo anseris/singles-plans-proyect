@@ -1,4 +1,5 @@
-import { FirstTime } from '../../../../shared/components/first-time/first-time';
+import { TripChat } from '../../components/trip-chat/trip-chat';
+import { BookingActions } from '../../components/booking-actions/booking-actions';
 import { Waitlist } from '../../../../shared/components/waitlist/waitlist';
 import { WaitlistService } from '../../../../shared/components/waitlist/waitlist.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -7,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { departureLabel, isClosed } from '../../models/trip.model';
+import { departureLabel, isTripFull, isClosed } from '../../models/trip.model';
 import { RichText } from '../../../../shared/components/rich-text/rich-text';
 import { UiButton, UiDialog } from '../../../../shared/design-system';
 import { BookingBadge } from '../../components/booking-badge/booking-badge';
@@ -43,13 +44,14 @@ interface TripRoomOptionView extends TripRoomOption {
 @Component({
   selector: 'app-trip-detail',
   providers: [WaitlistService],
-  imports: [FirstTime, DatePipe, Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
+  imports: [TripChat, BookingActions, DatePipe, Waitlist, RichText, RouterLink, UiButton, UiDialog, BookingBadge],
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })
 export class TripDetailPage {
   readonly departureLabel = departureLabel;
   readonly isClosed = isClosed;
+  readonly isTripFull = isTripFull;
   private revision = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

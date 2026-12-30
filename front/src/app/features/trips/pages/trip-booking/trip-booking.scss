@@ -591,3 +591,32 @@
   font-size: 12px;
   line-height: 1.5;
 }
+
+.chat-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  input {
+    appearance: none;
+    width: 48px;
+    height: 28px;
+    border-radius: 20px;
+    background: #617175;
+    cursor: pointer;
+    padding: 4px;
+    box-sizing: border-box;
+    &:checked { background: #087468; }
+    &::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+    }
+    &:checked::before { transform: translateX(20px); }
+  }
+}

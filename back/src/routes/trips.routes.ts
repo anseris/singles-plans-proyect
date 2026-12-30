@@ -1,11 +1,12 @@
+import { tripChat, sendTripMessage } from '../controllers/trip-chat.controller.js';
 import { waitlist } from '../controllers/waitlist.controller.js';
 import { toggleTask } from '../controllers/trip-tasks.controller.js';
 import { Router } from 'express';
-import { cancelMyBooking, createTripBooking, myBookings } from '../controllers/trip-bookings.controller.js';
+import { cancelMyBooking, contactOrganizer, createTripBooking, myBookings } from '../controllers/trip-bookings.controller.js';
 import { downloadMyDocument, listReservations, reservationPanel } from '../controllers/trip-traveler.controller.js';
-import { addFavoriteTrip, getPublicTrip, listFavoriteTrips, listPublicTrips, removeFavoriteTrip, shareTripByEmail } from '../controllers/trips.controller.js';
+import { addFavoriteTrip, getPublicTrip, listMyTrips, listFavoriteTrips, listPublicTrips, removeFavoriteTrip, shareTripByEmail } from '../controllers/trips.controller.js';
 import { expressTripInterest, listMyTripInterests, listRecommendedTrips, removeTripInterest } from '../controllers/trip-recommendations.controller.js';
-import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
+import { activeAccount, optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -13,11 +14,15 @@ router.get('/', listPublicTrips);
 router.get('/favorites', requireAuth, listFavoriteTrips);
 router.get('/recommended', requireAuth, listRecommendedTrips);
 router.get('/interests', requireAuth, listMyTripInterests);
+router.get('/mine/trips', requireAuth, listMyTrips);
 router.get('/mine/bookings', requireAuth, myBookings);
 router.get('/mine/reservations', requireAuth, listReservations);
 router.get('/mine/reservations/:id', requireAuth, reservationPanel);
 router.patch('/mine/reservations/:id/tasks/:taskId', requireAuth, toggleTask);
 router.get('/mine/reservations/:id/documents/:documentId', requireAuth, downloadMyDocument);
+router.get('/:id/chat', requireAuth, activeAccount, tripChat);
+router.post('/:id/contact', requireAuth, activeAccount, contactOrganizer);
+router.post('/:id/chat', requireAuth, activeAccount, sendTripMessage);
 router.post('/:id/bookings/cancel', requireAuth, cancelMyBooking);
 router.post('/:id/bookings', requireAuth, createTripBooking);
 router.post('/:id/favorite', requireAuth, addFavoriteTrip);

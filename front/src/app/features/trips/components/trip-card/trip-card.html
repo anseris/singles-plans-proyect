@@ -5,6 +5,9 @@
     } @else {
       <div class="trip-card-placeholder" aria-hidden="true"><i class="pi pi-send"></i></div>
     }
+    @if (full()) {
+      <strong class="trip-full-stamp">Completo</strong>
+    }
     @if (trip().category) {
       <span class="type-badge trip-card-category">{{ trip().category }}</span>
     }
@@ -44,12 +47,9 @@
     <p class="trip-card-attendees">
       <i class="pi pi-users"></i>{{ attendeesLabel() }}
     </p>
-    @if (!isClosed(trip()) && (full() || trip().operation === 'waitlist')) {
+    @if (!booking() && (full() || (!isClosed(trip()) && trip().operation === 'waitlist'))) {
       <div class="trip-card-full">
-        @if (trip().operation !== 'waitlist') { <strong>Completo</strong> }
-        @if (!booking()) {
-          <a [routerLink]="['/viajes/detalles', trip()._id]">Apúntate a la lista de espera</a>
-        }
+        <a [routerLink]="['/viajes/detalles', trip()._id]">Apúntate a la lista de espera</a>
       </div>
     }
     @if (hasBus() || hasCoordinator()) {

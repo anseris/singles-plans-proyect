@@ -6,6 +6,8 @@ import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
 import { TripBooking } from '../models/trip-booking.model.js';
 import { published } from '../services/trip-departures.js';
 import { Trip } from '../models/trip.model.js';
+import { User } from '../models/user.model.js';
+import { sendUserNotificationEmailSafe } from '../services/user-notification-email.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[+()\d\s.-]{6,30}$/;
@@ -337,6 +339,7 @@ export async function createTripBooking(
               busTotal,
               roomTotal,
               totalPrice,
+              chatOptIn: input['chatOptIn'] === true,
               acceptedTerms: true,
             },
           },
@@ -375,10 +378,57 @@ export async function createTripBooking(
   }
 }
 
+export async function contactOrganizer(req: AuthenticatedRequest, res: Response) {
+  const trip = req.params['id'];
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!message || message.length > 2000) {
+    return res.status(400).json({ message: 'Escribe entre 1 y 2000 caracteres.' });
+  }
+  if (!mongoose.isObjectIdOrHexString(trip)) return res.sendStatus(404);
+  const user = req.auth!.userId;
+  const booking = await TripBooking.findOne({ trip, user, status: { $in: ['active', 'pre_reserved'] } })
+    .select('_id').lean();
+  if (!booking) return res.sendStatus(404);
+  const [plan, sender] = await Promise.all([
+    Trip.findById(trip).select('title startsAt').lean(),
+    User.findOne({ _id: user, deactivatedAt: null }).select('name email').lean(),
+  ]);
+  if (!plan || !sender) return res.sendStatus(404);
+  const to = process.env['ADMIN_EMAIL']?.trim() || (await User.findOne({ role: 'admin', deactivatedAt: null })
+    .sort({ createdAt: 1, _id: 1 }).select('email').lean())?.email;
+  const unavailable = { message: 'No se pudo enviar el correo. Inténtalo más tarde.' };
+  if (!to) return res.status(503).json(unavailable);
+  const now = new Date();
+  const lock = await TripBooking.updateOne({
+    _id: booking._id, status: { $in: ['active', 'pre_reserved'] },
+    $or: [{ organizerContactAt: null }, { organizerContactAt: { $lte: new Date(+now - 60000) } }],
+  }, { $set: { organizerContactAt: now } }, { timestamps: false });
+  if (!lock.matchedCount) return res.status(429).json({ message: 'Espera un minuto antes de enviar otra consulta.' });
+  const sent = await sendUserNotificationEmailSafe({
+    to,
+    subject: 'Consulta sobre ' + plan.title,
+    title: 'Consulta de un viajero',
+    message: [
+      plan.title + ' · ' + plan.startsAt.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' }),
+      'Reserva: ' + booking._id,
+      'Contacto: ' + sender.name + ' (' + sender.email + ')',
+      '', message,
+    ].join('\n'),
+    actionPath: '/administracion/viajes/reservas',
+    actionLabel: 'Ver reservas',
+  });
+  if (!sent) {
+    await TripBooking.updateOne({ _id: booking._id, organizerContactAt: now },
+      { $unset: { organizerContactAt: 1 } }, { timestamps: false });
+    return res.status(503).json(unavailable);
+  }
+  return res.json({ ok: true });
+}
+
 export async function myBookings(req: AuthenticatedRequest, res: Response): Promise<void> {
   const bookings = await TripBooking.find({
     user: req.auth!.userId, status: { $in: ['active', 'pre_reserved'] },
-  }).select('trip status totalPrice updatedAt').lean();
+  }).select('trip status totalPrice updatedAt chatOptIn').lean();
   res.json(bookings);
 }
 
