@@ -556,24 +556,10 @@
   grid-template-columns: minmax(0, 1fr);
   padding: 20px;
 
+  position: relative;
   > p { margin: 0; }
-}
-
-.trip-cancel-action {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-
-  .sp-button-danger {
-    background: transparent;
-    color: var(--danger);
-    border-color: currentColor;
-    box-shadow: none;
-
-    &:hover:not(:disabled) {
-      background: var(--danger);
-      color: white;
-    }
-  }
+  > .eyebrow { padding-right: 44px; }
+  app-booking-actions { margin-top: -14px; }
 }
 
 .trip-booking-base,

@@ -287,6 +287,13 @@ async function deleteStoredAvatar(url: string): Promise<void> {
   }
 }
 
+const passwordRequirements = 'Usa de 8 a 72 caracteres, al menos una mayúscula y un número.';
+
+function validNewPassword(password: string) {
+  const length = Array.from(password).length;
+  return length >= 8 && length <= 72 && /\p{Lu}/u.test(password) && /[0-9]/.test(password);
+}
+
 export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const name = typeof req.body['name'] === 'string' ? req.body['name'].trim() : '';
@@ -294,18 +301,20 @@ export async function register(req: Request, res: Response, next: NextFunction):
     const password = typeof req.body['password'] === 'string' ? req.body['password'] : '';
     const location = typeof req.body['location'] === 'string' ? req.body['location'].trim() : '';
     const adultConfirmed = req.body['adultConfirmed'] === true;
+    if (!validNewPassword(password)) {
+      res.status(400).json({ message: passwordRequirements });
+      return;
+    }
     if (
       !name ||
       name.length > 100 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      password.length < 8 ||
-      password.length > 72 ||
       location.length < 2 ||
       location.length > 120 ||
       !adultConfirmed
     ) {
       res.status(400).json({
-        message: 'Revisa tus datos, confirma que tienes 18 años o más y usa una contraseña de 8 a 72 caracteres.'
+        message: 'Revisa tus datos y confirma que tienes 18 años o más.'
       });
       return;
     }
@@ -421,7 +430,11 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
   try {
     const token = typeof req.body['token'] === 'string' ? req.body['token'] : '';
     const password = typeof req.body['password'] === 'string' ? req.body['password'] : '';
-    if (!token || password.length < 8 || password.length > 72) {
+    if (!validNewPassword(password)) {
+      res.status(400).json({ message: passwordRequirements });
+      return;
+    }
+    if (!token) {
       res.status(400).json({ message: 'El enlace o la contraseña no son válidos.' });
       return;
     }

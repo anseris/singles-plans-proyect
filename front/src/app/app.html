@@ -395,6 +395,7 @@
         <span>Contraseña</span>
         <p-password
           inputId="register-password"
+          hintId="register-password-checks"
           [errorId]="vm.registerFieldError('password') ? 'register-password-error' : null"
           name="registerPassword"
           [ngModel]="vm.registerForm().password"
@@ -413,9 +414,10 @@
       </label>
 
       <label class="auth-field" for="register-confirm-password">
-        <span>Repita contraseña</span>
+        <span>Repite la contraseña</span>
         <p-password
           inputId="register-confirm-password"
+          hintId="register-password-checks"
           [errorId]="
             vm.registerFieldError('confirmPassword') ? 'register-confirm-password-error' : null
           "
@@ -434,6 +436,8 @@
           }}</small>
         }
       </label>
+
+      <app-password-checks id="register-password-checks" [checks]="vm.registerPasswordChecks()" />
 
       <label class="auth-field" for="register-location">
         <span>Ubicación</span>
@@ -519,7 +523,8 @@
           name="forgotEmail"
           type="email"
           [ngModel]="vm.forgotEmail()"
-          (ngModelChange)="vm.forgotEmail.set($event)"
+          [disabled]="vm.authSubmitting()"
+          (ngModelChange)="vm.setForgotEmail($event)"
           autocomplete="email"
           placeholder="tu@email.com"
         />
@@ -527,14 +532,23 @@
 
       <app-turnstile-widget (tokenChanged)="vm.setCaptchaToken($event)" />
 
-      <p-button
-        type="submit"
-        label="Enviar instrucciones"
-        icon="pi pi-envelope"
-        styleClass="auth-submit"
-        [loading]="vm.authSubmitting()"
-        [disabled]="!vm.isValidEmail(vm.forgotEmail()) || !vm.captchaToken() || vm.authSubmitting()"
-      />
+      @if (vm.resetRequested()) {
+        @if (!vm.captchaToken() && !vm.authSubmitting()) {
+          <small class="resend-help">Vuelve a marcar «Soy humano» para solicitar otro correo.</small>
+        }
+        <button type="submit" class="resend" [disabled]="!vm.captchaToken() || vm.authSubmitting()">
+          {{ vm.authSubmitting() ? 'Enviando…' : 'Enviar de nuevo' }}
+        </button>
+      } @else {
+        <p-button
+          type="submit"
+          label="Enviar instrucciones"
+          icon="pi pi-envelope"
+          styleClass="auth-submit"
+          [loading]="vm.authSubmitting()"
+          [disabled]="!vm.isValidEmail(vm.forgotEmail()) || !vm.captchaToken() || vm.authSubmitting()"
+        />
+      }
     </form>
 
     <p class="auth-switch">

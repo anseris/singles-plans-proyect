@@ -16,7 +16,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         class="sp-input"
         [id]="inputId()"
         [attr.aria-invalid]="errorId() ? 'true' : null"
-        [attr.aria-describedby]="errorId()"
+        [attr.aria-describedby]="[hintId(), errorId()].join(' ').trim() || null"
         [attr.name]="name()"
         [type]="visible() ? 'text' : 'password'"
         [attr.autocomplete]="autocomplete()"
@@ -42,6 +42,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 export class UiPassword implements ControlValueAccessor {
   readonly inputId = input('');
   readonly errorId = input<string | null>(null);
+  readonly hintId = input('');
   readonly name = input('');
   readonly placeholder = input('');
   readonly autocomplete = input('off');

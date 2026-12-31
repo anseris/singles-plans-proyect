@@ -110,9 +110,16 @@ describe('TripDetailPage', () => {
     const fixture = await render(sampleTrip, true);
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('app-first-time')).toBeNull();
-    const actions = root.querySelectorAll<HTMLButtonElement>('.trip-booking-card app-booking-actions button');
-    expect(actions[0].textContent).toContain('Ver reserva');
-    actions[0].click();
+    const trigger = root.querySelector<HTMLButtonElement>('app-booking-actions .trigger')!;
+    const open = (label: string) => {
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      trigger.click();
+      fixture.detectChanges();
+      const options = root.querySelectorAll<HTMLButtonElement>('app-booking-actions .options button');
+      expect(options.length).toBe(4);
+      Array.from(options).find(button => button.textContent.trim() === label)!.click();
+    };
+    open('Ver reserva');
     await fixture.whenStable();
     fixture.detectChanges();
     expect(root.querySelector('dialog')?.textContent).toContain('150 €');
@@ -123,13 +130,13 @@ describe('TripDetailPage', () => {
     expect(TestBed.inject(TripsService).emailReservation).toHaveBeenCalledWith('reserva');
     root.querySelector<HTMLButtonElement>('dialog button')!.click();
     fixture.detectChanges();
-    actions[1].click();
+    open('Ver instrucciones');
     fixture.detectChanges();
     expect(root.querySelectorAll('dialog li')).toHaveLength(3);
     expect(root.querySelector('dialog a')?.getAttribute('href')).toBe('/cuenta/reservas/reserva');
     root.querySelector<HTMLButtonElement>('dialog button')!.click();
     fixture.detectChanges();
-    actions[2].click();
+    open('Contactar con el organizador');
     fixture.detectChanges();
     const input = root.querySelector('textarea')!;
     input.value = '¿Dónde quedamos?';
@@ -152,7 +159,9 @@ describe('TripDetailPage', () => {
       'Ya estás apuntado',
     );
     expect(root.textContent).not.toContain('Apuntarme');
-    root.querySelector<HTMLButtonElement>('.trip-booking-card .sp-button-danger')!.click();
+    root.querySelector<HTMLButtonElement>('app-booking-actions .trigger')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('app-booking-actions .cancel')!.click();
     fixture.detectChanges();
     expect(root.querySelector('[role="dialog"]')?.textContent).toContain('Hasta siete días antes');
     expect(fixture.componentInstance.cancelled()).toBe(false);

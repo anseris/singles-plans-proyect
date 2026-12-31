@@ -70,6 +70,27 @@ function eventData(
   };
 }
 
+describe('Cuenta: registro', () => {
+  before(setupTestApi);
+  after(teardownTestApi);
+
+  test('exige longitud, mayúscula y número antes de verificar el captcha', async () => {
+    for (const password of ['Abcdef1', 'abcdefg1', 'Abcdefgh', 'A1' + 'a'.repeat(71)]) {
+      const result = await api('/api/auth/register', {
+        method: 'POST',
+        body: { name: 'Ana', email: 'ana@example.test', location: 'Madrid', adultConfirmed: true, password },
+      });
+      assert.equal(result.status, 400);
+      assert.match(result.body.message, /mayúscula y un número/);
+      const reset = await api('/api/auth/password/reset', {
+        method: 'POST', body: { token: 'prueba', password },
+      });
+      assert.equal(reset.status, 400);
+      assert.equal(reset.body.message, result.body.message);
+    }
+  });
+});
+
 describe('Cuenta: preferencias de bienvenida', () => {
   before(setupTestApi);
   beforeEach(resetDatabase);

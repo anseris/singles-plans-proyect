@@ -1,3 +1,4 @@
+import { PasswordChecks } from './shared/components/password-checks/password-checks';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePicker } from './shared/design-system/date-picker/date-picker';
 import { Pwa } from './core/pwa';
@@ -25,6 +26,7 @@ import type { EventItem } from './features/events/models/event.model';
 @Component({
   selector: 'app-root',
   imports: [
+    PasswordChecks,
     DatePicker,
     Welcome,
     FormsModule,
@@ -253,8 +255,9 @@ export class App implements OnInit {
   }
 
   async requestPasswordReset(): Promise<void> {
+    if (this.vm.authSubmitting()) return;
     await this.vm.requestPasswordReset();
-    if (this.vm.error() || !this.vm.dialogOpen()) this.captcha()?.reset();
+    this.captcha()?.reset();
   }
 
   private dismissedKey(userId: string): string {

@@ -1,12 +1,26 @@
-<p-button label="Ver reserva" icon="pi pi-agenda" styleClass="sp-button-block"
-  (onClick)="dialog.set('reservation')" />
+<button #trigger type="button" class="trigger" aria-label="Opciones de la reserva"
+  [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+  <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+</button>
+@if (expanded()) {
+  <div class="options" role="group" aria-label="Acciones de la reserva">
+    <button type="button" (click)="closeOptions(); dialog.set('reservation')">
+      <i class="pi pi-agenda" aria-hidden="true"></i>Ver reserva
+    </button>
+    <button type="button" (click)="closeOptions(); dialog.set('instructions')">
+      <i class="pi pi-book" aria-hidden="true"></i>Ver instrucciones
+    </button>
+    <button type="button" [disabled]="sending()" (click)="closeOptions(); sent.set(false); error.set(''); dialog.set('contact')">
+      <i class="pi pi-envelope" aria-hidden="true"></i>Contactar con el organizador
+    </button>
+    <button type="button" class="cancel" (click)="closeOptions(); cancelRequested.emit()">
+      <i class="pi pi-times-circle" aria-hidden="true"></i>Cancelar reserva
+    </button>
+  </div>
+}
 @if (dialog() === 'reservation') {
   <app-reservation-dialog [reservationId]="reservationId()" (closed)="dialog.set(null)" />
 }
-<p-button label="Ver instrucciones" icon="pi pi-book" severity="secondary" styleClass="sp-button-block"
-  (onClick)="dialog.set('instructions')" />
-<p-button label="Contactar con el organizador" icon="pi pi-envelope" styleClass="sp-button-block" [disabled]="sending()"
-  (onClick)="sent.set(false); error.set(''); dialog.set('contact')" />
 @if (sent()) {
   <p role="status">Correo enviado a la administración de Plandeando.</p>
 }

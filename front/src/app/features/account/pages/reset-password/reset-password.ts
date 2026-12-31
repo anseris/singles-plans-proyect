@@ -1,3 +1,5 @@
+import { passwordChecks } from '../../../../core/auth/password-checks';
+import { PasswordChecks } from '../../../../shared/components/password-checks/password-checks';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +10,7 @@ import { TurnstileWidget } from '../../../../shared/components/turnstile-widget/
 
 @Component({
   selector: 'app-reset-password',
-  imports: [FormsModule, UiButton, UiPassword, RouterLink, TurnstileWidget],
+  imports: [PasswordChecks, FormsModule, UiButton, UiPassword, RouterLink, TurnstileWidget],
   templateUrl: './reset-password.html',
   styleUrl: './reset-password.scss',
 })
@@ -24,12 +26,11 @@ export class ResetPassword implements OnInit {
   readonly submitting = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
+  readonly checks = computed(() => passwordChecks(this.password(), this.confirmPassword()));
   readonly formValid = computed(
     () =>
       this.token().trim().length > 0 &&
-      this.password().length >= 8 &&
-      this.password().length <= 72 &&
-      this.password() === this.confirmPassword() &&
+      this.checks().every(check => check.met) &&
       !!this.captchaToken(),
   );
 

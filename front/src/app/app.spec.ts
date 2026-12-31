@@ -1832,9 +1832,23 @@ describe('App', () => {
     expect(app.registerFormValid()).toBe(false);
 
     app.setCaptchaToken('test-token');
+    expect(app.registerFormValid()).toBe(false);
+    const checks = () => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelectorAll('#register-password-checks .met').length;
+    };
+    app.setRegisterField('confirmPassword', '');
+    expect(checks()).toBe(1);
+    app.setRegisterField('password', 'Ábcdefgh');
+    expect(checks()).toBe(2);
+    app.setRegisterField('password', 'Ábcdefg1');
+    expect(checks()).toBe(3);
+    app.setRegisterField('confirmPassword', 'Ábcdefg1');
+    expect(checks()).toBe(4);
     expect(app.registerFormValid()).toBe(true);
 
     app.setRegisterField('confirmPassword', 'otra-contraseña');
+    expect(checks()).toBe(3);
     expect(app.registerFormValid()).toBe(false);
   });
 
@@ -1874,6 +1888,21 @@ describe('App', () => {
       captchaToken: 'turnstile-token'
     });
     expect(app.notice()).toContain('instrucciones');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const resend = root.querySelector<HTMLButtonElement>('.resend')!;
+    expect(resend.textContent.trim()).toBe('Enviar de nuevo');
+    expect(resend.disabled).toBe(true);
+    app.setCaptchaToken('nuevo-token');
+    fixture.detectChanges();
+    resend.click();
+    await fixture.whenStable();
+    expect(resetRequest).toEqual({ email: 'ana@example.com', captchaToken: 'nuevo-token' });
+    expect(app.captchaToken()).toBe('');
+    app.setForgotEmail('otro@example.com');
+    fixture.detectChanges();
+    expect(root.querySelector('.resend')).toBeNull();
+    expect(app.notice()).toBe('');
   });
 
 });

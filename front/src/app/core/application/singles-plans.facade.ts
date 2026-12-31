@@ -1,3 +1,4 @@
+import { passwordChecks } from '../auth/password-checks';
 ﻿import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -180,6 +181,7 @@ export class SinglesPlansFacade {
   readonly captchaToken = signal('');
   readonly authSubmitting = signal(false);
   readonly forgotEmail = signal('');
+  readonly resetRequested = signal(false);
   readonly loginTouched = signal<{ email: boolean; password: boolean }>({ email: false, password: false });
   readonly registerTouched = signal<Record<keyof RegisterFormState, boolean>>({
     name: false,
@@ -195,14 +197,17 @@ export class SinglesPlansFacade {
     const form = this.loginForm();
     return this.isValidEmail(form.email) && form.password.trim().length > 0;
   });
+  readonly registerPasswordChecks = computed(() => {
+    const { password, confirmPassword } = this.registerForm();
+    return passwordChecks(password, confirmPassword);
+  });
+
   readonly registerFormValid = computed(() => {
     const form = this.registerForm();
     return (
       form.name.trim().length >= 2 &&
       this.isValidEmail(form.email) &&
-      form.password.length >= 8 &&
-      form.password.length <= 72 &&
-      form.password === form.confirmPassword &&
+      this.registerPasswordChecks().every(check => check.met) &&
       form.location.trim().length >= 2 &&
       form.adult &&
       !!this.captchaToken()
@@ -431,7 +436,7 @@ export class SinglesPlansFacade {
       adult: false,
     });
     this.captchaToken.set('');
-    this.forgotEmail.set('');
+    this.setForgotEmail('');
     this.error.set('');
     this.notice.set('');
     this.info.set('');
@@ -503,8 +508,8 @@ export class SinglesPlansFacade {
     }
     if (field === 'password') {
       if (!value) return 'Crea una contraseña.';
-      if (value.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
-      return value.length > 72 ? 'La contraseña no puede superar los 72 caracteres.' : '';
+      return this.registerPasswordChecks().slice(0, 3).every(check => check.met)
+        ? '' : 'Completa los requisitos de la contraseña.';
     }
     if (field === 'confirmPassword') {
       if (!value) return 'Repite la contraseña.';
@@ -520,9 +525,16 @@ export class SinglesPlansFacade {
     window.location.assign(this.auth.oauthUrl(provider));
   }
 
+  setForgotEmail(email: string): void {
+    this.forgotEmail.set(email);
+    this.resetRequested.set(false);
+    this.notice.set('');
+    this.error.set('');
+  }
+
   forgotPassword(): void {
     this.authStep.set('forgot-password');
-    this.forgotEmail.set('');
+    this.setForgotEmail('');
     this.captchaToken.set('');
     this.error.set('');
     this.notice.set('');
@@ -548,10 +560,12 @@ export class SinglesPlansFacade {
     }
     this.authSubmitting.set(true);
     try {
+      this.notice.set('');
       const response = await this.auth.requestPasswordReset(
         this.forgotEmail().trim().toLowerCase(),
         this.captchaToken(),
       );
+      this.resetRequested.set(true);
       this.notice.set(response.message);
       this.captchaToken.set('');
     } catch (error) {

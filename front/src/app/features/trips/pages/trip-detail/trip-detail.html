@@ -482,12 +482,8 @@
             }}
           </p>
           <strong>{{ formatPrice(booked.totalPrice) }}</strong>
-          <app-booking-actions [tripId]="item._id" [reservationId]="booked._id" [coordinator]="!!item.coordinator" />
-          <div class="trip-cancel-action">
-            <button type="button" class="sp-button sp-button-danger sp-button-block" (click)="cancelOpen.set(true)">
-              <i class="pi pi-times-circle" aria-hidden="true"></i>Cancelar reserva
-            </button>
-          </div>
+          <app-booking-actions [tripId]="item._id" [reservationId]="booked._id"
+            [coordinator]="!!item.coordinator" (cancelRequested)="cancelOpen.set(true)" />
         } @else if (isClosed(item)) {
           <strong>{{ departureLabel(item) }}</strong>
         } @else {
