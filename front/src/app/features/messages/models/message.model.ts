@@ -69,6 +69,7 @@ export interface ChatMember {
 }
 
 export interface ChatThread {
+  tripId?: string;
   groupChat?: boolean;
   role?: GroupRole;
   members?: ChatMember[];

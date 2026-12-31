@@ -1,0 +1,81 @@
+﻿<dialog #panel aria-label="Elegir fecha" (click)="$event.target === panel && panel.close()">
+  <article>
+    <header>
+      <button class="close" aria-label="Cerrar" (click)="panel.close()">×</button>
+      <small>{{ timed ? 'Fecha y hora' : 'Selecciona una fecha' }}</small>
+      <strong aria-live="polite">{{
+        selected
+          ? selected.slice(8) +
+            ' de ' +
+            months[+selected.slice(5, 7) - 1] +
+            ' de ' +
+            selected.slice(0, 4)
+          : 'Elige un día'
+      }}</strong>
+    </header>
+    <section>
+      <div class="nav">
+        <button aria-label="Mes anterior" (click)="show(year, month - 1)">‹</button>
+        <select #mes aria-label="Mes" (change)="show(year, +mes.value)">
+          @for (name of months; track name) {
+            <option [value]="$index" [selected]="$index === month">{{ name }}</option>
+          }
+        </select>
+        <input
+          #annual
+          aria-label="Año"
+          type="number"
+          min="1000"
+          max="9999"
+          [value]="year"
+          (change)="show(+annual.value, month); annual.value = year.toString()"
+          (keydown.enter)="annual.blur()"
+        />
+        <button aria-label="Mes siguiente" (click)="show(year, month + 1)">›</button>
+      </div>
+      <div class="days">
+        @for (weekday of weekdays; track weekday) {
+          <span>{{ weekday }}</span>
+        }
+        @for (day of days; track day.value) {
+          <button
+            [style.grid-column-start]="$first ? offset : null"
+            [attr.aria-label]="day.label"
+            [class.today]="day.value === today"
+            [class.selected]="day.value === selected"
+            [attr.aria-pressed]="day.value === selected"
+            [disabled]="!allowed(day.value)"
+            (click)="choose(day.value)"
+          >
+            {{ day.number }}
+          </button>
+        }
+      </div>
+      @if (timed) {
+        <div class="time">
+          Hora
+          <select #h aria-label="Hora" (change)="hour = h.value">
+            @for (n of hours; track n) {
+              <option [selected]="hour === n">{{ n }}</option>
+            }
+          </select>
+          :
+          <select #m aria-label="Minutos" (change)="minute = m.value">
+            @for (n of minutes; track n) {
+              <option [selected]="minute === n">{{ n }}</option>
+            }
+          </select>
+        </div>
+      }
+      <footer>
+        <button (click)="apply(true)">Borrar</button>
+        <button [disabled]="!allowed(today)" (click)="choose(today)">Hoy</button>
+        @if (timed) {
+          <button class="confirm" [disabled]="!allowed(selected)" (click)="apply()">
+            Confirmar
+          </button>
+        }
+      </footer>
+    </section>
+  </article>
+</dialog>

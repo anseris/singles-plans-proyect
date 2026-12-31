@@ -1,0 +1,25 @@
+<p-dialog header="Mi reserva" [visible]="true" [dismissableMask]="true" (visibleChange)="closed.emit()">
+  @if (details.error()) {
+    <p role="alert">No se pudo cargar tu reserva.</p>
+    <p-button label="Reintentar" (onClick)="details.reload()" />
+  } @else if (details.hasValue()) {
+    <h3>{{ details.value().title }}</h3>
+    <small>Horas de Madrid. El PDF incluye tus datos personales y se enviará solo al correo de tu cuenta si lo solicitas.</small>
+    <div class="actions">
+      <p-button label="Descargar PDF" icon="pi pi-arrow-down" [disabled]="!!busy()" [loading]="busy() === 'pdf'" (onClick)="exportCopy('pdf')" />
+      <p-button label="Enviar por correo" icon="pi pi-envelope" severity="secondary" [disabled]="!!busy()" [loading]="busy() === 'email'" (onClick)="exportCopy('email')" />
+    </div>
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @for (section of details.value().sections; track section.title) {
+      <section>
+        <h4>{{ section.title }}</h4>
+        <dl>
+          @for (row of section.rows; track row.label) {
+            <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+          }
+        </dl>
+      </section>
+    }
+  } @else { <p role="status">Cargando reserva…</p> }
+</p-dialog>

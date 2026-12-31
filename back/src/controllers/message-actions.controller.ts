@@ -1,3 +1,5 @@
+import { tripRoom } from './trip-chat.controller.js';
+import { TripChatMessage } from '../models/trip-chat-message.model.js';
 import type { Response } from 'express';
 import { isObjectIdOrHexString, Types } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -11,10 +13,11 @@ import { isBlockedBetween } from '../services/user-blocks.js';
 import { access as groupAccess } from './group-chat.controller.js';
 import { rooms as eventRooms } from './event-chat.controller.js';
 
-type Channel = 'groups' | 'events' | 'private';
+type Channel = 'trips' | 'groups' | 'events' | 'private';
 
 async function scope(req: AuthenticatedRequest, channel: Channel, id: string) {
   const user = req.auth!.userId;
+  if (channel === 'trips') return (await tripRoom(req))?.messages;
   if (channel === 'events') {
     const [room] = await eventRooms(user, id);
     if (room) return { event: room.event, sequence: { $gt: room.since } };
@@ -47,7 +50,7 @@ export function messageAction(channel: Channel) {
     const _id = new Types.ObjectId(messageId);
     if (req.method === 'DELETE') {
       const owned = { ...room, _id, sender: new Types.ObjectId(user) };
-      const result = channel === 'events'
+      const result = channel === 'trips' ? await TripChatMessage.deleteOne(owned) : channel === 'events'
         ? await EventChatMessage.deleteOne(owned)
         : await ChatMessage.deleteOne({ ...owned, kind: { $in: ['user','plan'] }, paymentReceiptKey: { $exists: false } });
       if (!result.deletedCount) return deny();
@@ -65,7 +68,7 @@ export function messageAction(channel: Channel) {
         return;
       }
       const filter = { ...room, _id };
-      const message = channel === 'events'
+      const message = channel === 'trips' ? await TripChatMessage.findOne(filter).select('sender').lean() : channel === 'events'
         ? await EventChatMessage.findOne(filter).select('sender').lean()
         : await ChatMessage.findOne(filter).select('sender').lean();
       if (!message || await isBlockedBetween(user, String(message.sender)) ||
@@ -78,7 +81,7 @@ export function messageAction(channel: Channel) {
         emoji ? [{ user: actor, emoji }] : [],
       ] } } }];
       const options = { updatePipeline: true, timestamps: false };
-      const result = channel === 'events'
+      const result = channel === 'trips' ? await TripChatMessage.updateOne(filter, update, options) : channel === 'events'
         ? await EventChatMessage.updateOne(filter, update, options)
         : await ChatMessage.updateOne(filter, update, options);
       if (!result.matchedCount) return deny();

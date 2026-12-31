@@ -1,5 +1,5 @@
 <p-button label="Chat del viaje" icon="pi pi-comments" styleClass="sp-button-block"
-  [disabled]="!enabled()" (onClick)="open.set(true)" />
+  [disabled]="!enabled()" (onClick)="openChat()" />
 @if (!enabled()) {
   <p>No participas en el chat de este viaje.</p>
 } @else if (room.hasValue()) {
@@ -11,7 +11,7 @@
       }
     </ul>
   </details>
-} @else if (!open()) {
+} @else {
   <ng-container [ngTemplateOutlet]="status" />
 }
 <ng-template #status>
@@ -22,28 +22,3 @@
     <p role="status">Cargando participantes…</p>
   }
 </ng-template>
-@if (enabled() && open()) {
-  <p-dialog header="Chat del viaje" [visible]="true" [modal]="true" (visibleChange)="open.set($event)">
-    @if (room.hasValue()) {
-      <div class="history" role="log" aria-label="Últimos mensajes">
-        @for (message of messages(); track message._id) {
-          <article [class.mine]="message.author?.mine">
-            <strong>{{ message.author?.mine ? 'Tú' : message.author?.name }}</strong>
-            <small>{{ message.createdAt | date:'dd/MM HH:mm' }}</small>
-            <p>{{ message.content }}</p>
-          </article>
-        } @empty {
-          <p>Escribe el primer mensaje del viaje.</p>
-        }
-      </div>
-      <form (ngSubmit)="send()">
-        <input name="message" aria-label="Mensaje" placeholder="Escribe un mensaje" maxlength="2000"
-          [(ngModel)]="draft" [disabled]="sending()" />
-        <button class="sp-button" type="submit" [disabled]="sending() || !draft().trim()">Enviar</button>
-      </form>
-      @if (failed()) { <p role="alert">No se pudo enviar el mensaje. Inténtalo de nuevo.</p> }
-    } @else {
-      <ng-container [ngTemplateOutlet]="status" />
-    }
-  </p-dialog>
-}

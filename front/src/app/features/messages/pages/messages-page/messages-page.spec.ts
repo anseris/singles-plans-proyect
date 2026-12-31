@@ -11,13 +11,14 @@ import { UsersService } from '../../../account/data-access/users.service';
 import { MessagesPage } from './messages-page';
 
 it.each([
+  { fromEvent: true, group: false, trip: true },
   { fromEvent: true, group: false },
   { fromEvent: false, group: false },
   { fromEvent: false, group: true },
-])('abre el chat y retira el acceso tras la baja %o', ({ fromEvent, group }) => {
+])('abre el chat y retira el acceso tras la baja %o', ({ fromEvent, group, trip }) => {
   const followChanges = new Subject<void>();
-  const id = group ? 'group-abc' : 'event-abc';
-  const params = convertToParamMap({ conversacion: id, origen: fromEvent ? '/eventos/detalles/abc' : '' });
+  const id = trip ? 'trip-abc' : group ? 'group-abc' : 'event-abc';
+  const params = convertToParamMap({ conversacion: id, origen: trip ? '/viajes/detalles/abc' : fromEvent ? '/eventos/detalles/abc' : '' });
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -35,10 +36,11 @@ it.each([
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(MessagesPage);
   fixture.detectChanges();
-  const path = group ? '/api/messages/groups/abc' : '/api/messages/events/abc';
+  const path = trip ? '/api/trips/abc/chat/thread' : group ? '/api/messages/groups/abc' : '/api/messages/events/abc';
   const room = {
     id,
-    eventId: group ? undefined : 'abc',
+    tripId: trip ? 'abc' : undefined,
+    eventId: group || trip ? undefined : 'abc',
     groupChat: group,
     otherUser: { name: 'Excursión', id: 'abc' },
     unreadCount: 1,
@@ -48,7 +50,7 @@ it.each([
   expect(!!fixture.nativeElement.querySelector('.messages-sidebar')).toBe(!fromEvent);
   if (fromEvent) http.expectNone('/api/messages');
   else http.expectOne('/api/messages').flush([room]);
-  http.expectOne({ method: 'POST', url: path + '/read' }).flush(null);
+  if (!trip) http.expectOne({ method: 'POST', url: path + '/read' }).flush(null);
   http.expectOne({ method: 'GET', url: path }).flush({
     ...room,
     role: 'member',
@@ -60,6 +62,7 @@ it.each([
   expect(fixture.nativeElement.querySelector('.message-author').textContent).toBe('Ana');
   expect(fixture.componentInstance.unreadCount()).toBe(0);
   const root = fixture.nativeElement as HTMLElement;
+  if (trip) expect(root.querySelector('h1')?.textContent).toContain('Chat del viaje · Excursión');
   expect(root.querySelector('.message-actions')).toBeNull();
   root.querySelector<HTMLButtonElement>('.message-options')!.click();
   fixture.detectChanges();
@@ -90,7 +93,7 @@ it.each([
   fixture.componentInstance.draft.set('Prueba');
   followChanges.next();
   if (!fromEvent) http.expectOne('/api/messages').flush([]);
-  http.expectOne(path + '/read').flush({ message: 'Sin acceso' }, { status: 403, statusText: 'Forbidden' });
+  http.expectOne(trip ? path : path + '/read').flush({ message: 'Sin acceso' }, { status: 403, statusText: 'Forbidden' });
   fixture.detectChanges();
   expect(fixture.nativeElement.textContent).toContain('Sin acceso');
   expect(fixture.nativeElement.textContent).not.toContain('Hola');

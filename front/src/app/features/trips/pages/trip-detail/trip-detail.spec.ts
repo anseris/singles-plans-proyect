@@ -73,6 +73,10 @@ describe('TripDetailPage', () => {
             removeInterest: () => of(undefined),
             mine: { error: () => undefined, isLoading: () => false },
             bookingFor: () => (booked ? { _id: 'reserva', status: 'active', totalPrice: 250 } : undefined),
+            reservationDetails: vi.fn(() => of({
+              title: 'Viaje de prueba', sections: [{ title: 'Pago', rows: [{ label: 'Total', value: '150 €' }] }],
+            })),
+            emailReservation: vi.fn(() => of(null)),
             contactOrganizer: vi.fn(() => of({ ok: true })),
             cancel: () => of({}),
           },
@@ -107,13 +111,25 @@ describe('TripDetailPage', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('app-first-time')).toBeNull();
     const actions = root.querySelectorAll<HTMLButtonElement>('.trip-booking-card app-booking-actions button');
+    expect(actions[0].textContent).toContain('Ver reserva');
     actions[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('dialog')?.textContent).toContain('150 €');
+    const exports = root.querySelectorAll<HTMLButtonElement>('dialog p-button button');
+    expect(exports[0].textContent).toContain('Descargar PDF');
+    exports[1].click();
+    await fixture.whenStable();
+    expect(TestBed.inject(TripsService).emailReservation).toHaveBeenCalledWith('reserva');
+    root.querySelector<HTMLButtonElement>('dialog button')!.click();
+    fixture.detectChanges();
+    actions[1].click();
     fixture.detectChanges();
     expect(root.querySelectorAll('dialog li')).toHaveLength(3);
     expect(root.querySelector('dialog a')?.getAttribute('href')).toBe('/cuenta/reservas/reserva');
     root.querySelector<HTMLButtonElement>('dialog button')!.click();
     fixture.detectChanges();
-    actions[1].click();
+    actions[2].click();
     fixture.detectChanges();
     const input = root.querySelector('textarea')!;
     input.value = '¿Dónde quedamos?';

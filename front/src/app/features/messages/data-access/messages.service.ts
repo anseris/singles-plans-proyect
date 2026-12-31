@@ -29,6 +29,7 @@ export class MessagesService {
   }
 
   threadUpdates(id: string, token: () => string | null) {
+    if (id.startsWith('trip-')) return timer(0, 5000);
     return threadStream(this.threadUrl(id), token);
   }
 
@@ -49,6 +50,7 @@ export class MessagesService {
   }
 
   private threadUrl(id: string): string {
+    if (id.startsWith('trip-')) return '/api/trips/' + encodeURIComponent(id.slice(5)) + '/chat/thread';
     if (id.startsWith('group-')) {
       return this.baseUrl + '/groups/' + encodeURIComponent(id.slice(6));
     }
@@ -72,6 +74,7 @@ export class MessagesService {
   }
 
   markRead(id: string): Observable<void> {
+    if (id.startsWith('trip-')) return of(undefined);
     return this.http.post<void>(this.threadUrl(id) + '/read', {});
   }
 

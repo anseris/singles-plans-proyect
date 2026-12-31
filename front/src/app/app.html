@@ -1,4 +1,5 @@
 <button type="button" class="skip-main" (click)="content.focus()">Saltar al contenido</button>
+<app-date-picker />
 <app-site-header
   [pendingReviews]="pendingReviewEvents().length + unread()"
   [user]="vm.user()"

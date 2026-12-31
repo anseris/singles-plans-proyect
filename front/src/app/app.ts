@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { DatePicker } from './shared/design-system/date-picker/date-picker';
 import { Pwa } from './core/pwa';
 import { UsersService } from './features/account/data-access/users.service';
 import { Welcome } from './features/account/components/welcome/welcome';
@@ -24,6 +25,7 @@ import type { EventItem } from './features/events/models/event.model';
 @Component({
   selector: 'app-root',
   imports: [
+    DatePicker,
     Welcome,
     FormsModule,
     RichText,

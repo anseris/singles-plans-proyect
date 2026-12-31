@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { Follow } from '../models/follow.model.js';
 import { Group } from '../models/group.model.js';
 import { GroupMembership } from '../models/group-membership.model.js';
 import type { ContactPermission } from '../models/user.model.js';
@@ -42,6 +43,16 @@ export async function getContactDecision(
   if (!mongoose.isValidObjectId(senderId)) {
     return { allowed: false, reason: 'No tienes permiso para contactar con esta persona.' };
   }
+
+  // El seguimiento es direccional, pero el chat permite responder a ambas personas.
+  const accepted = await Follow.exists({
+    status: 'accepted',
+    $or: [
+      { follower: senderId, followed: recipient._id },
+      { follower: recipient._id, followed: senderId },
+    ],
+  });
+  if (accepted) return { allowed: true, reason: '' };
 
   if (permission === 'organizadores') {
     const organizer = await User.exists({ _id: senderId, superusuario: true });

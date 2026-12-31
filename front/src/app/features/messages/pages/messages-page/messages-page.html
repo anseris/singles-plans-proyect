@@ -5,15 +5,17 @@
       Volver
     </button>
     <div>
-      @if (eventOnly()) {
-        <h1>Chat del evento</h1>
+      @if (planOnly()) {
+        @if (selectedId().startsWith('trip-')) {
+          <h1>Chat del viaje{{ activeThread() ? ' · ' + activeThread()?.otherUser?.name : '' }}</h1>
+        } @else { <h1>Chat del evento</h1> }
       } @else {
       <p class="eyebrow">CONECTA CON TU COMUNIDAD</p>
       <h1>Mensajes</h1>
       <p>Organiza tus planes y sigue la conversación.</p>
       }
     </div>
-    @if (!eventOnly() && unreadCount()) {
+    @if (!planOnly() && unreadCount()) {
       <span class="messages-total-unread">{{ unreadCount() }} sin leer</span>
     }
   </header>
@@ -29,8 +31,8 @@
     @if (actionError()) {
       <p class="messages-error" role="alert">{{ actionError() }}</p>
     }
-    <div class="messages-layout" [class.event-only]="eventOnly()">
-      @if (!eventOnly()) {
+    <div class="messages-layout" [class.event-only]="planOnly()">
+      @if (!planOnly()) {
         <aside class="messages-sidebar" aria-label="Conversaciones">
           <header class="messages-sidebar-heading">
             <h2>Conversaciones</h2>
@@ -102,7 +104,10 @@
             <app-user-avatar [name]="thread.otherUser.name" [avatarUrl]="thread.otherUser.avatarUrl" size="medium" />
             <div>
               <h2>{{ thread.otherUser.name }}</h2>
-              @if (thread.eventId; as eventId) {
+              @if (thread.tripId; as tripId) {
+                <a class="event-label" [routerLink]="['/viajes/detalles', tripId]">Chat del viaje · Ver ficha</a>
+                <small class="event-help">Solo para viajeros con reserva confirmada que participan en el chat.</small>
+              } @else if (thread.eventId; as eventId) {
                 <a class="event-label" [routerLink]="['/eventos/detalles', eventId]">Chat del evento · Ver ficha</a>
                 <small class="event-help">Solo organizador y asistentes. Pulsa un nombre para ver el perfil, bloquear o denunciar.</small>
               } @else if (thread.groupChat) {
@@ -168,7 +173,7 @@
                     message.kind === 'event-review' || message.kind === 'event-review-reply'
                   "
                 >
-                  @if ((thread.eventId || thread.groupChat) && !isOwnMessage(message)) {
+                  @if ((thread.tripId || thread.eventId || thread.groupChat) && !isOwnMessage(message)) {
                     <button class="message-author" type="button" (click)="profileId.set(message.senderId)"
                       [attr.aria-label]="'Ver perfil de ' + message.senderName">{{ message.senderName }}</button>
                   }
@@ -254,7 +259,7 @@
             } @else {
               <div class="messages-first-note">
                 <i class="pi pi-sparkles" aria-hidden="true"></i>
-                <p>{{ thread.eventId ? 'Todavía no tienes mensajes en este evento.' : 'Este es el comienzo de vuestra conversación.' }}</p>
+                <p>{{ thread.tripId ? 'Todavía no hay mensajes en este viaje.' : thread.eventId ? 'Todavía no tienes mensajes en este evento.' : 'Este es el comienzo de vuestra conversación.' }}</p>
               </div>
             }
           </div>

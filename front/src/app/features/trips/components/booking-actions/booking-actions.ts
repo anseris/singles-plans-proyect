@@ -1,3 +1,4 @@
+import { ReservationDialog } from './reservation-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { TripsService } from '../../data-access/trips.service';
 
 @Component({
   selector: 'app-booking-actions',
-  imports: [RouterLink, UiButton, UiDialog],
+  imports: [ReservationDialog, RouterLink, UiButton, UiDialog],
   templateUrl: './booking-actions.html',
   styles: `
     :host { display: grid; gap: 12px; }
@@ -30,7 +31,7 @@ export class BookingActions {
   readonly reservationId = input.required<string>();
   readonly coordinator = input.required<boolean>();
   private readonly trips = inject(TripsService);
-  readonly dialog = signal<'instructions' | 'contact' | null>(null);
+  readonly dialog = signal<'reservation' | 'instructions' | 'contact' | null>(null);
   readonly message = signal('');
   readonly sending = signal(false);
   readonly sent = signal(false);

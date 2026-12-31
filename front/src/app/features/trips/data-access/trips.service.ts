@@ -11,6 +11,11 @@ interface TripRoom {
   messages: { _id: string; content: string; createdAt: string; sender: string }[];
 }
 
+export interface ReservationCopy {
+  title: string;
+  sections: { title: string; rows: { label: string; value: string }[] }[];
+}
+
 interface MyBooking {
   _id: string;
   chatOptIn?: boolean;
@@ -75,10 +80,6 @@ export class TripsService {
     });
   }
 
-  sendTripMessage(id: string, content: string) {
-    return this.http.post('/api/trips/' + encodeURIComponent(id) + '/chat', { content }, { responseType: 'text' });
-  }
-
   contactOrganizer(id: string, message: string) {
     return this.http.post('/api/trips/' + encodeURIComponent(id) + '/contact', { message });
   }
@@ -133,6 +134,18 @@ export class TripsService {
   setTask(id: string, taskId: string, done: boolean) {
     return this.http.patch('/api/trips/mine/reservations/' + encodeURIComponent(id) +
       '/tasks/' + encodeURIComponent(taskId), { done });
+  }
+
+  reservationDetails(id: string) {
+    return this.http.get<ReservationCopy>('/api/trips/mine/reservations/' + encodeURIComponent(id) + '/details');
+  }
+
+  reservationPdf(id: string) {
+    return this.http.get('/api/trips/mine/reservations/' + encodeURIComponent(id) + '/pdf', { responseType: 'blob' });
+  }
+
+  emailReservation(id: string) {
+    return this.http.post<void>('/api/trips/mine/reservations/' + encodeURIComponent(id) + '/email', {});
   }
 
   reservation(id: string): Observable<TravelerReservation> {

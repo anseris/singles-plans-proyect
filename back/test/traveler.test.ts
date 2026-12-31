@@ -235,11 +235,25 @@ test('el chat del viaje exige reserva confirmada y consentimiento para leer y es
   const room = await read();
   assert.equal(room.participants.length, 2);
   assert.equal(room.messages[0].content, 'Hola');
+  const thread = path + '/thread';
+  const original = room.messages[0]._id;
+  const actions = thread + '/messages/' + original;
+  const reply = await api(thread, { token, method: 'POST', body: { content: 'Buenas', replyTo: original } });
+  assert.equal(reply.status, 201);
+  assert.equal(reply.body.reply.content, 'Hola');
+  assert.equal((await api(actions, { token, method: 'DELETE' })).status, 403);
+  assert.equal((await api(actions + '/reaction', { token, method: 'PATCH', body: { emoji: '👍' } })).status, 204);
+  const shared = (await api(thread, { token })).body;
+  assert.equal(shared.otherUser.name, trip.title);
+  assert.equal(shared.messages.find((m: { id: string }) => m.id === original).reactions[0].mine, true);
+  assert.equal((await api(thread + '/messages/' + reply.body.id, { token, method: 'DELETE' })).status, 204);
   assert.equal(JSON.stringify(room).includes('test@example.test'), false);
   await Trip.updateOne({ _id: trip._id }, { startsAt: new Date(0), endsAt: new Date(86400000) });
   assert.equal((await read()).participants.length, 2);
   await TripBooking.updateOne({ _id: b._id }, { status: 'cancelled' });
   assert.equal((await send(second)).status, 404);
+  assert.equal((await api(thread, { token: second })).status, 404);
+  assert.equal((await api(actions + '/reaction', { token, method: 'PATCH', body: { emoji: '👍' } })).status, 403);
   assert.deepEqual((await read()).messages, []);
   assert.equal((await read()).participants.length, 1);
 });
@@ -264,13 +278,29 @@ test('la consulta se envía al administrador y solo desde una reserva propia', a
   process.env = { ...previous, ADMIN_EMAIL: 'admin@example.test', SMTP_HOST: 'test.invalid',
     SMTP_USER: 'test', SMTP_PASSWORD: 'test', SMTP_FROM: 'test@example.test', SMTP_PORT: '587' };
   t.after(() => { process.env = previous; });
+  const copy = '/api/trips/mine/reservations/' + a._id;
+  const auth = { token: tokenFor(owner) };
+  for (const suffix of ['/details', '/pdf', '/email']) {
+    assert.equal((await api(copy + suffix, {
+      token: tokenFor(other), method: suffix === '/email' ? 'POST' : 'GET',
+    })).status, 404);
+  }
+  assert.ok(JSON.stringify((await api(copy + '/details', auth)).body).includes('DOC-PRUEBA'));
+  assert.ok((await api(copy + '/pdf', auth)).body.startsWith('%PDF-'));
   const sent: string[] = [];
   t.mock.method(nodemailer, 'createTransport', () => ({
-    async sendMail(mail: { to: { address: string }; text: string }) {
+    async sendMail(mail: { to: { address: string }; text: string; attachments?: {content: Buffer; contentType: string}[] }) {
+      const pdf = mail.attachments?.find(item => item.contentType === 'application/pdf');
+      if (pdf) {
+        assert.equal(mail.to.address, owner.email);
+        assert.equal(pdf.content.subarray(0, 5).toString(), '%PDF-');
+        return;
+      }
       assert.equal(mail.to.address, 'admin@example.test');
       sent.push(mail.text);
     },
   }));
+  assert.equal((await api(copy + '/email', { ...auth, method: 'POST', body: { to: 'otro@example.test' } })).status, 204);
   const send = (token: string, message = 'Consulta de prueba') => api('/api/trips/' + trip._id + '/contact',
     { method: 'POST', token, body: { message, to: 'otro@example.test' } });
   assert.equal((await send(tokenFor(other))).status, 404);

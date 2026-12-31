@@ -52,7 +52,7 @@ export class MessagesPage {
   readonly conversations = signal<ChatConversationSummary[]>([]);
   readonly invitations = computed(() => this.conversations().filter(c => c.invited));
   readonly chats = computed(() => this.conversations().filter(c => !c.invited));
-  readonly eventOnly = signal(false);
+  readonly planOnly = signal(false);
   readonly selectedId = signal('');
   readonly activeThread = signal<ChatThread | null>(null);
   readonly draft = signal('');
@@ -102,7 +102,7 @@ export class MessagesPage {
       if (this.accountId() !== account || this.selectedId() !== thread.id) return;
       if (!emoji && this.replyId() === message.id) this.replyId.set('');
       this.reloadGroup.next();
-      if (!emoji && !this.eventOnly()) await this.refreshInbox();
+      if (!emoji && !this.planOnly()) await this.refreshInbox();
     } catch (error) {
       if (this.accountId() === account && this.selectedId() === thread.id) {
         this.actionError.set(this.errorMessage(error, 'No se pudo actualizar el mensaje.'));
@@ -152,7 +152,7 @@ export class MessagesPage {
 
     effect((onCleanup) => {
       const account = this.accountId();
-      if (!account || this.eventOnly()) {
+      if (!account || this.planOnly()) {
         this.conversations.set([]);
         this.inboxLoading.set(false);
         return;
@@ -170,9 +170,9 @@ export class MessagesPage {
       this.origin = params.get('origen') || '/eventos';
       const recipientId = params.get('usuario');
       const conversationId = params.get('conversacion');
-      this.eventOnly.set(
-        !recipientId && !!conversationId?.startsWith('event-') &&
-        this.origin === '/eventos/detalles/' + conversationId.slice(6),
+      this.planOnly.set(
+        !recipientId && (!!conversationId?.startsWith('trip-') || !!conversationId?.startsWith('event-') &&
+        this.origin === '/eventos/detalles/' + conversationId.slice(6)),
       );
       if (recipientId) {
         void this.openForRecipient(recipientId);
@@ -246,7 +246,7 @@ export class MessagesPage {
       if (plan) picker?.close();
       else this.draft.set('');
       this.replyId.set('');
-      if (!this.eventOnly()) await this.refreshInbox();
+      if (!this.planOnly()) await this.refreshInbox();
     } catch (error) {
       if (this.accountId() !== account || this.selectedId() !== thread.id) return;
       this.handleAccessLoss(thread.id, error);
@@ -360,7 +360,7 @@ export class MessagesPage {
     const account = this.accountId();
     try {
       const items = await firstValueFrom(this.messagesApi.inbox());
-      if (account !== this.accountId() || this.eventOnly()) return;
+      if (account !== this.accountId() || this.planOnly()) return;
       this.conversations.set(items);
       this.inboxError.set('');
     } catch (error) {

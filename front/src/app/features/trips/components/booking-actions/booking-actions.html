@@ -1,3 +1,8 @@
+<p-button label="Ver reserva" icon="pi pi-agenda" styleClass="sp-button-block"
+  (onClick)="dialog.set('reservation')" />
+@if (dialog() === 'reservation') {
+  <app-reservation-dialog [reservationId]="reservationId()" (closed)="dialog.set(null)" />
+}
 <p-button label="Ver instrucciones" icon="pi pi-book" severity="secondary" styleClass="sp-button-block"
   (onClick)="dialog.set('instructions')" />
 <p-button label="Contactar con el organizador" icon="pi pi-envelope" styleClass="sp-button-block" [disabled]="sending()"

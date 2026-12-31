@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Group } from '../src/models/group.model.js';
+import { Follow } from '../src/models/follow.model.js';
 import nodemailer from 'nodemailer';
 import { Event } from '../src/models/event.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
@@ -156,6 +157,35 @@ describe('Perfil público: visibilidad', () => {
     assert.deepEqual(await notices(a), []);
     assert.equal((await api(path + '/block', { token: a, method: 'POST' })).status, 204);
     assert.equal((await request(a)).status, 403);
+  });
+
+  test('el seguimiento aceptado abre un chat privado y permite responder mientras siga vigente', async () => {
+    const ana = await createTestUser();
+    const leo = await createTestUser();
+    const a = tokenFor(ana);
+    const b = tokenFor(leo);
+    const follow = await Follow.create({ follower: ana._id, followed: leo._id });
+    const open = () => api('/api/messages/conversations', {
+      method: 'POST', token: a, body: { recipientId: leo.id },
+    });
+    assert.equal((await open()).status, 403);
+    follow.status = 'accepted';
+    await follow.save();
+    const profile = await api('/api/users/' + leo.id, { token: a });
+    assert.equal(profile.body.canContact, true);
+    const chat = await open();
+    assert.equal(chat.status, 200);
+    const send = (token: string) => api('/api/messages/' + chat.body.id, {
+      method: 'POST', token, body: { content: 'Hola' },
+    });
+    assert.equal((await send(a)).status, 201);
+    assert.equal((await send(b)).status, 201);
+    assert.equal((await open()).body.id, chat.body.id);
+    leo.contactPermission = 'nadie';
+    await leo.save();
+    assert.equal((await send(a)).status, 403);
+    await follow.deleteOne();
+    assert.equal((await send(b)).status, 403);
   });
 
   test('muestra solo lo permitido por defecto y nunca la edad ni el email', async () => {
