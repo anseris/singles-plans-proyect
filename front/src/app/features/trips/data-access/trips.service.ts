@@ -7,7 +7,7 @@ import type { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 
 interface TripRoom {
-  participants: { id: string; name: string; mine: boolean }[];
+  participants: { id: string; name: string; avatarUrl: string; mine: boolean }[];
   messages: { _id: string; content: string; createdAt: string; sender: string }[];
 }
 

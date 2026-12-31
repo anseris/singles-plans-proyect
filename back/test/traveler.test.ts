@@ -196,6 +196,8 @@ test('el panel del viajero es privado y centraliza pagos, bonos, documentos y co
 
 test('el chat del viaje exige reserva confirmada y consentimiento para leer y escribir', async () => {
   const owner = await createTestUser();
+  owner.avatarUrl = '/uploads/avatars/prueba.jpg';
+  await owner.save();
   const other = await createTestUser();
   const admin = await createTestUser({ role: 'admin' });
   const trip = await Trip.create({
@@ -234,6 +236,7 @@ test('el chat del viaje exige reserva confirmada y consentimiento para leer y es
   const read = async () => (await api(path + '?messages=1', { token })).body;
   const room = await read();
   assert.equal(room.participants.length, 2);
+  assert.equal(room.participants.find((p: { mine: boolean }) => p.mine).avatarUrl, owner.avatarUrl);
   assert.equal(room.messages[0].content, 'Hola');
   const thread = path + '/thread';
   const original = room.messages[0]._id;

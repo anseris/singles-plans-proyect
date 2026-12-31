@@ -32,8 +32,10 @@ export async function tripRoom(req: AuthenticatedRequest) {
   ]);
   const users = await User.find({
     _id: { $in: ids.filter(id => !blocked.has(String(id))) }, deactivatedAt: null,
-  }).select('name').sort({ name: 1 }).lean();
-  const participants = users.map(user => ({ id: String(user._id), name: user.name, mine: String(user._id) === viewer }));
+  }).select('name avatarUrl').sort({ name: 1 }).lean();
+  const participants = users.map(user => ({
+    id: String(user._id), name: user.name, avatarUrl: user.avatarUrl ?? '', mine: String(user._id) === viewer,
+  }));
   const filter = { trip: room.filter.trip, sender: { $in: users.map(user => user._id) }, createdAt: { $gte: room.since } };
   return { ...room, participants, messages: filter };
 }

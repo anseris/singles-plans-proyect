@@ -8,5 +8,17 @@
   overflow-wrap: anywhere;
 }
 summary { cursor: pointer; font-weight: 700; }
-li { margin-block: 8px; }
+ul { list-style: none; padding: 0; margin: 12px 0 0; }
+.participant { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; }
+button.participant {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--sea);
+  cursor: pointer;
+  &:hover, &:focus-visible { background: var(--brand-soft); }
+}
+app-user-avatar { flex: none; }
 p { margin: 0; }

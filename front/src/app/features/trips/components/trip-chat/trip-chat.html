@@ -7,10 +7,26 @@
     <summary>{{ room.value().participants.length }} {{ room.value().participants.length === 1 ? 'participante' : 'participantes' }}</summary>
     <ul>
       @for (user of room.value().participants; track user.id) {
-        <li>{{ user.name }}{{ user.mine ? ' (tú)' : '' }}</li>
+        <li>
+          @if (user.mine) {
+            <div class="participant">
+              <app-user-avatar [name]="user.name" [avatarUrl]="user.avatarUrl" size="small" />
+              <span>{{ user.name }} (tú)</span>
+            </div>
+          } @else {
+            <button type="button" class="participant" [attr.aria-label]="'Ver perfil de ' + user.name"
+              aria-haspopup="dialog" (click)="profileId.set(user.id)">
+              <app-user-avatar [name]="user.name" [avatarUrl]="user.avatarUrl" size="small" />
+              <span>{{ user.name }}</span>
+            </button>
+          }
+        </li>
       }
     </ul>
   </details>
+  @if (profileId()) {
+    <app-user-info [userId]="profileId()" (closed)="profileId.set('')" />
+  }
 } @else {
   <ng-container [ngTemplateOutlet]="status" />
 }
