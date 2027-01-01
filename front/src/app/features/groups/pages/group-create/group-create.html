@@ -7,15 +7,15 @@
   </div>
 
   <div class="wizard-layout">
-    <ol class="wizard-progress" aria-label="Pasos para crear un grupo">
+    <ol class="wizard-progress" [attr.aria-label]="editingId() ? 'Pasos para editar el grupo' : 'Pasos para crear un grupo'">
       @for (label of vm.groupStepLabels; track $index) {
         <li [class.current]="vm.groupStep() === $index + 1" [class.completed]="furthestStep() > $index + 1">
-          <button type="button" [disabled]="$index + 1 > furthestStep() || loadingEdit() || !!createdGroup()" [attr.aria-label]="'Paso ' + ($index + 1) + ': ' + label" [attr.aria-current]="vm.groupStep() === $index + 1 ? 'step' : null" (click)="goToStep($index + 1)">{{ $index + 1 }}</button><small>{{ label }}</small>
+          <button type="button" [disabled]="!canGoToStep($index + 1)" [attr.aria-label]="'Paso ' + ($index + 1) + ': ' + label" [attr.aria-current]="vm.groupStep() === $index + 1 ? 'step' : null" (click)="goToStep($index + 1)">{{ $index + 1 }}</button><small>{{ label }}</small>
         </li>
       }
     </ol>
 
-    <form class="wizard-card" (ngSubmit)="vm.groupStep() === 7 ? submit() : nextStep()">
+    <form class="wizard-card" (ngSubmit)="editingId() || vm.groupStep() === 7 ? submit() : nextStep()">
       @if (loadingEdit()) { <div class="alert">Cargando los datos del grupo...</div> }
       @if (vm.error()) { <div class="alert error">{{ vm.error() }}</div> }
       @if (vm.groupStep() === 1) {
@@ -109,10 +109,14 @@
         }
       }
       <div class="wizard-actions">
-        @if (vm.groupStep() > 1 && !createdGroup()) { <button type="button" class="wizard-text" (click)="vm.previousGroupStep()"><i class="pi pi-arrow-left"></i> Atrás</button> }
-        @if (vm.groupStep() > 1 && vm.groupStep() < 5) { <button type="button" class="wizard-text" (click)="nextStep(true)">Omitir</button> }
-        @if (vm.groupStep() < 7) { <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" /> }
-        @else if (!createdGroup()) { <p-button [label]="editingId() ? 'Guardar cambios' : 'Crear grupo'" [icon]="editingId() ? 'pi pi-save' : 'pi pi-check'" type="submit" /> }
+        @if (editingId()) {
+          <p-button label="Guardar cambios" icon="pi pi-check" type="submit" [loading]="savingEdit()" [disabled]="savingEdit()" />
+        } @else if (!createdGroup() && !loadingEdit()) {
+          @if (vm.groupStep() > 1) { <button type="button" class="wizard-text" (click)="vm.previousGroupStep()"><i class="pi pi-arrow-left"></i> Atrás</button> }
+          @if (vm.groupStep() > 1 && vm.groupStep() < 5) { <button type="button" class="wizard-text" (click)="nextStep(true)">Omitir</button> }
+          @if (vm.groupStep() < 7) { <p-button label="Continuar" icon="pi pi-arrow-right" iconPos="right" type="submit" /> }
+          @else { <p-button label="Crear grupo" icon="pi pi-check" type="submit" /> }
+        }
       </div>
     </form>
   </div>

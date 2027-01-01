@@ -3,6 +3,7 @@ import { ChatMessage } from '../src/models/chat-message.model.js';
 import { TripBooking } from '../src/models/trip-booking.model.js';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
+import { Enrollment } from '../src/models/enrollment.model.js';
 import { Event } from '../src/models/event.model.js';
 import { Group } from '../src/models/group.model.js';
 import { GroupMembership } from '../src/models/group-membership.model.js';
@@ -75,6 +76,106 @@ describe('Administración de viajes y archivo de eventos', () => {
     assert.deepEqual(await list('admin'), [admin.email]);
   });
 
+  test('cancelar un grupo avisa una sola vez por evento futuro a cada inscrito activo', async t => {
+    const owner = await createTestUser();
+    const first = await createTestUser();
+    const second = await createTestUser();
+    const former = await createTestUser();
+    const group = await Group.create({ name: 'Senderistas', description: 'Rutas', city: 'Madrid', createdBy: owner._id });
+    const make = (title: string, days: number) => Event.create({
+      title, group: group._id, createdBy: owner._id, status: 'published', type: 'event',
+      description: 'Ruta de prueba', location: 'Madrid', capacity: 10,
+      startsAt: new Date(Date.now() + days * 86400000),
+      endsAt: new Date(Date.now() + days * 86400000 + 3600000),
+    });
+    const a = await make('Monte', 1);
+    const b = await make('Lago', 2);
+    const past = await make('Parque', -2);
+    await Enrollment.create([
+      { user: owner._id, event: a._id },
+      { user: first._id, event: a._id }, { user: second._id, event: a._id },
+      { user: first._id, event: b._id }, { user: first._id, event: past._id },
+      { user: former._id, event: b._id, status: 'cancelled' },
+    ]);
+    const sent: string[] = [];
+    t.mock.method(nodemailer, 'createTransport', () => ({
+      sendMail: async ({ to, text }: { to: { address: string }; text: string }) => {
+        sent.push(to.address + ' ' + text);
+      },
+    }));
+    const smtp = { SMTP_HOST: 'test.invalid', SMTP_PORT: '587', SMTP_USER: 'test',
+      SMTP_PASSWORD: 'test', SMTP_FROM: 'test@example.test' };
+    const env = { ...process.env };
+    try {
+      Object.assign(process.env, smtp);
+      const cancel = () => api('/api/groups/' + group.id + '/cancel', { method: 'POST', token: tokenFor(owner) });
+      assert.equal((await cancel()).status, 200);
+      assert.equal((await cancel()).status, 200);
+    } finally {
+      for (const key of Object.keys(smtp)) {
+        if (env[key] === undefined) delete process.env[key];
+        else process.env[key] = env[key];
+      }
+    }
+    assert.equal(await Event.countDocuments({ group: group._id, status: 'cancelled' }), 2);
+    assert.equal((await Event.findById(past._id))?.status, 'published');
+    assert.equal(sent.length, 3);
+    const notices = async (person: typeof first) => (await api('/api/receipts', { token: tokenFor(person) })).body;
+    assert.equal((await notices(owner)).length, 0);
+    assert.ok(!sent.some(mail => mail.startsWith(owner.email)));
+    assert.equal((await notices(former)).length, 0);
+    for (const [person, titles] of [[first, ['Monte', 'Lago']], [second, ['Monte']]] as const) {
+      const items = await notices(person);
+      assert.equal(items.length, titles.length);
+      for (const title of titles) {
+        const item = items.find((n: { title: string }) => n.title === 'Evento cancelado · ' + title);
+        assert.equal(item.read, false);
+        assert.match(item.message, /Senderistas/);
+        assert.ok(item.message.includes(title));
+        assert.ok(sent.some(mail => mail.startsWith(person.email) && mail.includes(item.message)));
+      }
+    }
+  });
+
+  test('activar el grupo restaura únicamente los eventos futuros cancelados con él', async () => {
+    const owner = await createTestUser();
+    const group = await Group.create({ name: 'Rutas', description: 'Salidas', city: 'Madrid', createdBy: owner._id });
+    const make = (status: 'published' | 'pending' | 'cancelled') => Event.create({
+      title: 'Excursión', group: group._id, createdBy: owner._id, status, type: 'event',
+      description: 'Ruta de prueba', location: 'Madrid', capacity: 10,
+      startsAt: new Date(Date.now() + 86400000), endsAt: new Date(Date.now() + 90000000),
+    });
+    const events = await Promise.all([make('published'), make('pending'), make('cancelled'), make('published')]);
+    const states = () => Promise.all(events.map(async event => (await Event.findById(event._id))?.status));
+    const post = (action: string) => api('/api/groups/' + group.id + '/' + action, { method: 'POST', token: tokenFor(owner) });
+    assert.equal((await post('cancel')).status, 200);
+    assert.deepEqual(await states(), Array(4).fill('cancelled'));
+    await Event.updateOne({ _id: events[3]._id }, { startsAt: new Date(Date.now() - 60000) });
+    assert.equal((await post('activate')).status, 200);
+    assert.deepEqual(await states(), ['published', 'pending', 'cancelled', 'cancelled']);
+    await Event.updateOne({ _id: events[0]._id }, { status: 'cancelled' });
+    assert.equal((await post('cancel')).status, 200);
+    assert.equal((await post('activate')).status, 200);
+    assert.deepEqual(await states(), ['cancelled', 'pending', 'cancelled', 'cancelled']);
+  });
+
+  test('solo el creador puede activar un grupo cancelado manualmente', async () => {
+    const owner = await createTestUser();
+    const member = await createTestUser();
+    const group = await Group.create({ name: 'Grupo', description: 'Descripción', city: 'Madrid', createdBy: owner._id });
+    await GroupMembership.create({ group: group._id, user: member._id });
+    const path = '/api/groups/' + group.id;
+    const post = (action: string, token = tokenFor(owner)) => api(path + '/' + action, { method: 'POST', token });
+    assert.equal((await post('cancel')).status, 200);
+    assert.equal((await post('activate', tokenFor(member))).status, 403);
+    assert.equal((await post('activate')).body.status, 'active');
+    assert.equal((await api(path + '/details', { token: tokenFor(member) })).body.isMember, true);
+    assert.equal((await post('activate')).status, 409);
+    await Group.updateOne({ _id: group._id }, { status: 'cancelled', cancelledByDeactivation: true });
+    assert.equal((await post('activate')).status, 409);
+    assert.equal((await Group.findById(group._id))?.status, 'cancelled');
+  });
+
   test('permite consultar y abandonar solo la propia pertenencia a un grupo', async () => {
     const owner = await createTestUser();
     const member = await createTestUser();
@@ -83,6 +184,9 @@ describe('Administración de viajes y archivo de eventos', () => {
     await GroupMembership.create([{ group: group._id, user: member._id }, { group: group._id, user: other._id }]);
     const path = `/api/groups/${group._id}`;
     assert.equal((await api(`${path}/leave`, { method: 'POST' })).status, 401);
+    await GroupMembership.create({ group: group._id, user: owner._id });
+    assert.equal((await api(`${path}/leave`, { method: 'POST', token: tokenFor(owner) })).status, 403);
+    assert.equal((await api(`${path}/details`, { token: tokenFor(owner) })).body.isMember, true);
     assert.equal((await api(`${path}/details`, { token: tokenFor(member) })).body.isMember, true);
     assert.equal((await api(`${path}/leave`, { method: 'POST', token: tokenFor(member) })).status, 200);
     assert.equal((await api(`${path}/details`, { token: tokenFor(member) })).body.isMember, false);

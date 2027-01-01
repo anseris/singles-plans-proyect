@@ -97,6 +97,7 @@ const eventSchema = new Schema(
       enum: ['draft', 'pending', 'published', 'rejected', 'cancelled', null],
       default: null,
     },
+    statusBeforeGroupCancellation: { type: String, enum: ['published', 'pending'], select: false },
     cancelledByDeactivation: { type: Boolean, default: false },
     statusBeforeDeactivation: { type: String, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true }

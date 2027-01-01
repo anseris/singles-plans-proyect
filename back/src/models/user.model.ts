@@ -50,7 +50,7 @@ const userSchema = new Schema(
     maritalStatus: { type: String, default: '' },
     occupation: { type: String, default: '' },
     adminNotices: {
-      type: [{ message: { type: String, required: true, maxlength: 1800 }, read: Boolean }],
+      type: [{ title: String, message: { type: String, required: true, maxlength: 1800 }, read: Boolean }],
       select: false, default: undefined,
     },
     contactPermission: {

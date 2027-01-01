@@ -23,13 +23,13 @@ export class GroupCreatePage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly groupsApi = inject(GroupsService);
-  readonly previewGroup = computed<GroupItem>(() => ({
-    ...this.vm.newGroup,
-    _id: this.editingId() ?? 'vista-previa',
-  }));
+  previewGroup(): GroupItem {
+    return { ...this.vm.newGroup, _id: this.editingId() ?? 'vista-previa' };
+  }
   readonly createdGroup = signal<GroupItem | null>(null);
   readonly editingId = signal<string | null>(null);
   readonly loadingEdit = signal(false);
+  readonly savingEdit = signal(false);
   readonly furthestStep = signal(1);
   readonly proBillingOptions = computed(() => getProBillingOptions(this.vm.planSettings()));
   interestDraft = '';
@@ -63,9 +63,14 @@ export class GroupCreatePage {
     this.furthestStep.update((step) => Math.max(step, this.vm.groupStep()));
   }
 
+  canGoToStep(target: number): boolean {
+    const last = this.editingId() ? this.vm.groupStepLabels.length : this.furthestStep();
+    return !this.loadingEdit() && !this.savingEdit() && !this.createdGroup() && target >= 1 && target <= last;
+  }
+
   goToStep(target: number): void {
-    if (this.loadingEdit() || this.createdGroup() || target < 1 || target > this.furthestStep()) return;
-    if (target < this.vm.groupStep()) {
+    if (!this.canGoToStep(target)) return;
+    if (this.editingId() || target < this.vm.groupStep()) {
       this.vm.error.set('');
       this.vm.groupStep.set(target);
       return;
@@ -78,16 +83,28 @@ export class GroupCreatePage {
   }
 
   async submit(): Promise<void> {
-    if (this.createdGroup() || this.loadingEdit()) return;
+    if (this.createdGroup() || this.loadingEdit() || this.savingEdit()) return;
     const editingId = this.editingId();
     if (editingId) {
+      if (!this.vm.newGroup.name.trim()) {
+        this.goToStep(1);
+        this.vm.error.set('Escribe el nombre del grupo.');
+        return;
+      }
+      const description = sanitizeRichText(this.vm.newGroup.description);
+      if (!description.trim()) {
+        this.goToStep(5);
+        this.vm.error.set('Escribe la descripción del grupo.');
+        return;
+      }
+      this.savingEdit.set(true);
       this.vm.error.set('');
       try {
         const group = await firstValueFrom(
           this.groupsApi.updateGroup(editingId, {
             ...this.vm.newGroup,
             name: this.vm.newGroup.name.trim(),
-            description: sanitizeRichText(this.vm.newGroup.description),
+            description,
             city: this.vm.newGroup.city.trim(),
           }),
         );
@@ -108,6 +125,8 @@ export class GroupCreatePage {
             ? error.error.message
             : 'No se pudo guardar el grupo. Inténtalo de nuevo.',
         );
+      } finally {
+        this.savingEdit.set(false);
       }
       return;
     }

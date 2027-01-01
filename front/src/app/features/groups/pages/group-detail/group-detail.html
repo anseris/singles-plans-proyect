@@ -38,8 +38,8 @@
                 }
                 @if (canManageGroup()) {
                   <button type="button" (click)="closeActionsMenu(); editGroup(currentGroup)"><i class="pi pi-pencil"></i> Editar grupo</button>
-                  @if (!isCancelled()) {
-                    <button type="button" (click)="closeActionsMenu(); cancelDialogOpen.set(true); cancelError.set('')"><i class="pi pi-ban"></i> Cancelar grupo</button>
+                  @if (!isCancelled() || isCreator()) {
+                    <button type="button" (click)="closeActionsMenu(); statusDialogOpen.set(true); statusError.set('')"><i [class]="isCancelled() ? 'pi pi-check-circle' : 'pi pi-ban'"></i> {{ isCancelled() ? 'Activar grupo' : 'Cancelar grupo' }}</button>
                   }
                   <button type="button" class="danger" (click)="closeActionsMenu(); deleteDialogOpen.set(true); deleteError.set('')"><i class="pi pi-trash"></i> Eliminar grupo</button>
                 }
@@ -48,15 +48,17 @@
           </div>
         }
         <div class="group-detail-actions">
-          @if (!isCancelled() && vm.user()?.id && (vm.user()?.id === details()?.createdById ||
+          @if (!isCancelled() && vm.user()?.id && (isCreator() ||
             (detailsUserId() === vm.user()?.id && isMember() && details()?.chatId))) {
             <p-button label="Chat del grupo" icon="pi pi-comments" [loading]="openingChat()"
               (onClick)="openChat(currentGroup._id)" />
           }
-          <p-button [label]="isMember() ? 'Borrarme del grupo' : 'Unirme al grupo'"
-            [icon]="isMember() ? 'pi pi-sign-out' : 'pi pi-user-plus'"
-            [disabled]="membershipLoading() || (isCancelled() && !isMember())"
-            [loading]="membershipLoading()" (onClick)="toggleMembership()" />
+          @if (!isCreator() || !isMember()) {
+            <p-button [label]="isMember() ? 'Borrarme del grupo' : 'Unirme al grupo'"
+              [icon]="isMember() ? 'pi pi-sign-out' : 'pi pi-user-plus'"
+              [disabled]="membershipLoading() || (isCancelled() && !isMember())"
+              [loading]="membershipLoading()" (onClick)="toggleMembership()" />
+          }
         </div>
         @if (membershipError()) { <div class="alert error" role="alert">{{ membershipError() }}</div> }
         @if (membershipNotice()) { <div class="alert success" role="status">{{ membershipNotice() }}</div> }
@@ -265,23 +267,29 @@
       </p-dialog>
 
       <p-dialog
-        [visible]="cancelDialogOpen()"
-        (visibleChange)="cancelDialogOpen.set($event)"
-        header="Cancelar grupo"
+        [visible]="statusDialogOpen()"
+        (visibleChange)="statusDialogOpen.set($event)"
+        [header]="isCancelled() ? 'Activar grupo' : 'Cancelar grupo'"
         [modal]="true"
         [draggable]="false"
         [resizable]="false"
       >
         <p>
-          ¿Seguro que quieres cancelar este grupo? Seguirá apareciendo con el sello «Cancelado», no se
-          podrán crear eventos ni aceptar nuevos miembros, y conservará sus eventos y miembros.
+          @if (isCancelled()) {
+            ¿Quieres activar este grupo? Los eventos futuros cancelados con el grupo recuperarán su estado anterior.
+            Los que estaban pendientes de aprobación seguirán pendientes.
+          } @else {
+            ¿Seguro que quieres cancelar este grupo? Se cancelarán sus eventos futuros publicados
+            o pendientes de aprobación. Cada persona inscrita recibirá un aviso en la campana y por correo.
+            El grupo conservará sus miembros. Si lo reactivas, los eventos que aún no hayan empezado recuperarán su estado anterior.
+          }
         </p>
-        @if (cancelError()) {
-          <div class="alert error">{{ cancelError() }}</div>
+        @if (statusError()) {
+          <div class="alert error">{{ statusError() }}</div>
         }
         <div class="group-delete-actions">
-          <p-button label="Confirmar cancelación" icon="pi pi-ban" severity="secondary" [loading]="cancelLoading()" (onClick)="cancelGroup()" />
-          <p-button label="Volver" severity="secondary" [disabled]="cancelLoading()" (onClick)="cancelDialogOpen.set(false)" />
+          <p-button [label]="isCancelled() ? 'Confirmar activación' : 'Confirmar cancelación'" [icon]="isCancelled() ? 'pi pi-check-circle' : 'pi pi-ban'" severity="secondary" [loading]="statusLoading()" (onClick)="changeGroupStatus()" />
+          <p-button label="Volver" severity="secondary" [disabled]="statusLoading()" (onClick)="statusDialogOpen.set(false)" />
         </div>
       </p-dialog>
     }

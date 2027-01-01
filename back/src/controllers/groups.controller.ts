@@ -1,3 +1,4 @@
+import { cancelUpcomingGroupEvents, restoreUpcomingGroupEvents } from '../services/group-cancellation.js';
 import { deleteGroupChats, removeChatMember } from '../services/group-chat-lifecycle.js';
 import type { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
@@ -216,9 +217,13 @@ export async function leaveGroup(req: AuthenticatedRequest, res: Response, next:
       res.status(404).json({ message: 'No se encontró el grupo.' });
       return;
     }
-    const group = await Group.findById(req.params['id']).select('name').lean();
+    const group = await Group.findById(req.params['id']).select('name createdBy').lean();
     if (!group) {
       res.status(404).json({ message: 'No se encontró el grupo.' });
+      return;
+    }
+    if (group.createdBy.equals(req.auth!.userId)) {
+      res.status(403).json({ message: 'No puedes darte de baja de un grupo que has creado.' });
       return;
     }
     await removeChatMember(req.auth!.userId, group._id);
@@ -366,6 +371,31 @@ export async function updateGroup(req: AuthenticatedRequest, res: Response, next
   }
 }
 
+export async function activateGroup(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const id = req.params['id'];
+  const group = mongoose.isValidObjectId(id) ? await Group.findById(id).select('createdBy') : null;
+  if (!group) {
+    res.status(404).json({ message: 'No se encontró el grupo.' });
+    return;
+  }
+  if (String(group.createdBy) !== req.auth?.userId) {
+    res.status(403).json({ message: 'Solo quien creó el grupo puede activarlo.' });
+    return;
+  }
+
+  const updated = await Group.findOneAndUpdate(
+    { _id: id, createdBy: group.createdBy, status: 'cancelled', cancelledByDeactivation: { $ne: true } },
+    { $set: { status: 'active' } },
+    { new: true, runValidators: true },
+  );
+  if (!updated) {
+    res.status(409).json({ message: 'Solo se pueden activar grupos cancelados manualmente.' });
+    return;
+  }
+  await restoreUpcomingGroupEvents(String(updated._id));
+  res.json(updated);
+}
+
 export async function cancelGroup(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const id = req.params['id'];
@@ -383,17 +413,15 @@ export async function cancelGroup(req: AuthenticatedRequest, res: Response, next
       res.status(403).json({ message: 'Solo quien creó el grupo puede cancelarlo.' });
       return;
     }
-    if (group.status === 'cancelled') {
-      res.json(group);
-      return;
-    }
-
-    const cancelled = await Group.findByIdAndUpdate(
-      id,
+    const cancelled = await Group.findOneAndUpdate(
+      { _id: id, status: { $ne: 'cancelled' } },
       { $set: { status: 'cancelled' } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true },
     );
-    res.json(cancelled);
+    if (cancelled) {
+      await cancelUpcomingGroupEvents(String(cancelled._id), cancelled.name, String(cancelled.createdBy));
+    }
+    res.json(cancelled ?? await Group.findById(id));
   } catch (error) {
     next(error);
   }

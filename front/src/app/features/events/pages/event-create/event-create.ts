@@ -43,6 +43,10 @@ export class EventCreatePage {
   readonly standardFreeEventsRemaining = computed(() =>
     this.vm.standardFreeEventsRemaining(this.vm.newEvent.groupId),
   );
+  freeEventsAfterCreation(): string {
+    const remaining = Math.max(0, this.standardFreeEventsRemaining() - 1);
+    return remaining === 1 ? 'le quedará 1 evento gratis' : `le quedarán ${remaining} eventos gratis`;
+  }
   readonly standardEventPriceLabel = computed(() =>
     new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(
       this.vm.planSettings().standardPrice,

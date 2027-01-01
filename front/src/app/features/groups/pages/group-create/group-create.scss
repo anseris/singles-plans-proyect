@@ -47,6 +47,7 @@
 }
 
 .wizard-progress li {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -71,6 +72,13 @@
   cursor: pointer;
 }
 .wizard-progress li > button:disabled { cursor: default; }
+.wizard-progress li > button:enabled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.wizard-progress li > button:enabled:hover::after { background: rgb(7 134 95 / 7%); }
 
 .wizard-progress li.current {
   background: var(--mist);

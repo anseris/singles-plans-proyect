@@ -66,6 +66,16 @@ describe('EventCreatePage', () => {
       .compileComponents();
   });
 
+  it.each([
+    [3, 'le quedarán 2 eventos gratis'],
+    [2, 'le quedará 1 evento gratis'],
+    [1, 'le quedarán 0 eventos gratis'],
+  ] as const)('muestra el saldo posterior cuando quedan %i eventos gratis', (available, expected) => {
+    facade.standardFreeEventsRemaining.mockReturnValue(available);
+    const page = TestBed.createComponent(EventCreatePage).componentInstance;
+    expect(page.freeEventsAfterCreation()).toBe(expected);
+  });
+
   it('pide confirmación al crear con el plan Estándar y usa un evento gratis disponible', async () => {
     const fixture = TestBed.createComponent(EventCreatePage);
     const page = fixture.componentInstance;

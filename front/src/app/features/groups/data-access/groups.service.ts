@@ -59,6 +59,10 @@ export class GroupsService {
     return this.http.patch<GroupItem>(`/api/groups/${id}`, group);
   }
 
+  activateGroup(id: string): Observable<GroupItem> {
+    return this.http.post<GroupItem>(`/api/groups/${id}/activate`, {});
+  }
+
   cancelGroup(id: string): Observable<GroupItem> {
     return this.http.post<GroupItem>(`/api/groups/${id}/cancel`, {});
   }

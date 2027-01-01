@@ -170,16 +170,10 @@
 >
   @if (selectedGroup(); as group) {
     @if (standardFreeEventsRemaining() > 0) {
-      @if (standardFreeEventsRemaining() === 1) {
-        <p class="event-standard-plan-copy">
-          Al grupo <strong>{{ group.name }}</strong> le queda 1 evento gratis disponible.
-        </p>
-      } @else {
-        <p class="event-standard-plan-copy">
-          Al grupo <strong>{{ group.name }}</strong> le quedan
-          <strong>{{ standardFreeEventsRemaining() }}</strong> eventos gratis disponibles.
-        </p>
-      }
+      <p class="event-standard-plan-copy">
+        Después de crear el evento <strong>«{{ vm.newEvent.title.trim() }}»</strong>,
+        al grupo <strong>«{{ group.name }}»</strong> {{ freeEventsAfterCreation() }}.
+      </p>
     } @else {
       <p class="event-standard-plan-copy">
         No te quedan eventos gratis para el grupo <strong>{{ group.name }}</strong>.

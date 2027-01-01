@@ -80,7 +80,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
     ...(show && settings.reunionsBell ? reunions : []),
     ...(show ? follows.filter(item => item.followRequest ? settings.requestsBell : settings.activityBell) : []),
     ...(user?.adminNotices ?? []).slice().reverse().map(n => ({
-      id: n._id, read: !!n.read, title: 'Administración', message: n.message,
+      id: n._id, read: !!n.read, title: n.title ?? 'Administración', message: n.message,
     })),
     ...bookings.map(b => ({
       cancelled: b.paymentCancelled, id: b.receiptId, read: b.receiptRead, title: b.trip?.title ?? 'Viaje',
