@@ -12,7 +12,7 @@ import { EventCard } from '../../components/event-card/event-card';
 import { PublicEventsHome } from '../../components/public-events-home/public-events-home';
 import { GroupCollection } from '../../../groups/components/group-collection/group-collection';
 import { TripCard } from '../../../trips/components/trip-card/trip-card';
-import type { RecommendedTrip, TripItem } from '../../../trips/models/trip.model';
+import type { TripItem } from '../../../trips/models/trip.model';
 import {
   reconcileTripRanges,
   tripRangeLimits,
@@ -50,12 +50,6 @@ export class EventsPage {
   readonly reservationCount = input(0);
   readonly reservationCountLoading = input(false);
   readonly reservationCountError = input(false);
-  readonly recommendedTrips = input<RecommendedTrip[]>([]);
-  readonly recommendedTripsLoading = input(false);
-  readonly recommendedTripsError = input('');
-  readonly savingInterestTripId = input<string | null>(null);
-  readonly recommendationNotice = input('');
-  readonly showRecommendations = signal(true);
   readonly travelerId = input<string>();
   readonly tripTabs = [
     { view: 'all', label: 'Próximos viajes' },
@@ -237,8 +231,6 @@ export class EventsPage {
   readonly favoriteToggleRequested = output<EventItem>();
   readonly favoriteTripToggleRequested = output<TripItem>();
   readonly favoriteTripsRetryRequested = output<void>();
-  readonly recommendedTripsRetryRequested = output<void>();
-  readonly tripInterestToggleRequested = output<RecommendedTrip>();
   readonly unenrollRequested = output<EventItem>();
   readonly locationRetryRequested = output<void>();
 

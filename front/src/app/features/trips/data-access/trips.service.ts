@@ -25,7 +25,6 @@ interface MyBooking {
   totalPrice: number;
 }
 import type {
-  RecommendedTrip,
   TravelerReservation,
   TravelerReservationSummary,
   TripBookingInput,
@@ -180,10 +179,6 @@ export class TripsService {
     return this.http
       .post<TripBookingResult>(`/api/trips/${encodeURIComponent(id)}/bookings`, input)
       .pipe(tap(() => this.changes.next()));
-  }
-
-  recommended(): Observable<RecommendedTrip[]> {
-    return this.http.get<RecommendedTrip[]>('/api/trips/recommended');
   }
 
   myInterests(): Observable<string[]> {

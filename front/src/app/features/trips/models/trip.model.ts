@@ -231,14 +231,6 @@ export interface TripBookingResult {
   };
 }
 
-export interface RecommendedTrip extends TripItem {
-  matchedInterests: string[];
-  matchCount: number;
-  reasons?: string[];
-  interested: boolean;
-  myBookingStatus: 'active' | 'pre_reserved' | null;
-}
-
 export interface TripConversion {
   _id: string;
   title: string;
