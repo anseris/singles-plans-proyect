@@ -491,7 +491,7 @@
 
         <label class="all-events-filter-check all-events-filter-switch">
           <span>Oferta de seguros</span>
-          <input type="checkbox" [ngModel]="tripDraftFilters().onlyInsurance" (ngModelChange)="setTripDraft('onlyInsurance', $event)" />
+          <input type="checkbox" [disabled]="!tripDraftFilters().onlyInsurance && !tripFeatures().insurance" [ngModel]="tripDraftFilters().onlyInsurance" (ngModelChange)="setTripDraft('onlyInsurance', $event)" />
         </label>
 
         @for (slider of tripRanges(); track slider.kind) {
@@ -541,7 +541,7 @@
               <label class="all-events-filter-check">
                 <input
                   type="checkbox"
-                  [ngModel]="tripDraftFilters().anyAge"
+                  [disabled]="!tripDraftFilters().anyAge && !tripFeatures().anyAge" [ngModel]="tripDraftFilters().anyAge"
                   (ngModelChange)="setTripDraft('anyAge', $event)"
                 />
                 Solo viajes sin límite de edad
@@ -551,12 +551,12 @@
         }
 
         <label class="all-events-filter-check">
-          <input type="checkbox" [ngModel]="tripDraftFilters().onlyBus" (ngModelChange)="setTripDraft('onlyBus', $event)" />
+          <input type="checkbox" [disabled]="!tripDraftFilters().onlyBus && !tripFeatures().bus" [ngModel]="tripDraftFilters().onlyBus" (ngModelChange)="setTripDraft('onlyBus', $event)" />
           Solo con autobús
         </label>
 
         <label class="all-events-filter-check">
-          <input type="checkbox" [ngModel]="tripDraftFilters().onlyCoordinator" (ngModelChange)="setTripDraft('onlyCoordinator', $event)" />
+          <input type="checkbox" [disabled]="!tripDraftFilters().onlyCoordinator && !tripFeatures().coordinator" [ngModel]="tripDraftFilters().onlyCoordinator" (ngModelChange)="setTripDraft('onlyCoordinator', $event)" />
           Solo con coordinador
         </label>
       </div>

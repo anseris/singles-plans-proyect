@@ -161,12 +161,12 @@ function sortTrips(trips: TripItem[], sort: TripSort): TripItem[] {
   }
 }
 
-export function filterTrips(trips: readonly TripItem[], filters: TripFilters): TripItem[] {
+export function matchingTrips(trips: readonly TripItem[], filters: TripFilters): TripItem[] {
   const category = normalizeText(filters.category);
   const season = normalizeText(filters.season);
   const destination = normalizeText(filters.destination);
   const hotel = normalizeText(filters.hotel);
-  const filtered = trips.filter((trip) => {
+  return trips.filter((trip) => {
     if (category && normalizeText(trip.category) !== category) return false;
     if (season && normalizeText(trip.season) !== season) return false;
     if (destination && normalizeText(trip.destination) !== destination) return false;
@@ -177,12 +177,14 @@ export function filterTrips(trips: readonly TripItem[], filters: TripFilters): T
     if (filters.maxPrice !== null && trip.price > filters.maxPrice) return false;
     if (filters.minDays !== null && trip.days < filters.minDays) return false;
     if (filters.maxDays !== null && trip.days > filters.maxDays) return false;
-    const startsAt = tripDate(trip);
-    if (filters.fromDate && startsAt < filters.fromDate) return false;
-    if (filters.toDate && startsAt > filters.toDate) return false;
+    if (filters.fromDate && tripDate(trip) < filters.fromDate) return false;
+    if (filters.toDate && tripDate(trip) > filters.toDate) return false;
     if (filters.onlyCoordinator && !trip.coordinator) return false;
     return matchesBus(trip, filters);
   });
 
-  return sortTrips(filtered, filters.sort);
+}
+
+export function filterTrips(trips: readonly TripItem[], filters: TripFilters): TripItem[] {
+  return sortTrips(matchingTrips(trips, filters), filters.sort);
 }

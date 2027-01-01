@@ -35,6 +35,33 @@ describe('EventsPage', () => {
     }).compileComponents();
   });
 
+  it('actualiza destinos, tipos y rangos mientras se elige la época', () => {
+    const fixture = TestBed.createComponent(EventsPage);
+    const page = fixture.componentInstance;
+    const trips = [
+      { ...event(), destination: 'Lisboa', season: 'Invierno', category: 'Escapadas', price: 250, days: 3 },
+      { ...event(), destination: 'Menorca', season: 'Verano', category: 'Nacional', price: 600, days: 7, coordinator: true },
+    ];
+    fixture.componentRef.setInput('trips', trips);
+    fixture.componentRef.setInput('filteredTrips', trips);
+    page.setTripDraft('season', 'Invierno');
+    expect(page.tripDestinations()).toEqual(['Lisboa']);
+    expect(page.tripCategories()).toEqual(['Escapadas']);
+    expect(page.tripSeasons()).toEqual(['Invierno', 'Verano']);
+    expect(page.tripRanges().map(r => r.range)).toEqual([{ min: 250, max: 250 }, { min: 3, max: 3 }]);
+    expect(page.tripFeatures().coordinator).toBe(false);
+    expect(page.visibleTrips()).toHaveLength(2);
+    page.setTripDraft('destination', 'Lisboa');
+    page.setTripDraft('season', '');
+    expect(page.tripSeasons()).toEqual(['Invierno']);
+    page.clearTripFilters();
+    expect(page.tripDestinations()).toEqual(['Lisboa', 'Menorca']);
+    page.setTripDraft('onlyCoordinator', true);
+    expect(page.tripDestinations()).toEqual(['Menorca']);
+    page.applyTripFilters();
+    expect(page.visibleTrips()).toEqual([trips[1]]);
+  });
+
   it('ajusta los rangos al catálogo y elimina límites obsoletos al renovarlo', () => {
     const fixture = TestBed.createComponent(EventsPage);
     const page = fixture.componentInstance;
@@ -43,6 +70,7 @@ describe('EventsPage', () => {
       { price: 99.95, days: 3, ageRange: { min: 32, max: 48 } },
       { price: 241.5, days: 8, ageRange: { min: 25, max: 55 } },
       { price: 150, days: 4, ageRange: null },
+      { price: 120, days: 7, ageRange: null },
     ];
     fixture.componentRef.setInput('trips', trips);
     expect(page.tripRanges().map(({ min, max }) => [min, max])).toEqual([

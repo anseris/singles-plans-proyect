@@ -136,8 +136,10 @@ export function filterEvents(
   const maxPrice = filters.maxPrice ?? Number.POSITIVE_INFINITY;
 
   return events.filter((event) => {
-    const text = searchableText(event);
-    if (!tokens.every((token) => text.includes(token))) return false;
+    if (tokens.length) {
+      const text = searchableText(event);
+      if (!tokens.every(token => text.includes(token))) return false;
+    }
     if (location && normalizeText(event.location) !== location) return false;
     if (meetingPoint && normalizeText(event.meetingPoint?.name) !== meetingPoint) return false;
     if (group && normalizeText(event.group?.name) !== group) return false;

@@ -134,9 +134,9 @@
         <label class="all-events-filter-field">Franja horaria
           <select [ngModel]="draftFilters().timeOfDay" (ngModelChange)="setDraft('timeOfDay', $event)">
             <option value="">Cualquiera</option>
-            <option value="afternoon">Tarde</option>
-            <option value="night">Noche</option>
-            <option value="all-day">Todo el día</option>
+            @if (availableTimes().has('afternoon')) { <option value="afternoon">Tarde</option> }
+            @if (availableTimes().has('night')) { <option value="night">Noche</option> }
+            @if (availableTimes().has('all-day')) { <option value="all-day">Todo el día</option> }
           </select>
         </label>
 
@@ -170,22 +170,24 @@
             <input
               class="all-events-range-input range-min"
               type="range"
-              min="18"
-              max="100"
+              [attr.min]="ageBounds().min"
+              [attr.max]="ageBounds().max"
+              [disabled]="ageBounds().min === ageBounds().max"
               step="1"
               aria-label="Edad mínima"
               [ngModel]="ageMinValue()"
-              (ngModelChange)="setAgeBound('min', $event)"
+              (ngModelChange)="setRange('age', 'min', $event)"
             />
             <input
               class="all-events-range-input range-max"
               type="range"
-              min="18"
-              max="100"
+              [attr.min]="ageBounds().min"
+              [attr.max]="ageBounds().max"
+              [disabled]="ageBounds().min === ageBounds().max"
               step="1"
               aria-label="Edad máxima"
               [ngModel]="ageMaxValue()"
-              (ngModelChange)="setAgeBound('max', $event)"
+              (ngModelChange)="setRange('age', 'max', $event)"
             />
             <div class="all-events-range-values" aria-hidden="true">
               <span>{{ ageMinValue() }} años</span>
@@ -207,22 +209,24 @@
             <input
               class="all-events-range-input range-min"
               type="range"
-              min="0"
-              [attr.max]="priceCeiling()"
-              step="1"
+              [attr.min]="priceBounds().min"
+              [attr.max]="priceBounds().max"
+              [disabled]="priceBounds().min === priceBounds().max"
+              step="0.01"
               aria-label="Precio mínimo"
               [ngModel]="priceMinValue()"
-              (ngModelChange)="setPriceBound('min', $event)"
+              (ngModelChange)="setRange('price', 'min', $event)"
             />
             <input
               class="all-events-range-input range-max"
               type="range"
-              min="0"
-              [attr.max]="priceCeiling()"
-              step="1"
+              [attr.min]="priceBounds().min"
+              [attr.max]="priceBounds().max"
+              [disabled]="priceBounds().min === priceBounds().max"
+              step="0.01"
               aria-label="Precio máximo"
               [ngModel]="priceMaxValue()"
-              (ngModelChange)="setPriceBound('max', $event)"
+              (ngModelChange)="setRange('price', 'max', $event)"
             />
             <div class="all-events-range-values" aria-hidden="true">
               <span>{{ priceMinValue() }} €</span>
@@ -232,15 +236,15 @@
         </fieldset>
 
         <label class="all-events-filter-field">Desde
-          <input type="date" [ngModel]="draftFilters().fromDate" (ngModelChange)="setDraft('fromDate', $event)" />
+          <input type="date" [attr.min]="dateBounds().min" [attr.max]="draftFilters().toDate || dateBounds().max" [ngModel]="draftFilters().fromDate" (ngModelChange)="setDraft('fromDate', $event)" />
         </label>
 
         <label class="all-events-filter-field">Hasta
-          <input type="date" [ngModel]="draftFilters().toDate" (ngModelChange)="setDraft('toDate', $event)" />
+          <input type="date" [attr.min]="draftFilters().fromDate || dateBounds().min" [attr.max]="dateBounds().max" [ngModel]="draftFilters().toDate" (ngModelChange)="setDraft('toDate', $event)" />
         </label>
 
         <label class="all-events-filter-check wide">
-          <input type="checkbox" [ngModel]="draftFilters().onlyAvailable" (ngModelChange)="setDraft('onlyAvailable', $event)" />
+          <input type="checkbox" [disabled]="!draftFilters().onlyAvailable && !hasAvailable()" [ngModel]="draftFilters().onlyAvailable" (ngModelChange)="setDraft('onlyAvailable', $event)" />
           Solo con plazas libres
         </label>
       </div>

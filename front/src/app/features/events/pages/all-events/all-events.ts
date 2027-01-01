@@ -1,3 +1,4 @@
+import { filterBounds, filterOptions } from '../../../../shared/utils/filter-options';
 import { DatePipe } from '@angular/common';
 import { afterRenderEffect, Component, computed, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -41,47 +42,63 @@ export class AllEventsPage {
   readonly draftFilters = signal<EventFilters>(emptyEventFilters());
   readonly activeFilterCount = computed(() => countActiveEventFilters(this.filters()));
   readonly draftActiveFilterCount = computed(() => countActiveEventFilters(this.draftFilters()));
-  readonly draftResultCount = computed(
-    () => filterEvents(this.events(), this.draftFilters()).length,
+  private readonly options = computed(() =>
+    filterOptions(this.events(), this.draftFilters(), emptyEventFilters(), filterEvents),
   );
+  readonly draftResultCount = computed(() => this.options().matches.length);
+  readonly hasAvailable = computed(() =>
+    this.options().matches.some(event => event.capacity > (event.enrolledCount ?? 0)),
+  );
+  readonly availableTimes = computed(() =>
+    new Set(this.options().except('timeOfDay').map(event => event.timeOfDay ?? 'afternoon')),
+  );
+  readonly dateBounds = computed(() => {
+    const dates = this.options().except('fromDate', 'toDate')
+      .map(event => new Date(event.startsAt).toISOString().slice(0, 10)).sort();
+    return { min: dates[0] ?? null, max: dates.at(-1) ?? null };
+  });
   readonly filteredEvents = computed(() => filterEvents(this.events(), this.filters()));
   readonly groupedEvents = computed(() => groupEventsByDay(this.filteredEvents()));
 
-  readonly ageMinBound = 18;
-  readonly ageMaxBound = 100;
-  readonly ageMinValue = computed(() => this.draftFilters().minAge ?? this.ageMinBound);
-  readonly ageMaxValue = computed(() => this.draftFilters().maxAge ?? this.ageMaxBound);
-  readonly ageStartPercent = computed(() =>
-    this.rangePercent(this.ageMinValue(), this.ageMinBound, this.ageMaxBound),
-  );
-  readonly ageEndPercent = computed(() =>
-    this.rangePercent(this.ageMaxValue(), this.ageMinBound, this.ageMaxBound),
-  );
-
-  readonly priceCeiling = computed(() => {
-    const highest = Math.max(0, ...this.events().map((event) => event.price));
-    return Math.max(10, Math.ceil(highest / 10) * 10);
+  readonly ageBounds = computed(() => {
+    const events = this.options().except('minAge', 'maxAge');
+    const { minAge, maxAge } = this.draftFilters();
+    return filterBounds({
+      min: events.length ? Math.min(...events.map(e => e.ageRange?.min ?? 18)) : 18,
+      max: events.length ? Math.max(...events.map(e => e.ageRange?.max ?? 100)) : 100,
+    }, minAge, maxAge);
   });
-  readonly priceMinValue = computed(() => this.draftFilters().minPrice ?? 0);
-  readonly priceMaxValue = computed(() => this.draftFilters().maxPrice ?? this.priceCeiling());
-  readonly priceStartPercent = computed(() =>
-    this.rangePercent(this.priceMinValue(), 0, this.priceCeiling()),
-  );
-  readonly priceEndPercent = computed(() =>
-    this.rangePercent(this.priceMaxValue(), 0, this.priceCeiling()),
-  );
+  readonly priceBounds = computed(() => {
+    const prices = this.options().except('minPrice', 'maxPrice').map(e => e.price);
+    const { minPrice, maxPrice } = this.draftFilters();
+    return filterBounds({
+      min: prices.length ? Math.min(...prices) : 0,
+      max: prices.length ? Math.max(...prices) : 0,
+    }, minPrice, maxPrice);
+  });
+  readonly ageMinValue = computed(() => this.draftFilters().minAge ?? this.ageBounds().min);
+  readonly ageMaxValue = computed(() => this.draftFilters().maxAge ?? this.ageBounds().max);
+  readonly ageStartPercent = computed(() => this.rangePercent(this.ageMinValue(), this.ageBounds()));
+  readonly ageEndPercent = computed(() => this.rangePercent(this.ageMaxValue(), this.ageBounds()));
+  readonly priceMinValue = computed(() => this.draftFilters().minPrice ?? this.priceBounds().min);
+  readonly priceMaxValue = computed(() => this.draftFilters().maxPrice ?? this.priceBounds().max);
+  readonly priceStartPercent = computed(() => this.rangePercent(this.priceMinValue(), this.priceBounds()));
+  readonly priceEndPercent = computed(() => this.rangePercent(this.priceMaxValue(), this.priceBounds()));
 
   readonly availableLocations = computed(() =>
-    this.uniqueValues(this.events().map((event) => event.location)),
+    this.uniqueValues(this.options().except('location').map(event => event.location)),
   );
   readonly availableMeetingPoints = computed(() =>
-    this.uniqueValues(this.events().map((event) => event.meetingPoint?.name)),
+    this.uniqueValues(this.options().except('meetingPoint').map(event => event.meetingPoint?.name)),
   );
   readonly availableGroups = computed(() =>
-    this.uniqueValues(this.events().map((event) => event.group?.name)),
+    this.uniqueValues(this.options().except('group').map(event => event.group?.name)),
   );
   readonly availableInterests = computed(() =>
-    this.uniqueValues(this.events().flatMap((event) => event.interests ?? [])),
+    this.uniqueValues([
+      ...this.draftFilters().interests,
+      ...this.options().except('interests').flatMap(event => event.interests ?? []),
+    ]),
   );
 
   constructor() {
@@ -140,34 +157,16 @@ export class AllEventsPage {
     }));
   }
 
-  setAgeBound(bound: RangeBound, rawValue: number): void {
-    const value = Number(rawValue);
-    this.draftFilters.update((filters) => {
-      const currentMin = filters.minAge ?? this.ageMinBound;
-      const currentMax = filters.maxAge ?? this.ageMaxBound;
-      const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
-      const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
-      return {
-        ...filters,
-        minAge: nextMin === this.ageMinBound ? null : nextMin,
-        maxAge: nextMax === this.ageMaxBound ? null : nextMax,
-      };
-    });
-  }
-
-  setPriceBound(bound: RangeBound, rawValue: number): void {
-    const value = Number(rawValue);
-    const ceiling = this.priceCeiling();
-    this.draftFilters.update((filters) => {
-      const currentMin = filters.minPrice ?? 0;
-      const currentMax = filters.maxPrice ?? ceiling;
-      const nextMin = bound === 'min' ? Math.min(value, currentMax) : currentMin;
-      const nextMax = bound === 'min' ? currentMax : Math.max(value, currentMin);
-      return {
-        ...filters,
-        minPrice: nextMin === 0 ? null : nextMin,
-        maxPrice: nextMax >= ceiling ? null : nextMax,
-      };
+  setRange(kind: 'age' | 'price', bound: RangeBound, value: number): void {
+    const [low, high] = kind === 'age' ? ['minAge', 'maxAge'] as const : ['minPrice', 'maxPrice'] as const;
+    const range = kind === 'age' ? this.ageBounds() : this.priceBounds();
+    this.draftFilters.update(filters => {
+      if (bound === 'min') {
+        const min = Math.min(value, filters[high] ?? range.max);
+        return { ...filters, [low]: min <= range.min ? null : min };
+      }
+      const max = Math.max(value, filters[low] ?? range.min);
+      return { ...filters, [high]: max >= range.max ? null : max };
     });
   }
 
@@ -210,7 +209,7 @@ export class AllEventsPage {
     );
   }
 
-  private rangePercent(value: number, min: number, max: number): number {
+  private rangePercent(value: number, { min, max }: { min: number; max: number }): number {
     if (max <= min) return 0;
     return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
   }

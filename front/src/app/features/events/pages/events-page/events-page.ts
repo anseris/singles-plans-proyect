@@ -1,4 +1,5 @@
 import { rxResource } from '@angular/core/rxjs-interop';
+import { filterBounds, filterOptions } from '../../../../shared/utils/filter-options';
 import { TripsService } from '../../../trips/data-access/trips.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, HostListener, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
@@ -21,6 +22,7 @@ import {
   countActiveTripFilters,
   emptyTripFilters,
   filterTrips,
+  matchingTrips,
   type TripFilters,
 } from '../../../trips/utils/filter-trips';
 import { groupEventsByDay } from '../../utils/group-events-by-day';
@@ -42,7 +44,7 @@ export class EventsPage {
   readonly events = input.required<EventItem[]>();
   readonly filteredEvents = input.required<EventItem[]>();
   readonly trips = input<TripItem[]>([]);
-  readonly filteredTrips = input<TripItem[]>([]);
+  readonly filteredTrips = input<TripItem[]>();
   readonly favoriteTrips = input<TripItem[]>([]);
   readonly favoriteTripsLoading = input(false);
   readonly favoriteTripsError = input('');
@@ -137,7 +139,7 @@ export class EventsPage {
   readonly activeTripFilterCount = computed(() => countActiveTripFilters(this.tripFilters()));
   readonly draftTripFilterCount = computed(() => countActiveTripFilters(this.tripDraftFilters()));
   readonly searchedTrips = computed(() => {
-    if (this.tripView() === 'all') return this.filteredTrips();
+    if (this.tripView() === 'all') return this.filteredTrips() ?? this.trips();
     const query = this.searchTerm().trim().toLocaleLowerCase('es');
     return this.tripCatalog().filter((trip) =>
       `${trip.title} ${trip.description} ${trip.destination}`.toLocaleLowerCase('es').includes(query),
@@ -147,21 +149,32 @@ export class EventsPage {
     const trips = filterTrips(this.searchedTrips(), this.tripFilters());
     return this.tripView() === 'past' && this.tripFilters().sort === 'date' ? trips.reverse() : trips;
   });
-  readonly draftTripResultCount = computed(() =>
-    filterTrips(this.searchedTrips(), this.tripDraftFilters()).length,
+  private readonly tripOptions = computed(() =>
+    filterOptions(this.searchedTrips(), this.tripDraftFilters(), emptyTripFilters(), matchingTrips),
   );
+  readonly draftTripResultCount = computed(() => this.tripOptions().matches.length);
+  readonly tripFeatures = computed(() => {
+    const { matches } = this.tripOptions();
+    return {
+      insurance: matches.some(t => t.insurances?.length),
+      bus: matches.some(t => t.bus?.enabled),
+      coordinator: matches.some(t => t.coordinator),
+      anyAge: matches.some(t => !t.ageRange),
+    };
+  });
 
   readonly tripCategories = computed(() =>
-    this.uniqueTripValues(this.tripCatalog().map((trip) => trip.category)),
+    this.uniqueTripValues(this.tripOptions().except('category').map(trip => trip.category)),
   );
   readonly tripSeasons = computed(() =>
-    this.uniqueTripValues(this.tripCatalog().map((trip) => trip.season)),
+    this.uniqueTripValues(this.tripOptions().except('season').map(trip => trip.season)),
   );
   readonly tripDestinations = computed(() =>
-    this.uniqueTripValues(this.tripCatalog().map((trip) => trip.destination)),
+    this.uniqueTripValues(this.tripOptions().except('destination').map(trip => trip.destination)),
   );
   readonly tripRanges = computed(() => {
-    const limits = this.tripLimits();
+    const { except, matches } = this.tripOptions();
+    const limits = tripRangeLimits(matches);
     const draft = this.tripDraftFilters();
     const controls = [
       { kind: 'age', label: 'Rango de edad', low: 'Edad mínima', high: 'Edad máxima', unit: 'años' },
@@ -169,9 +182,14 @@ export class EventsPage {
       { kind: 'days', label: 'Duración', low: 'Duración mínima en días', high: 'Duración máxima en días', unit: 'días' },
     ] as const;
     return controls.flatMap((control) => {
-      const range = limits[control.kind];
-      if (!range) return [];
       const [low, high] = tripRangeKeys[control.kind];
+      const active = draft[low] !== null || draft[high] !== null || (control.kind === 'age' && draft.anyAge);
+      const candidates = active
+        ? tripRangeLimits(control.kind === 'age' ? except(low, high, 'anyAge') : except(low, high))
+        : limits;
+      const bounds = candidates[control.kind] ?? (active ? this.tripLimits()[control.kind] : null);
+      if (!bounds) return [];
+      const range = filterBounds(bounds, draft[low], draft[high]);
       const min = draft[low] ?? range.min;
       const max = draft[high] ?? range.max;
       return [{
@@ -282,7 +300,7 @@ export class EventsPage {
 
 
   setTripRangeBound(kind: keyof typeof tripRangeKeys, bound: 'min' | 'max', value: number): void {
-    const range = this.tripLimits()[kind];
+    const range = this.tripRanges().find(slider => slider.kind === kind)?.range;
     if (!range || !Number.isFinite(value)) return;
     const [low, high] = tripRangeKeys[kind];
     this.tripDraftFilters.update((filters) => {
