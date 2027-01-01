@@ -96,6 +96,33 @@ describe('Cuenta: preferencias de bienvenida', () => {
   beforeEach(resetDatabase);
   after(teardownTestApi);
 
+  test('editar perfil guarda varias secciones y permite cambiar y borrar el radio', async () => {
+    const token = tokenFor(await createTestUser());
+    const path = '/api/auth/me';
+    const form = new FormData();
+    form.set('name', 'Ana');
+    form.set('location', 'Sevilla');
+    form.set('aboutMe', 'Me gusta el cine');
+    form.set('showGroups', 'true');
+    form.set('interests', JSON.stringify(['Cine', 'Viajes']));
+    form.set('availability', JSON.stringify(['morning']));
+    form.set('instagramUrl', 'https://instagram.com/ejemplo');
+    for (const radius of [15, 45, null]) {
+      form.set('radiusKm', radius === null ? '' : String(radius));
+      const saved = await api(path, { method: 'PATCH', token, form });
+      assert.equal(saved.status, 200);
+      assert.equal(saved.body.radiusKm, radius);
+      const profile = (await api(path, { token })).body;
+      assert.equal(profile.radiusKm, radius);
+      assert.equal(profile.location, 'Sevilla');
+      assert.equal(profile.aboutMe, 'Me gusta el cine');
+      assert.equal(profile.showGroups, true);
+      assert.deepEqual(profile.interests, ['Cine', 'Viajes']);
+      assert.deepEqual(profile.availability, ['morning']);
+      assert.equal(profile.instagramUrl, 'https://instagram.com/ejemplo');
+    }
+  });
+
   test('solo actualiza pasos confirmados de la cuenta autenticada', async () => {
     const user = await createTestUser({ location: 'Ciudad inicial', interests: ['Cine'], showInterests: false });
     const token = tokenFor(user);
@@ -213,15 +240,17 @@ describe('Cuenta: cambio de contraseña', () => {
     assert.equal(login.status, 200);
   });
 
-  test('rechaza una contraseña nueva demasiado corta', async () => {
+  test('exige longitud, mayúscula y número al cambiar la contraseña', async () => {
     const user = await createTestUser();
-    const response = await api('/api/auth/password/change', {
-      method: 'POST',
-      token: tokenFor(user),
-      body: { currentPassword: TEST_PASSWORD, newPassword: 'corta' },
-    });
-
-    assert.equal(response.status, 400);
+    for (const newPassword of ['Corta1', 'minusculas1', 'SinNumero', 'A1' + 'a'.repeat(71)]) {
+      const response = await api('/api/auth/password/change', {
+        method: 'POST',
+        token: tokenFor(user),
+        body: { currentPassword: TEST_PASSWORD, newPassword },
+      });
+      assert.equal(response.status, 400);
+      assert.match(response.body.message, /mayúscula y un número/);
+    }
   });
 
   test('rechaza repetir la contraseña actual', async () => {

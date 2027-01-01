@@ -323,6 +323,83 @@ describe('SettingsPage', () => {
     expect(interestIcon('Padel')).toBe('pi-sparkles');
   });
 
+  it('guarda el radio y los cambios de varias pestañas juntos y permite quitar el límite', async () => {
+    user.set({ ...user()!, radiusKm: 15 });
+    const fixture = TestBed.createComponent(SettingsPage);
+    const page = fixture.componentInstance;
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = (id: string, value: string) => {
+      const field = root.querySelector<HTMLInputElement>('#settings-' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const submit = () => root.querySelector<HTMLButtonElement>('.settings-submit')!;
+    expect(root.querySelector<HTMLInputElement>('#settings-radius')!.value).toBe('15');
+    input('radius', '1.5');
+    expect(submit().disabled).toBe(true);
+    input('radius', '45');
+    input('location', 'Sevilla');
+    input('about', 'Me gusta el cine');
+    page.selectTab('personal');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    page.toggleAvailability('morning');
+    page.selectTab('security');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    root.querySelector<HTMLInputElement>('[name="showGroups"]')!.click();
+    page.selectTab('social');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    input('instagram', 'https://instagram.com/ejemplo');
+    submit().click();
+    await fixture.whenStable();
+    expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({
+      radiusKm: 45, location: 'Sevilla', aboutMe: 'Me gusta el cine', showGroups: false,
+      availability: ['morning'], instagramUrl: 'https://instagram.com/ejemplo',
+    }));
+    page.selectTab('profile');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(root.querySelector<HTMLInputElement>('#settings-radius')!.value).toBe('45');
+    input('radius', '');
+    submit().click();
+    await fixture.whenStable();
+    expect(updateProfile).toHaveBeenLastCalledWith(expect.objectContaining({
+      radiusKm: null, availability: ['morning'], location: 'Sevilla',
+    }));
+  });
+
+  it('actualiza los requisitos al cambiar la contraseña y evita reutilizar la actual', async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.componentInstance.openPasswordDialog();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const type = (id: string, value: string) => {
+      const field = root.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return root.querySelectorAll('#change-password-checks .met').length;
+    };
+    const submit = root.querySelector<HTMLButtonElement>('dialog .settings-submit')!;
+    type('current-password', 'Anterior1');
+    expect(type('new-password', 'abcdefgh')).toBe(1);
+    expect(type('new-password', 'Ñbcdefgh')).toBe(2);
+    expect(type('new-password', 'Ñbcdefg1')).toBe(3);
+    expect(submit.disabled).toBe(true);
+    expect(type('confirm-password', 'Ñbcdefg1')).toBe(4);
+    expect(submit.disabled).toBe(false);
+    type('current-password', 'Ñbcdefg1');
+    expect(submit.disabled).toBe(true);
+    expect(root.querySelector('dialog')?.textContent).toContain('distinta de la actual');
+    expect(type('confirm-password', '')).toBe(3);
+  });
+
   it('solo permite mostrar el teléfono cuando se ha introducido y lo oculta al borrarlo', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
     const page = fixture.componentInstance;

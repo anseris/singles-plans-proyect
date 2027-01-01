@@ -217,10 +217,12 @@
                     step="1"
                     inputmode="numeric"
                     placeholder="Km alrededor de tu ubicación"
+                    [attr.aria-invalid]="!radiusValid()"
+                    aria-describedby="settings-radius-help"
                     [ngModel]="radiusKm()"
                     (ngModelChange)="radiusKm.set($event)"
                   />
-                  <small>Radio en km desde tu ubicación. Déjalo vacío si no quieres limitarlo.</small>
+                  <small id="settings-radius-help">Indica de 1 a 500 km en números enteros o deja el campo vacío para quitar el límite.</small>
                 </label>
                 <label class="settings-field full" for="settings-about">
                   <span>Sobre mí</span>
@@ -890,6 +892,9 @@
 
         @if (!isBillingTab() && activeTab() !== 'notifications') {
           <footer class="settings-footer">
+            @if (!radiusValid()) {
+              <span role="alert">Revisa la distancia en Editar perfil. Debe ser un número entero de 1 a 500 km.</span>
+            }
             <button class="settings-submit" type="submit" [disabled]="!canSave()">
               {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
             </button>
@@ -996,18 +1001,19 @@
         <span>Nueva contraseña</span>
         <p-password
           inputId="new-password"
+          hintId="change-password-checks"
           name="newPassword"
           autocomplete="new-password"
           [toggleMask]="true"
           [ngModel]="newPassword()"
           (ngModelChange)="newPassword.set($event)"
         />
-        <small>Entre 8 y 72 caracteres.</small>
       </label>
       <label class="settings-field" for="confirm-password">
         <span>Repite la nueva contraseña</span>
         <p-password
           inputId="confirm-password"
+          hintId="change-password-checks"
           name="confirmPassword"
           autocomplete="new-password"
           [toggleMask]="true"
@@ -1015,6 +1021,10 @@
           (ngModelChange)="confirmPassword.set($event)"
         />
       </label>
+      <app-password-checks id="change-password-checks" [checks]="newPasswordChecks()" />
+      @if (newPassword() && newPassword() === currentPassword()) {
+        <small role="alert">La nueva contraseña debe ser distinta de la actual.</small>
+      }
       <div class="dialog-actions">
         <button type="button" class="dialog-cancel" (click)="closePasswordDialog()">Cancelar</button>
         <button type="submit" class="settings-submit" [disabled]="!canChangePassword()">

@@ -63,7 +63,7 @@ function isContactPermission(value: string): value is ContactPermission {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, NotificationSettingsPanel],
+  imports: [FormsModule, UserAvatar, UiDialog, UiPassword, PasswordChecks, NotificationSettingsPanel],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -111,7 +111,11 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly timezone = signal('Europe/Madrid');
   readonly name = signal('');
   readonly location = signal('');
-  readonly radiusKm = signal('');
+  readonly radiusKm = signal<number | null>(null);
+  readonly radiusValid = computed(() => {
+    const radius = this.radiusKm();
+    return radius === null || (Number.isSafeInteger(radius) && radius >= 1 && radius <= 500);
+  });
   readonly aboutMe = signal('');
   readonly showGroups = signal(false);
   readonly showMaritalStatus = signal(false);
@@ -163,15 +167,11 @@ export class SettingsPage implements OnInit, OnDestroy {
 
   readonly roleLabel = computed(() => (this.user()?.superusuario ? 'Organizador' : 'Miembro'));
   readonly canSave = computed(() => {
-    const radius = this.radiusKm().trim();
-    const radiusValue = radius ? Number(radius) : null;
-    const radiusValid =
-      radiusValue === null || (Number.isSafeInteger(radiusValue) && radiusValue >= 1 && radiusValue <= 500);
     return (
       this.name().trim().length > 0 &&
       this.name().trim().length <= 100 &&
       this.location().trim().length <= 120 &&
-      radiusValid &&
+      this.radiusValid() &&
       this.aboutMe().length <= 1000 &&
       this.contactPermission().length > 0 &&
       this.language().length > 0 &&
@@ -182,12 +182,11 @@ export class SettingsPage implements OnInit, OnDestroy {
       !this.saving()
     );
   });
+  readonly newPasswordChecks = computed(() => passwordChecks(this.newPassword(), this.confirmPassword()));
   readonly canChangePassword = computed(
     () =>
       this.currentPassword().length > 0 &&
-      this.newPassword().length >= 8 &&
-      this.newPassword().length <= 72 &&
-      this.newPassword() === this.confirmPassword() &&
+      this.newPasswordChecks().every(check => check.met) &&
       this.newPassword() !== this.currentPassword() &&
       !this.changingPassword(),
   );
@@ -205,7 +204,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.timezone.set(current.timezone ?? 'Europe/Madrid');
       this.name.set(current.name);
       this.location.set(current.location ?? '');
-      this.radiusKm.set(current.radiusKm != null ? String(current.radiusKm) : '');
+      this.radiusKm.set(current.radiusKm ?? null);
       this.aboutMe.set(current.aboutMe ?? '');
       this.showGroups.set(current.showGroups ?? false);
       this.showMaritalStatus.set(current.showMaritalStatus ?? false);
@@ -578,7 +577,7 @@ export class SettingsPage implements OnInit, OnDestroy {
         timezone: this.timezone(),
         name: this.name().trim(),
         location: this.location().trim(),
-        radiusKm: this.radiusKm().trim() ? Number(this.radiusKm()) : null,
+        radiusKm: this.radiusKm(),
         aboutMe: this.aboutMe().trim(),
         showGroups: this.showGroups(),
         showMaritalStatus: this.showMaritalStatus(),
@@ -607,8 +606,6 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.removeAvatar.set(false);
       this.previewUrl.set(this.user()?.avatarUrl ?? '');
       this.syncSelectedAvatar();
-      this.availability.set(this.user()?.availability ?? []);
-      this.radiusKm.set(this.user()?.radiusKm != null ? String(this.user()?.radiusKm) : '');
       this.notice.set('Tu configuración se ha guardado.');
     } catch (error) {
       this.error.set(
@@ -641,3 +638,5 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.selectedAvatarOptionId.set(match?._id ?? '');
   }
 }
+import { passwordChecks } from '../../../../core/auth/password-checks';
+import { PasswordChecks } from '../../../../shared/components/password-checks/password-checks';

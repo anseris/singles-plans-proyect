@@ -743,10 +743,8 @@ export async function changePassword(
   try {
     const currentPassword = typeof req.body['currentPassword'] === 'string' ? req.body['currentPassword'] : '';
     const newPassword = typeof req.body['newPassword'] === 'string' ? req.body['newPassword'] : '';
-    if (!currentPassword || newPassword.length < 8 || newPassword.length > 72) {
-      res.status(400).json({
-        message: 'Indica tu contraseña actual y una nueva de entre 8 y 72 caracteres.',
-      });
+    if (!currentPassword || !validNewPassword(newPassword)) {
+      res.status(400).json({ message: !currentPassword ? 'Indica tu contraseña actual.' : passwordRequirements });
       return;
     }
 
