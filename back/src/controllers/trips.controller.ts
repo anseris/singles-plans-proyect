@@ -44,10 +44,19 @@ export async function listMyTrips(req: AuthenticatedRequest, res: Response): Pro
   const past = req.query['period'] === 'past';
   const ids = await TripBooking.distinct('trip', { user: req.auth!.userId, status: 'active' });
   const now = new Date();
-  const trips = await Trip.find({
+  const filter = {
     ...published,
     _id: { $in: ids },
-    operation: { $ne: 'cancelled' },
+    operation: { $ne: 'cancelled' as const },
+  };
+  if (req.query['period'] === 'counts') {
+    const dates = await Trip.find(filter).select('endsAt -_id').lean();
+    const pastCount = dates.filter(trip => trip.endsAt <= now).length;
+    res.json({ upcoming: dates.length - pastCount, past: pastCount });
+    return;
+  }
+  const trips = await Trip.find({
+    ...filter,
     endsAt: past ? { $lte: now } : { $gt: now },
   }).select('-createdBy').sort({ startsAt: past ? -1 : 1 }).lean();
   res.json(await withAvailability(trips));

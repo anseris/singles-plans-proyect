@@ -163,6 +163,12 @@ export class TripsService {
     );
   }
 
+  myTripCounts() {
+    return this.http.get<{ upcoming: number; past: number }>('/api/trips/mine/trips', {
+      params: { period: 'counts' },
+    });
+  }
+
   myTrips(period: 'upcoming' | 'past'): Observable<TripItem[]> {
     return this.http.get<TripItem[]>('/api/trips/mine/trips', { params: { period } });
   }

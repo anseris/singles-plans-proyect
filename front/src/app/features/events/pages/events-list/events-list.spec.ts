@@ -23,6 +23,7 @@ describe('Favoritos de viajes', () => {
     };
     const api = {
       favoriteTrips: vi.fn(() => of([trip])),
+      myTripCounts: () => of({ upcoming: 0, past: 0 }),
       addFavoriteTrip: vi.fn(() => of(undefined)),
       removeFavoriteTrip: vi.fn(() => of(undefined)),
     };

@@ -53,11 +53,19 @@ export class EventsPage {
   readonly reservationCountLoading = input(false);
   readonly reservationCountError = input(false);
   readonly travelerId = input<string>();
-  readonly tripTabs = [
-    { view: 'all', label: 'Próximos viajes' },
-    { view: 'upcoming', label: 'Viajes a los que asistiré' },
-    { view: 'past', label: 'Viajes a los que he asistido' },
-  ] as const;
+  private readonly tripCounts = rxResource({
+    params: () => this.activeSection() === 'trips' && this.authenticated() ? this.travelerId() : undefined,
+    stream: () => this.tripsApi.myTripCounts(),
+  });
+  readonly tripTabs = computed(() => {
+    const counts = this.tripCounts.hasValue() ? this.tripCounts.value() : null;
+    return [
+      { view: 'all', label: 'Próximos viajes', count: this.loading() ? '…' : this.trips().length },
+      { view: 'upcoming', label: 'Viajes a los que asistiré', count: counts?.upcoming ?? '—' },
+      { view: 'past', label: 'Viajes a los que he asistido', count: counts?.past ?? '—' },
+      { view: 'favorites', label: 'Viajes guardados', count: this.favoriteTrips().length },
+    ] as const;
+  });
   readonly tripView = signal<'all' | 'favorites' | 'upcoming' | 'past'>('all');
   private readonly tripsApi = inject(TripsService);
   readonly personalTrips = rxResource({
@@ -254,7 +262,9 @@ export class EventsPage {
 
   constructor() {
     effect(() => {
-      if (!this.authenticated()) this.tripView.set('all');
+      if (!this.authenticated() || (this.tripView() === 'favorites' && !this.favoriteTrips().length)) {
+        this.tripView.set('all');
+      }
     });
   }
 

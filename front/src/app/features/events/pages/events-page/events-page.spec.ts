@@ -223,11 +223,15 @@ describe('EventsPage', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    TestBed.inject(TripsService).myTripCounts = () => of({ upcoming: 2, past: 0 });
+    fixture.componentRef.setInput('travelerId', 'user-1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const tabs = root.querySelectorAll<HTMLButtonElement>('[aria-label="Vistas de viajes"] button');
     expect(Array.from(tabs, tab => tab.textContent?.trim())).toEqual([
-      'Próximos viajes', 'Viajes a los que asistiré', 'Viajes a los que he asistido',
+      'Próximos viajes 1', 'Viajes a los que asistiré 2', 'Viajes a los que he asistido 0', 'Viajes guardados 1',
     ]);
-    fixture.componentRef.setInput('travelerId', 'user-1');
     TestBed.inject(TripsService).myTrips = period => of([{ ...trip, title: period }]);
     for (const [index, title] of ['Viaje de prueba', 'upcoming', 'past'].entries()) {
       tabs[index].click();
@@ -243,6 +247,12 @@ describe('EventsPage', () => {
     favoriteCard.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.tripView()).toBe('favorites');
+    expect(tabs[3].getAttribute('aria-selected')).toBe('true');
+    tabs[0].click();
+    fixture.detectChanges();
+    tabs[3].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.visibleTrips()).toEqual([trip]);
     expect(root.querySelector('.trip-card-category')?.textContent).toContain('Naturaleza');
     expect(root.querySelector('.trip-card .event-card-action[aria-pressed="true"]')).not.toBeNull();
     const toggle = vi.fn();
@@ -257,7 +267,12 @@ describe('EventsPage', () => {
       .toBe(`${window.location.origin}/viajes/detalles/trip-1`);
     fixture.componentRef.setInput('favoriteTrips', []);
     fixture.detectChanges();
-    expect(root.textContent).toContain('No tienes viajes favoritos');
+    expect(root.querySelector('[aria-label="Vistas de viajes"]')?.textContent).not.toContain('Viajes guardados');
+    expect(fixture.componentInstance.tripView()).toBe('all');
+    expect(favoriteCard.disabled).toBe(true);
+    fixture.componentRef.setInput('favoriteTrips', [trip]);
+    fixture.detectChanges();
+    expect(root.querySelector('[aria-label="Vistas de viajes"]')?.textContent).toContain('Viajes guardados');
   });
 
   it('muestra los eventos de cada día en un carrusel horizontal con controles de desplazamiento', () => {

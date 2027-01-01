@@ -124,7 +124,7 @@
         Mis reservas
         <strong>{{ reservationCountError() || reservationCountLoading() ? '—' : reservationCount() }}</strong>
       </a>
-      <button type="button" (click)="tripView.set('favorites'); plansRequested.emit()">
+      <button type="button" [disabled]="!favoriteTrips().length" (click)="tripView.set('favorites'); plansRequested.emit()">
         <span><i class="pi pi-heart-fill" aria-hidden="true"></i></span>
         Favoritos
         <strong>{{ favoriteTripsLoading() || favoriteTripsError() ? '—' : favoriteTrips().length }}</strong>
@@ -206,9 +206,13 @@
     }
     @if (activeSection() === 'trips' && authenticated()) {
       <div class="event-view-tabs" role="tablist" aria-label="Vistas de viajes">
-        @for (tab of tripTabs; track tab.view) {
-          <button type="button" role="tab" [attr.aria-selected]="tripView() === tab.view"
-            [class.active]="tripView() === tab.view" (click)="tripView.set(tab.view)">{{ tab.label }}</button>
+        @for (tab of tripTabs(); track tab.view) {
+          @if (tab.view !== 'favorites' || tab.count) {
+            <button type="button" role="tab" [attr.aria-selected]="tripView() === tab.view"
+              [class.active]="tripView() === tab.view" (click)="tripView.set(tab.view)">
+              {{ tab.label }} <span>{{ tab.count }}</span>
+            </button>
+          }
         }
       </div>
     }
@@ -223,7 +227,7 @@
         >{{ activeSection() === 'trips' && !adminView() ? visibleTrips().length : filteredEvents().length }}
         {{
           activeSection() === 'trips'
-            ? (tripView() === 'favorites' ? 'viajes favoritos' : tripView() === 'past' ? 'viajes realizados' : tripView() === 'upcoming' ? 'viajes confirmados' : 'viajes disponibles')
+            ? (tripView() === 'favorites' ? 'viajes guardados' : tripView() === 'past' ? 'viajes realizados' : tripView() === 'upcoming' ? 'viajes confirmados' : 'viajes disponibles')
             : eventListView() === 'suggested'
             ? 'sugerencias para ti'
             : eventListView() === 'saved'
@@ -278,8 +282,6 @@
         <h3>{{ tripView() === 'past' ? 'Todavía no has realizado ningún viaje' : 'No tienes viajes confirmados' }}</h3>
         <button class="outline-button" type="button" (click)="tripView.set('all')">Ver próximos viajes</button>
       </div></div>
-    } @else if (activeSection() === 'trips' && tripView() === 'favorites' && !favoriteTrips().length && !favoriteTripsError()) {
-      <div class="plan-grid"><div class="empty-state"><i class="pi pi-heart"></i><h3>No tienes viajes favoritos</h3><p>Pulsa el corazón de un viaje para guardarlo aquí.</p></div></div>
     } @else if ((activeSection() === 'trips' && !adminView() ? tripCatalog().length : events().length) === 0) {
       <div class="plan-grid">
         <div class="empty-state">

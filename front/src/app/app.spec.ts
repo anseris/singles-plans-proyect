@@ -166,6 +166,7 @@ describe('App', () => {
           bookingFor: () => undefined,
           mine: { hasValue: () => true, value: () => [], isLoading: () => false, error: () => undefined },
           favoriteTrips: () => of([]),
+          myTripCounts: () => of({ upcoming: 0, past: 0 }),
           changes: new Subject<void>(),
           receipts: vi.fn(() => of([])),
           receiptAction: vi.fn(() => of({})),

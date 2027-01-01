@@ -172,11 +172,15 @@ test('el panel del viajero es privado y centraliza pagos, bonos, documentos y co
 
   const upcoming = '/api/trips/mine/trips?period=upcoming';
   const past = '/api/trips/mine/trips?period=past';
+  const counts = '/api/trips/mine/trips?period=counts';
   const auth = { token: tokenFor(owner) };
+  assert.equal((await api(counts)).status, 401);
+  assert.deepEqual((await api(counts, auth)).body, { upcoming: 0, past: 0 });
   assert.equal((await api(upcoming)).status, 401);
   assert.deepEqual((await api(upcoming, auth)).body, []);
   await TripBooking.updateOne({ _id: booking._id }, { status: 'active', paidAt: new Date() });
   assert.equal((await api(upcoming, auth)).body[0]._id, String(trip._id));
+  assert.deepEqual((await api(counts, auth)).body, { upcoming: 1, past: 0 });
   assert.deepEqual((await api(upcoming, { token: tokenFor(other) })).body, []);
   assert.deepEqual((await api(past, auth)).body, []);
   assert.equal((await api(panel, { token: tokenFor(owner) })).body.payment.status, 'paid');
@@ -189,7 +193,9 @@ test('el panel del viajero es privado y centraliza pagos, bonos, documentos y co
   await Trip.updateOne({ _id: trip._id }, { startsAt: new Date(0), endsAt: new Date(86400000) });
   assert.deepEqual((await api(upcoming, auth)).body, []);
   assert.equal((await api(past, auth)).body[0]._id, String(trip._id));
+  assert.deepEqual((await api(counts, auth)).body, { upcoming: 0, past: 1 });
   await TripBooking.updateOne({ _id: booking._id }, { status: 'cancelled' });
+  assert.deepEqual((await api(counts, auth)).body, { upcoming: 0, past: 0 });
   assert.deepEqual((await api(past, auth)).body, []);
   assert.equal((await api(panel, { token: tokenFor(owner) })).status, 404);
 });
